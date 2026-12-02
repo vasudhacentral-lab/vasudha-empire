@@ -17,6 +17,9 @@
     }
   </script>
 
+  <!-- jsPDF for Direct Multi-Page / Single-Page PDF Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
   <!-- Real-Time Hardware-Accelerated SVG Sharpness & Contrast Filters -->
   <svg width="0" height="0" style="position:absolute; visibility:hidden;">
     <defs id="sharpFilterDefs">
@@ -346,8 +349,8 @@
       flex-wrap: wrap;
     }
     .btn-submit { 
-      flex: 1.5;
-      min-width: 190px;
+      flex: 1.4;
+      min-width: 185px;
       background: #10b981; 
       color: #ffffff; 
       padding: 14px; 
@@ -360,8 +363,8 @@
     }
     .btn-submit:active { opacity: 0.92; }
     .btn-share-sheet {
-      flex: 1;
-      min-width: 140px;
+      flex: 1.1;
+      min-width: 165px;
       background: #0284c7;
       color: #ffffff;
       padding: 14px 10px;
@@ -370,8 +373,122 @@
       border: none;
       border-radius: 10px;
       cursor: pointer;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.22);
     }
     .btn-share-sheet:active { opacity: 0.92; }
+
+    /* EXPORT / DOWNLOAD MODAL WITH KB/MB SIZE SLIDER */
+    #exportModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.78);
+      z-index: 100000;
+      padding: 14px;
+      justify-content: center;
+      align-items: center;
+    }
+    .export-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 440px;
+      border-radius: 14px;
+      padding: 18px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 20px 35px rgba(0, 0, 0, 0.25);
+    }
+    .export-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 8px;
+    }
+    .export-header h3 {
+      margin: 0;
+      font-size: 16px;
+      color: #0f172a;
+    }
+    .format-pills {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .fmt-pill {
+      padding: 9px 4px;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #334155;
+      cursor: pointer;
+      text-align: center;
+    }
+    .fmt-pill.active {
+      border-color: #0284c7;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+    .size-control-box {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .size-readout-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #334155;
+    }
+    .size-badge {
+      background: #0f172a;
+      color: #38bdf8;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-family: monospace;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .size-slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .size-slider-wrap input[type="range"] {
+      flex: 1;
+      height: 8px;
+      accent-color: #0284c7;
+      cursor: pointer;
+    }
+    .size-scale-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #64748b;
+      margin-top: 5px;
+    }
+    .export-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .export-actions button {
+      flex: 1;
+      padding: 12px 8px;
+      border: none;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
 
     /* FULL SCREEN ZERO DEAD-AREA MODAL */
     #cropModal {
@@ -743,7 +860,7 @@
     </div>
 
     <h2>🆔 आधार, पैन एवं राशन/पासबुक A4 प्रिंटिंग</h2>
-    <p>ऑटो-क्रॉप + मैन्युअल कंट्रोल के साथ धुंधले स्क्रीनशॉट या PDF को HD Crisp Text में बदलकर A4 पर प्रिंट निकालें।</p>
+    <p>ऑटो-क्रॉप + मैन्युअल कंट्रोल, ओरिजिनल क्रिस्प क्वालिटी एवं KB/MB साइज़ कंट्रोल डाउनलोड व प्रिंटिंग।</p>
 
     <!-- DOCUMENT PRINT TYPE -->
     <div class="doc-type-box">
@@ -825,9 +942,49 @@
       <button type="button" id="btnPrintSubmit" class="btn-submit" onclick="submitAndPrint()">
         🖨️ A4 शीट पर प्रिंट निकालें
       </button>
-      <button type="button" id="btnShareSheet" class="btn-share-sheet" style="display:none;" onclick="shareCompositeA4Sheet()">
-        📤 A4 इमेज शेयर / सेव
+      <button type="button" id="btnShareSheet" class="btn-share-sheet" onclick="openExportDownloadModal()">
+        📤 डाउनलोड / शेयर (PDF/JPG/PNG)
       </button>
+    </div>
+  </div>
+
+  <!-- EXPORT / DOWNLOAD / SHARE MODAL WITH KB-MB SIZE SLIDER -->
+  <div id="exportModal">
+    <div class="export-card">
+      <div class="export-header">
+        <h3>📥 डाउनलोड एवं शेयर (PDF / JPG / PNG)</h3>
+        <button type="button" onclick="closeExportModal()" style="background:none; border:none; color:#ef4444; font-size:18px; font-weight:bold; cursor:pointer;">✕</button>
+      </div>
+
+      <div style="font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;">1. फाइल फॉर्मेट चुनें:</div>
+      <div class="format-pills">
+        <button type="button" class="fmt-pill active" id="fmtBtn_pdf" onclick="selectExportFormat('pdf')">📄 PDF</button>
+        <button type="button" class="fmt-pill" id="fmtBtn_jpg" onclick="selectExportFormat('jpg')">🖼️ JPG</button>
+        <button type="button" class="fmt-pill" id="fmtBtn_png" onclick="selectExportFormat('png')">✨ PNG</button>
+        <button type="button" class="fmt-pill" id="fmtBtn_webp" onclick="selectExportFormat('webp')">⚡ WEBP</button>
+      </div>
+
+      <div class="size-control-box">
+        <div class="size-readout-row">
+          <span>2. फाइल साइज़ कंट्रोल (KB / MB):</span>
+          <span class="size-badge" id="exportSizeBadge">Calculating...</span>
+        </div>
+        <div class="size-slider-wrap">
+          <span style="font-size:11px; font-weight:800; color:#ef4444;">Min</span>
+          <input type="range" id="exportSizeSlider" min="5" max="100" value="85" step="1" oninput="onExportSliderChange()">
+          <span style="font-size:11px; font-weight:800; color:#10b981;">Max</span>
+        </div>
+        <div class="size-scale-labels">
+          <span>⬅️ कम साइज़ (पोर्टल अपलोड KB)</span>
+          <span id="exportQualityPct">Quality: 85%</span>
+          <span>अधिकतम HD (MB) ➡️</span>
+        </div>
+      </div>
+
+      <div class="export-actions">
+        <button type="button" onclick="executeExportAction('download')" style="background:#10b981; color:#ffffff;">⬇️ डाउनलोड करें</button>
+        <button type="button" onclick="executeExportAction('share')" style="background:#0284c7; color:#ffffff;">📤 शेयर / Forward</button>
+      </div>
     </div>
   </div>
 
@@ -880,11 +1037,11 @@
               <button type="button" class="btn-reset-single" onclick="resetSingleSlider('rotate')">↺</button>
             </div>
 
-            <!-- POINT 1: HD BLUR-TO-CRISP TEXT RESTORATION TOGGLE -->
+            <!-- OPTIONAL HD BLUR-TO-CRISP TEXT RESTORATION TOGGLE (OFF BY DEFAULT TO KEEP 100% ORIGINAL QUALITY) -->
             <div class="hd-restore-box">
-              <span>✨ HD Crisp Text Restore (धुंधले टेक्स्ट को गहरा काला करें)</span>
+              <span>✨ HD Crisp Text Restore (केवल धुंधले स्क्रीनशॉट हेतु ऑन करें)</span>
               <label class="switch" style="width:40px; height:20px;">
-                <input type="checkbox" id="chkHdRestore" checked onchange="applyLiveFilter()">
+                <input type="checkbox" id="chkHdRestore" onchange="applyLiveFilter()">
                 <span class="slider-switch"></span>
               </label>
             </div>
@@ -893,12 +1050,12 @@
               <button type="button" class="preset-btn" style="border-color:#10b981; color:#10b981;" onclick="applyPreset('hdCrisp')">✨ HD Crisp (Blur Fix)</button>
               <button type="button" class="preset-btn" onclick="applyPreset('autoDoc')">⚡ Auto Clean</button>
               <button type="button" class="preset-btn" onclick="applyPreset('passbook')">📖 Passbook Boost</button>
-              <button type="button" class="preset-btn" style="color:#cbd5e1; border-color:#64748b;" onclick="resetAllFilters()">↺ रीसेट</button>
+              <button type="button" class="preset-btn" style="color:#cbd5e1; border-color:#64748b;" onclick="resetAllFilters()">↺ Original (100%)</button>
             </div>
 
             <div style="font-size:11px; color:#94a3b8; background:#0b1329; padding:7px 9px; border-radius:6px; border:1px solid #1e293b; line-height:1.45;">
-              🤖 <b>Auto-Crop सक्रिय:</b> फोटो खुलते ही कार्ड/दस्तावेज की सीमा अपने आप सेट होती है; जरूरत हो तो कोनों से मैन्युअल एडजस्ट करें।<br>
-              🖱️ <b>Alt + Left-Click & Drag:</b> कैनवास को मूव करें | ⌨️ <b>Arrow Keys:</b> बॉक्स खिसकाएं।
+              ✅ <b>Original Quality Mode:</b> डिफ़ॉल्ट रूप से बिना किसी distortion के 100% ओरिजिनल क्वालिटी सेव होती है।<br>
+              🤖 <b>Auto-Crop सक्रिय:</b> सीमा अपने आप सेट होती है; जरूरत हो तो कोनों से मैन्युअल एडजस्ट करें।
             </div>
           </div>
 
@@ -928,9 +1085,15 @@
     // Batch queues for Lamination Multi-Card (max 5 pairs on A4) and Full-A4 Multi-Page
     let laminationQueue = [];
     let fullA4PagesQueue = [];
-    let editingQueueIndex = -1; // -1 means normal slot, >=0 means re-editing item in queue
 
-    // POINT 2: ALT + LEFT-CLICK DRAG TO MOVE CANVAS / SHEET
+    // Export Modal State
+    let selectedExportFormat = 'pdf';
+    let cachedExportCanvases = [];
+    let currentExportBlob = null;
+    let currentExportFileName = '';
+    let exportCalcTimer = null;
+
+    // ALT + LEFT-CLICK DRAG TO MOVE CANVAS / SHEET
     let isAltKeyDown = false;
     let isAltDragging = false;
     let altLastX = 0;
@@ -1015,15 +1178,12 @@
       const format = document.getElementById('docFormat').value;
       const isFold = document.getElementById('chkLaminationFold').checked;
       const batchBox = document.getElementById('laminationBatchBox');
-      const shareBtn = document.getElementById('btnShareSheet');
 
       if (format === 'card' && isFold) {
         batchBox.style.display = 'block';
-        shareBtn.style.display = 'inline-block';
         renderLaminationQueue();
       } else {
         batchBox.style.display = 'none';
-        shareBtn.style.display = (format === 'full-a4') ? 'inline-block' : 'none';
       }
     }
 
@@ -1035,9 +1195,7 @@
       document.getElementById('laminationToggleBox').style.display = (format === 'card') ? 'flex' : 'none';
       document.getElementById('laminationBatchBox').style.display = (format === 'card' && isFold) ? 'block' : 'none';
       document.getElementById('fullA4BatchBox').style.display = (format === 'full-a4') ? 'block' : 'none';
-      document.getElementById('btnShareSheet').style.display = ((format === 'card' && isFold) || format === 'full-a4') ? 'inline-block' : 'none';
 
-      // In Full A4 mode, second document goes as Page 2 instead of Back side
       const dropBack = document.getElementById('dropBack');
       const pillBack = document.getElementById('pillBack');
 
@@ -1062,6 +1220,7 @@
 
       if (cropper) {
         cropper.setAspectRatio(getTargetAspectRatio());
+        runSmartAutoCrop();
       }
     }
 
@@ -1296,13 +1455,12 @@
       if (!loadedPdfDoc) return;
       try {
         const format = document.getElementById('docFormat').value;
-        // In Full A4 mode, if a page is already set in docs.front, auto-save it to the multi-page list
         if (format === 'full-a4' && docs.front) {
           addCurrentPageToFullA4Queue();
         }
 
         const page = await loadedPdfDoc.getPage(pageNum);
-        const viewport = page.getViewport({ scale: 4.0 });
+        const viewport = page.getViewport({ scale: 3.5 });
         const canvas = document.createElement('canvas');
         canvas.width = viewport.width;
         canvas.height = viewport.height;
@@ -1332,7 +1490,6 @@
 
     function processFile(file, target) {
       const format = document.getElementById('docFormat').value;
-      // In Full A4 mode, adding a second photo/PDF automatically moves existing page into Page-by-Page queue
       if (format === 'full-a4' && docs.front) {
         addCurrentPageToFullA4Queue();
       }
@@ -1358,10 +1515,14 @@
 
     function startCropper(imageSrc, target) {
       const image = document.getElementById('cropImageEl');
-      image.src = imageSrc;
+      if (cropper) {
+        cropper.destroy();
+        cropper = null;
+      }
 
       baseRotation = 0;
-      document.getElementById('chkHdRestore').checked = true;
+      // Keep 100% original clarity by default (prevents ink-bleed / distortion)
+      document.getElementById('chkHdRestore').checked = false;
       resetAllFilters();
 
       const format = document.getElementById('docFormat').value;
@@ -1380,27 +1541,33 @@
       document.body.style.overflow = 'hidden';
       document.getElementById('cropModal').style.display = 'flex';
 
-      if (cropper) cropper.destroy();
+      const initCropperInstance = () => {
+        if (cropper) cropper.destroy();
+        cropper = new Cropper(image, {
+          aspectRatio: getTargetAspectRatio(),
+          viewMode: 1,
+          autoCropArea: 0.96,
+          background: false,
+          movable: true,
+          zoomable: true,
+          rotatable: true,
+          responsive: true,
+          restore: true,
+          ready: function() {
+            applyLiveFilter();
+            setTimeout(() => runSmartAutoCrop(), 40);
+          }
+        });
+      };
 
-      cropper = new Cropper(image, {
-        aspectRatio: getTargetAspectRatio(),
-        viewMode: 1,
-        autoCropArea: 0.96,
-        background: false,
-        movable: true,
-        zoomable: true,
-        rotatable: true,
-        responsive: true,
-        restore: true,
-        ready: function() {
-          applyLiveFilter();
-          // Automatically detect document/card bounds (manual adjustment always remains available)
-          runSmartAutoCrop();
-        }
-      });
+      image.onload = initCropperInstance;
+      image.src = imageSrc;
+      if (image.complete && image.naturalWidth > 0) {
+        initCropperInstance();
+      }
     }
 
-    /* SMART AUTO-CROP ENGINE (DETECTS DOCUMENT / CARD BOUNDARY WHILE KEEPING FULL MANUAL OVERRIDE) */
+    /* FUNCTIONAL GRADIENT & CONTENT-AWARE AUTO-CROP ENGINE */
     function runSmartAutoCrop() {
       if (!cropper) return;
       const imgEl = document.getElementById('cropImageEl');
@@ -1408,10 +1575,10 @@
 
       const natW = imgEl.naturalWidth;
       const natH = imgEl.naturalHeight;
-      const maxSample = 320;
-      const scale = Math.min(1, maxSample / Math.max(natW, natH));
-      const sw = Math.max(20, Math.round(natW * scale));
-      const sh = Math.max(20, Math.round(natH * scale));
+      const maxDim = 420;
+      const scale = Math.min(1, maxDim / Math.max(natW, natH));
+      const sw = Math.max(30, Math.round(natW * scale));
+      const sh = Math.max(30, Math.round(natH * scale));
 
       const sampleCanvas = document.createElement('canvas');
       sampleCanvas.width = sw;
@@ -1426,65 +1593,104 @@
         return;
       }
 
-      // Estimate background color from outer border pixels
-      let bgR = 0, bgG = 0, bgB = 0, bgCount = 0;
+      // Compute grayscale array
+      const gray = new Float32Array(sw * sh);
+      for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+        gray[p] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      }
+
+      // Estimate dominant border background tone (median of outer 3px ring)
+      const borderSamples = [];
       for (let x = 0; x < sw; x++) {
-        [0, sh - 1].forEach(y => {
-          const i = (y * sw + x) * 4;
-          bgR += data[i]; bgG += data[i + 1]; bgB += data[i + 2]; bgCount++;
-        });
+        for (let b = 0; b < 3; b++) {
+          borderSamples.push(gray[b * sw + x]);
+          borderSamples.push(gray[(sh - 1 - b) * sw + x]);
+        }
       }
+      for (let y = 3; y < sh - 3; y++) {
+        for (let b = 0; b < 3; b++) {
+          borderSamples.push(gray[y * sw + b]);
+          borderSamples.push(gray[y * sw + (sw - 1 - b)]);
+        }
+      }
+      borderSamples.sort((a, b) => a - b);
+      const bgMedian = borderSamples[Math.floor(borderSamples.length / 2)];
+
+      // Combine Sobel edge gradient energy + background contrast to catch both colored cards & white cards on white A4 PDFs
+      const rowScore = new Float32Array(sh);
+      const colScore = new Float32Array(sw);
+
       for (let y = 1; y < sh - 1; y++) {
-        [0, sw - 1].forEach(x => {
-          const i = (y * sw + x) * 4;
-          bgR += data[i]; bgG += data[i + 1]; bgB += data[i + 2]; bgCount++;
-        });
-      }
-      bgR /= bgCount; bgG /= bgCount; bgB /= bgCount;
+        for (let x = 1; x < sw - 1; x++) {
+          const idx = y * sw + x;
+          const gx = Math.abs(gray[idx + 1] - gray[idx - 1]);
+          const gy = Math.abs(gray[idx + sw] - gray[idx - sw]);
+          const grad = gx + gy;
+          const bgDiff = Math.abs(gray[idx] - bgMedian);
 
-      const diffThreshold = 26;
-      const rowCounts = new Int32Array(sh);
-      const colCounts = new Int32Array(sw);
-
-      for (let y = 0; y < sh; y++) {
-        for (let x = 0; x < sw; x++) {
-          const i = (y * sw + x) * 4;
-          const dist = Math.abs(data[i] - bgR) + Math.abs(data[i + 1] - bgG) + Math.abs(data[i + 2] - bgB);
-          if (dist > diffThreshold) {
-            rowCounts[y]++;
-            colCounts[x]++;
+          if (grad > 28 || bgDiff > 22) {
+            const weight = grad > 28 ? 2 : 1;
+            rowScore[y] += weight;
+            colScore[x] += weight;
           }
         }
       }
 
-      const minRowPixels = Math.max(3, Math.floor(sw * 0.04));
-      const minColPixels = Math.max(3, Math.floor(sh * 0.04));
+      const rowThresh = Math.max(4, sw * 0.035);
+      const colThresh = Math.max(4, sh * 0.035);
 
-      let top = 0, bottom = sh - 1, left = 0, right = sw - 1;
-      while (top < sh - 1 && rowCounts[top] < minRowPixels) top++;
-      while (bottom > top && rowCounts[bottom] < minRowPixels) bottom--;
-      while (left < sw - 1 && colCounts[left] < minColPixels) left++;
-      while (right > left && colCounts[right] < minColPixels) right--;
+      let top = 1, bottom = sh - 2, left = 1, right = sw - 2;
+      while (top < sh - 2 && rowScore[top] < rowThresh) top++;
+      while (bottom > top && rowScore[bottom] < rowThresh) bottom--;
+      while (left < sw - 2 && colScore[left] < colThresh) left++;
+      while (right > left && colScore[right] < colThresh) right--;
 
-      const detW = right - left + 1;
-      const detH = bottom - top + 1;
+      let detW = right - left + 1;
+      let detH = bottom - top + 1;
 
-      // Only apply detected bounds if a meaningful inner document region (>15% and <97%) was found
-      if (detW > sw * 0.15 && detH > sh * 0.15 && (detW < sw * 0.97 || detH < sh * 0.97)) {
-        const padX = Math.max(2, Math.round(detW * 0.015));
-        const padY = Math.max(2, Math.round(detH * 0.015));
-        const rx = Math.max(0, (left - padX) / scale);
-        const ry = Math.max(0, (top - padY) / scale);
-        const rw = Math.min(natW - rx, (detW + padX * 2) / scale);
-        const rh = Math.min(natH - ry, (detH + padY * 2) / scale);
+      if (detW < sw * 0.14 || detH < sh * 0.14) return;
 
-        cropper.setData({
-          x: rx,
-          y: ry,
-          width: rw,
-          height: rh
-        });
+      // Convert to natural coordinates with clean 1.5% breathing margin
+      const padX = Math.max(3, detW * 0.015);
+      const padY = Math.max(3, detH * 0.015);
+
+      let rx = Math.max(0, (left - padX) / scale);
+      let ry = Math.max(0, (top - padY) / scale);
+      let rw = Math.min(natW - rx, (detW + padX * 2) / scale);
+      let rh = Math.min(natH - ry, (detH + padY * 2) / scale);
+
+      // Fit aspect ratio cleanly around detected center if locked ratio (Card 86:54 or Full A4)
+      const targetRatio = getTargetAspectRatio();
+      if (!isNaN(targetRatio) && targetRatio > 0) {
+        const cx = rx + rw / 2;
+        const cy = ry + rh / 2;
+        const currentRatio = rw / rh;
+
+        if (currentRatio > targetRatio) {
+          rh = rw / targetRatio;
+        } else {
+          rw = rh * targetRatio;
+        }
+
+        if (rw > natW) {
+          rw = natW;
+          rh = rw / targetRatio;
+        }
+        if (rh > natH) {
+          rh = natH;
+          rw = rh * targetRatio;
+        }
+
+        rx = Math.max(0, Math.min(natW - rw, cx - rw / 2));
+        ry = Math.max(0, Math.min(natH - rh, cy - rh / 2));
       }
+
+      cropper.setData({
+        x: Math.round(rx),
+        y: Math.round(ry),
+        width: Math.round(rw),
+        height: Math.round(rh)
+      });
     }
 
     function resetToFullCropBox() {
@@ -1583,12 +1789,13 @@
     }
 
     function resetAllFilters() {
+      document.getElementById('chkHdRestore').checked = false;
       document.getElementById('sliderBright').value = 100;
       document.getElementById('valBright').innerText = "100%";
-      document.getElementById('sliderContrast').value = 112;
-      document.getElementById('valContrast').innerText = "112%";
-      document.getElementById('sliderSharp').value = 2.0;
-      document.getElementById('valSharp').innerText = "2";
+      document.getElementById('sliderContrast').value = 100;
+      document.getElementById('valContrast').innerText = "100%";
+      document.getElementById('sliderSharp').value = 0;
+      document.getElementById('valSharp').innerText = "0";
       document.getElementById('sliderRotate').value = 0;
       document.getElementById('valRotate').innerText = "0°";
       applyLiveFilter();
@@ -1600,24 +1807,26 @@
         document.getElementById('chkHdRestore').checked = true;
         document.getElementById('sliderBright').value = 102;
         document.getElementById('valBright').innerText = "102%";
-        document.getElementById('sliderContrast').value = 128;
-        document.getElementById('valContrast').innerText = "128%";
-        document.getElementById('sliderSharp').value = 3.5;
-        document.getElementById('valSharp').innerText = "3.5";
-      } else if (preset === 'autoDoc') {
-        document.getElementById('sliderBright').value = 106;
-        document.getElementById('valBright').innerText = "106%";
         document.getElementById('sliderContrast').value = 122;
         document.getElementById('valContrast').innerText = "122%";
         document.getElementById('sliderSharp').value = 2.5;
         document.getElementById('valSharp').innerText = "2.5";
+      } else if (preset === 'autoDoc') {
+        document.getElementById('chkHdRestore').checked = false;
+        document.getElementById('sliderBright').value = 105;
+        document.getElementById('valBright').innerText = "105%";
+        document.getElementById('sliderContrast').value = 115;
+        document.getElementById('valContrast').innerText = "115%";
+        document.getElementById('sliderSharp').value = 1.5;
+        document.getElementById('valSharp').innerText = "1.5";
       } else if (preset === 'passbook') {
-        document.getElementById('sliderBright').value = 110;
-        document.getElementById('valBright').innerText = "110%";
-        document.getElementById('sliderContrast').value = 135;
-        document.getElementById('valContrast').innerText = "135%";
-        document.getElementById('sliderSharp').value = 4.0;
-        document.getElementById('valSharp').innerText = "4";
+        document.getElementById('chkHdRestore').checked = true;
+        document.getElementById('sliderBright').value = 108;
+        document.getElementById('valBright').innerText = "108%";
+        document.getElementById('sliderContrast').value = 130;
+        document.getElementById('valContrast').innerText = "130%";
+        document.getElementById('sliderSharp').value = 3.0;
+        document.getElementById('valSharp').innerText = "3";
       }
       applyLiveFilter();
     }
@@ -1639,7 +1848,7 @@
     function updateLiveSharpnessMatrix(sharpVal) {
       const matrixEl = document.getElementById('liveSharpMatrix');
       if (!matrixEl) return;
-      const amt = parseFloat(sharpVal) * 0.30;
+      const amt = parseFloat(sharpVal) * 0.22;
       const center = (1 + 4 * amt).toFixed(3);
       const side = (-amt).toFixed(3);
       matrixEl.setAttribute('kernelMatrix', `0 ${side} 0 ${side} ${center} ${side} 0 ${side} 0`);
@@ -1649,6 +1858,7 @@
       const b = document.getElementById('sliderBright').value;
       const c = document.getElementById('sliderContrast').value;
       const s = parseFloat(document.getElementById('sliderSharp').value) || 0;
+      if (b == 100 && c == 100 && s === 0) return "none";
       let filter = `brightness(${b}%) contrast(${c}%)`;
       if (s > 0) {
         filter += ` url(#liveSharpFilter)`;
@@ -1676,14 +1886,14 @@
       }
     }
 
-    /* BLURRED / FADED SCREENSHOT TO CRISP ORIGINAL RESTORATION ENGINE */
+    /* OPTIONAL BLUR-TO-CRISP RESTORATION (ONLY RUNS WHEN MANUALLY ENABLED) */
     function restoreCrispDocumentPixels(ctx, width, height, sharpLevel, hdRestoreEnabled) {
       const imgData = ctx.getImageData(0, 0, width, height);
       const src = imgData.data;
       const out = ctx.createImageData(width, height);
       const dst = out.data;
 
-      const amount = sharpLevel * 0.30;
+      const amount = sharpLevel * 0.22;
       const centerWeight = 1 + 4 * amount;
       const sideWeight = -amount;
 
@@ -1710,15 +1920,15 @@
             const chroma = maxC - minC;
             const lum = 0.299 * r + 0.587 * g + 0.114 * b;
 
-            if (chroma < 28) {
-              if (lum < 115) {
-                const blackFactor = Math.max(0, (lum - 25) / 90);
-                const newLum = Math.pow(blackFactor, 1.55) * 95;
+            if (chroma < 24) {
+              if (lum < 95) {
+                const blackFactor = Math.max(0, (lum - 20) / 75);
+                const newLum = Math.pow(blackFactor, 1.35) * 85;
                 const ratio = lum > 1 ? (newLum / lum) : 0;
                 r *= ratio;
                 g *= ratio;
                 b *= ratio;
-              } else if (lum > 228) {
+              } else if (lum > 235) {
                 r = 255;
                 g = 255;
                 b = 255;
@@ -1750,33 +1960,39 @@
       const sharpVal = parseFloat(document.getElementById('sliderSharp').value) || 0;
       const hdRestore = document.getElementById('chkHdRestore').checked;
 
+      // Extract native unscaled cropped pixels directly from CropperJS (preserves 100% original resolution)
       const rawCanvas = cropper.getCroppedCanvas({
         imageSmoothingEnabled: true,
         imageSmoothingQuality: 'high'
       });
 
-      const scaleFactor = rawCanvas.width < 1100 ? 2 : 1;
-      const filterCanvas = document.createElement('canvas');
-      filterCanvas.width = rawCanvas.width * scaleFactor;
-      filterCanvas.height = rawCanvas.height * scaleFactor;
-      const ctx = filterCanvas.getContext('2d');
+      let crispData = '';
+      if (b === 100 && c === 100 && sharpVal === 0 && !hdRestore) {
+        // Pure 1:1 original pixels with zero distortion or re-sampling
+        crispData = rawCanvas.toDataURL('image/png');
+      } else {
+        const filterCanvas = document.createElement('canvas');
+        filterCanvas.width = rawCanvas.width;
+        filterCanvas.height = rawCanvas.height;
+        const ctx = filterCanvas.getContext('2d');
 
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, filterCanvas.width, filterCanvas.height);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, filterCanvas.width, filterCanvas.height);
 
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      if (b !== 100 || c !== 100) {
-        ctx.filter = `brightness(${b}%) contrast(${c}%)`;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        if (b !== 100 || c !== 100) {
+          ctx.filter = `brightness(${b}%) contrast(${c}%)`;
+        }
+        ctx.drawImage(rawCanvas, 0, 0, filterCanvas.width, filterCanvas.height);
+        ctx.filter = 'none';
+
+        if (sharpVal > 0 || hdRestore) {
+          restoreCrispDocumentPixels(ctx, filterCanvas.width, filterCanvas.height, sharpVal, hdRestore);
+        }
+        crispData = filterCanvas.toDataURL('image/png');
       }
-      ctx.drawImage(rawCanvas, 0, 0, filterCanvas.width, filterCanvas.height);
-      ctx.filter = 'none';
 
-      if (sharpVal > 0 || hdRestore) {
-        restoreCrispDocumentPixels(ctx, filterCanvas.width, filterCanvas.height, sharpVal, hdRestore);
-      }
-
-      const crispData = filterCanvas.toDataURL('image/png');
       docs[currentTarget] = crispData;
 
       const prev = document.getElementById('prev_' + currentTarget);
@@ -1808,8 +2024,8 @@
       clearLoadedPdf();
     }
 
-    /* BUILD HIGH-RES A4 COMPOSITE FOR SHARE / DOWNLOAD OPTION */
-    async function shareCompositeA4Sheet() {
+    /* BUILD HIGH-RES A4 SHEET CANVASES FOR ALL MODES */
+    async function buildExportCanvases() {
       const format = document.getElementById('docFormat').value;
       const isFold = document.getElementById('chkLaminationFold').checked;
 
@@ -1823,13 +2039,12 @@
         img.src = src;
       });
 
-      if (format === 'card' && isFold) {
-        const allCards = [...laminationQueue];
+      const pages = [];
+
+      if (format === 'card') {
+        const allCards = isFold ? [...laminationQueue] : [];
         if (docs.front) allCards.push({ front: docs.front, back: docs.back || '' });
-        if (allCards.length === 0) {
-          alert("कृपया कम से कम एक कार्ड जोड़ें!");
-          return;
-        }
+        if (allCards.length === 0) return [];
 
         const sheet = document.createElement('canvas');
         sheet.width = a4W;
@@ -1840,9 +2055,9 @@
 
         const cardW = Math.round(86 * mmToPx);
         const cardH = Math.round(54 * mmToPx);
-        const gapX = Math.round(1.5 * mmToPx);
-        const gapY = Math.round(3 * mmToPx);
-        let curY = Math.round(5 * mmToPx);
+        const gapX = Math.round((isFold ? 1.5 : 10) * mmToPx);
+        const gapY = Math.round((isFold ? 3 : 8) * mmToPx);
+        let curY = Math.round((isFold ? 5 : 32) * mmToPx);
 
         for (let i = 0; i < Math.min(5, allCards.length); i++) {
           const item = allCards[i];
@@ -1862,42 +2077,190 @@
           }
           curY += cardH + gapY;
         }
-
-        sheet.toBlob(async (blob) => {
-          const file = new File([blob], `Aadhaar_Lamination_Batch_${Date.now()}.png`, { type: 'image/png' });
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: 'A4 Lamination Print Sheet' });
-          } else {
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = file.name;
-            a.click();
-          }
-        }, 'image/png');
+        pages.push(sheet);
       } else if (format === 'full-a4') {
-        const pages = [...fullA4PagesQueue];
-        if (docs.front) pages.push(docs.front);
-        if (pages.length === 0) {
-          alert("कृपया कम से कम एक पेज जोड़ें!");
+        const allPages = [...fullA4PagesQueue];
+        if (docs.front) allPages.push(docs.front);
+        if (allPages.length === 0) return [];
+
+        for (let i = 0; i < allPages.length; i++) {
+          const img = await loadImg(allPages[i]);
+          const sheet = document.createElement('canvas');
+          sheet.width = a4W;
+          sheet.height = a4H;
+          const ctx = sheet.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, a4W, a4H);
+
+          const pad = Math.round(6 * mmToPx);
+          const availW = a4W - pad * 2;
+          const availH = a4H - pad * 2;
+          const ratio = Math.min(availW / img.width, availH / img.height);
+          const drawW = Math.round(img.width * ratio);
+          const drawH = Math.round(img.height * ratio);
+          const dx = Math.round((a4W - drawW) / 2);
+          const dy = Math.round((a4H - drawH) / 2);
+          ctx.drawImage(img, dx, dy, drawW, drawH);
+          pages.push(sheet);
+        }
+      } else {
+        // Half-A4 (Ration/Passbook) or Custom Free Crop
+        if (!docs.front) return [];
+        const sheet = document.createElement('canvas');
+        sheet.width = a4W;
+        sheet.height = a4H;
+        const ctx = sheet.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, a4W, a4H);
+
+        const maxW = Math.round((format === 'half-a4' ? 195 : 190) * mmToPx);
+        const maxH = Math.round((format === 'half-a4' ? 130 : 125) * mmToPx);
+        let curY = Math.round((format === 'half-a4' ? 12 : 15) * mmToPx);
+        const gapY = Math.round((format === 'half-a4' ? 8 : 10) * mmToPx);
+
+        const items = [docs.front];
+        if (docs.back) items.push(docs.back);
+
+        for (let i = 0; i < items.length; i++) {
+          const img = await loadImg(items[i]);
+          const ratio = Math.min(maxW / img.width, maxH / img.height);
+          const drawW = Math.round(img.width * ratio);
+          const drawH = Math.round(img.height * ratio);
+          const dx = Math.round((a4W - drawW) / 2);
+          ctx.drawImage(img, dx, curY, drawW, drawH);
+          curY += drawH + gapY;
+        }
+        pages.push(sheet);
+      }
+
+      return pages;
+    }
+
+    function formatBytesHuman(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    async function openExportDownloadModal() {
+      cachedExportCanvases = await buildExportCanvases();
+      if (!cachedExportCanvases || cachedExportCanvases.length === 0) {
+        alert("कृपया पहले कम से कम एक दस्तावेज सेट करें!");
+        return;
+      }
+      document.getElementById('exportModal').style.display = 'flex';
+      recalculateExportBlobAndSize();
+    }
+
+    function closeExportModal() {
+      document.getElementById('exportModal').style.display = 'none';
+      currentExportBlob = null;
+    }
+
+    function selectExportFormat(fmt) {
+      selectedExportFormat = fmt;
+      ['pdf', 'jpg', 'png', 'webp'].forEach(f => {
+        document.getElementById('fmtBtn_' + f).classList.toggle('active', f === fmt);
+      });
+      recalculateExportBlobAndSize();
+    }
+
+    function onExportSliderChange() {
+      const val = document.getElementById('exportSizeSlider').value;
+      document.getElementById('exportQualityPct').innerText = 'Quality: ' + val + '%';
+      document.getElementById('exportSizeBadge').innerText = 'Calculating...';
+      clearTimeout(exportCalcTimer);
+      exportCalcTimer = setTimeout(recalculateExportBlobAndSize, 90);
+    }
+
+    function scaleCanvasForExport(srcCanvas, sliderVal) {
+      // Far left (5..50) scales resolution down smoothly so KB targets (e.g. 50KB-200KB) are reachable; 51..100 keeps full resolution
+      const scaleFactor = sliderVal < 50 ? (0.30 + (sliderVal / 50) * 0.70) : 1.0;
+      if (scaleFactor >= 0.999) return srcCanvas;
+
+      const out = document.createElement('canvas');
+      out.width = Math.max(200, Math.round(srcCanvas.width * scaleFactor));
+      out.height = Math.max(200, Math.round(srcCanvas.height * scaleFactor));
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(srcCanvas, 0, 0, out.width, out.height);
+      return out;
+    }
+
+    async function recalculateExportBlobAndSize() {
+      if (!cachedExportCanvases || cachedExportCanvases.length === 0) return;
+
+      const sliderVal = parseInt(document.getElementById('exportSizeSlider').value, 10) || 85;
+      document.getElementById('exportQualityPct').innerText = 'Quality: ' + sliderVal + '%';
+      const jpegQuality = Math.max(0.08, Math.min(1.0, sliderVal / 100));
+      const ts = Date.now();
+
+      if (selectedExportFormat === 'pdf') {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          document.getElementById('exportSizeBadge').innerText = 'PDF Ready';
           return;
         }
-        const files = [];
-        for (let i = 0; i < pages.length; i++) {
-          const res = await fetch(pages[i]);
-          const blob = await res.blob();
-          files.push(new File([blob], `A4_Page_${i + 1}_${Date.now()}.png`, { type: 'image/png' }));
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+
+        for (let i = 0; i < cachedExportCanvases.length; i++) {
+          if (i > 0) pdf.addPage('a4', 'portrait');
+          const scaled = scaleCanvasForExport(cachedExportCanvases[i], sliderVal);
+          const dataUrl = scaled.toDataURL('image/jpeg', jpegQuality);
+          pdf.addImage(dataUrl, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
         }
-        if (navigator.canShare && navigator.canShare({ files: files })) {
-          await navigator.share({ files: files, title: 'A4 Full Documents' });
-        } else {
-          files.forEach(f => {
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(f);
-            a.download = f.name;
-            a.click();
-          });
+        const blob = pdf.output('blob');
+        currentExportBlob = blob;
+        currentExportFileName = `Vasudha_A4_Document_${ts}.pdf`;
+        document.getElementById('exportSizeBadge').innerText = formatBytesHuman(blob.size);
+      } else {
+        const mimeMap = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+        const mime = mimeMap[selectedExportFormat] || 'image/jpeg';
+        const scaled = scaleCanvasForExport(cachedExportCanvases[0], sliderVal);
+
+        const blob = await new Promise((res) => {
+          if (selectedExportFormat === 'png') {
+            scaled.toBlob(res, 'image/png');
+          } else {
+            scaled.toBlob(res, mime, jpegQuality);
+          }
+        });
+        currentExportBlob = blob;
+        currentExportFileName = `Vasudha_A4_Document_${ts}.${selectedExportFormat}`;
+        document.getElementById('exportSizeBadge').innerText = formatBytesHuman(blob.size);
+      }
+    }
+
+    async function executeExportAction(actionType) {
+      if (!currentExportBlob) {
+        await recalculateExportBlobAndSize();
+      }
+      if (!currentExportBlob) return;
+
+      if (actionType === 'share') {
+        const file = new File([currentExportBlob], currentExportFileName, { type: currentExportBlob.type });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: currentExportFileName });
+            return;
+          } catch (e) {
+            if (e && e.name === 'AbortError') return;
+          }
         }
       }
+
+      // Direct Download fallback or primary download
+      const url = URL.createObjectURL(currentExportBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = currentExportFileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
     }
 
     function submitAndPrint() {
@@ -1909,7 +2272,6 @@
       applyBodyPrintClasses();
 
       if (format === 'card' && isFold) {
-        // Collect all queued cards + current active card (max 5 rows on one A4 sheet)
         const allCards = [...laminationQueue];
         if (docs.front) {
           allCards.push({ front: docs.front, back: docs.back || '' });
@@ -1937,7 +2299,6 @@
           printArea.appendChild(rowDiv);
         });
       } else if (format === 'full-a4') {
-        // Collect all queued pages + current page for Page-by-Page A4 printing
         const allPages = [...fullA4PagesQueue];
         if (docs.front) {
           allPages.push(docs.front);
@@ -1959,7 +2320,6 @@
           printArea.appendChild(sheetDiv);
         });
       } else {
-        // Normal Card Mode (Original Upper Gap), Half-A4 Ration/Passbook, or Custom Free Crop
         if (!docs.front) {
           alert("कृपया कम से कम फ्रंट दस्तावेज सेट करें!");
           return;
