@@ -164,7 +164,24 @@
       font-size: 12.5px;
       font-weight: 800;
       color: #0369a1;
+      gap: 6px;
+      flex-wrap: wrap;
     }
+    .btn-auto-split-pdf {
+      width: 100%;
+      background: linear-gradient(135deg, #2563eb, #0284c7);
+      color: #ffffff;
+      border: none;
+      border-radius: 7px;
+      padding: 9px 10px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-bottom: 8px;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+    }
+    .btn-auto-split-pdf:active { opacity: 0.92; }
+
     .pdf-target-switch {
       display: flex;
       gap: 6px;
@@ -527,6 +544,7 @@
       padding-bottom: 6px;
       flex-shrink: 0;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     /* SIDE-BY-SIDE SPLIT VIEW */
@@ -570,6 +588,36 @@
       display: block; 
     }
 
+    /* 4-CORNER PERSPECTIVE DESKEW OVERLAY */
+    #deskewContainer {
+      display: none;
+      flex: 1.4;
+      background: #050811;
+      border-radius: 8px;
+      border: 1.5px solid #f59e0b;
+      min-height: 240px;
+      position: relative;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-direction: column;
+      padding: 8px;
+    }
+    #deskewCanvas {
+      max-width: 100%;
+      max-height: calc(100% - 42px);
+      touch-action: none;
+      cursor: crosshair;
+      border: 1px solid #334155;
+    }
+    .deskew-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+      width: 100%;
+      justify-content: center;
+    }
+
     .cropper-view-box { outline: 2px solid #38bdf8 !important; }
     .cropper-point { 
       width: 12px !important; 
@@ -603,7 +651,7 @@
     .slider-box {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
     }
     .slider-row {
       display: flex;
@@ -653,7 +701,7 @@
       display: flex;
       gap: 6px;
       flex-wrap: wrap;
-      margin-top: 6px;
+      margin-top: 4px;
     }
     .preset-btn {
       flex: 1;
@@ -677,7 +725,7 @@
       background: #0b1329;
       border: 1px solid #10b981;
       border-radius: 6px;
-      padding: 8px 10px;
+      padding: 7px 10px;
       color: #e2e8f0;
       font-size: 11.5px;
       font-weight: 700;
@@ -722,8 +770,9 @@
         print-color-adjust: exact !important;
       }
 
-      /* 1. Standard Card Print (Horizontal Side-by-Side 86x54mm) */
-      body.mode-card #printArea {
+      /* 1. Standard Card Print & Free-Crop-to-Aadhaar-Size Print (86x54mm) */
+      body.mode-card #printArea,
+      body.mode-free-card #printArea {
         display: flex !important;
         position: absolute;
         left: 0;
@@ -745,21 +794,29 @@
         display: flex !important;
         flex-direction: row !important;
         justify-content: center !important;
-        align-items: flex-start !important;
+        align-items: center !important;
         gap: 10mm !important;
         page-break-inside: avoid;
+        position: relative;
       }
 
-      /* Minimum Gap Mode for Easy Folding & Lamination (Reduced Upper Gap + Card Gap) */
-      body.mode-card.fold-lamination #printArea {
+      /* Minimum Gap Mode for Easy Folding & Lamination + Center Fold Guide Line */
+      body.fold-lamination #printArea {
         padding-top: 5mm !important;
-        gap: 3mm !important;
+        gap: 3.5mm !important;
       }
-      body.mode-card.fold-lamination .card-pair-row {
-        gap: 1.5mm !important;
+      body.fold-lamination .card-pair-row {
+        gap: 2.5mm !important;
+      }
+      .fold-guide-line {
+        width: 0;
+        height: 55mm;
+        border-left: 0.45mm dashed #64748b;
+        display: inline-block;
       }
 
-      body.mode-card .card-item {
+      body.mode-card .card-item,
+      body.mode-free-card .card-item {
         width: 86mm !important;
         height: 54mm !important;
         object-fit: fill !important;
@@ -823,29 +880,6 @@
         object-fit: contain !important;
         border: none !important;
       }
-
-      /* 4. Custom Free Crop Print */
-      body.mode-free #printArea {
-        display: flex !important;
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 210mm;
-        height: 297mm;
-        background: #fff;
-        margin: 0;
-        padding: 15mm 10mm !important;
-        flex-direction: column !important;
-        justify-content: flex-start !important;
-        align-items: center !important;
-        gap: 10mm !important;
-      }
-      body.mode-free .card-item {
-        max-width: 190mm !important;
-        max-height: 125mm !important;
-        object-fit: contain !important;
-        background: #fff;
-      }
     }
   </style>
 </head>
@@ -860,7 +894,7 @@
     </div>
 
     <h2>🆔 आधार, पैन एवं राशन/पासबुक A4 प्रिंटिंग</h2>
-    <p>ऑटो-क्रॉप + मैन्युअल कंट्रोल, ओरिजिनल क्रिस्प क्वालिटी एवं KB/MB साइज़ कंट्रोल डाउनलोड व प्रिंटिंग।</p>
+    <p>ऑटो-क्रॉप, 4-Corner Deskew, e-Aadhaar Auto-Split, Laser Toner Clean एवं KB/MB साइज़ कंट्रोल प्रिंटिंग।</p>
 
     <!-- DOCUMENT PRINT TYPE -->
     <div class="doc-type-box">
@@ -869,14 +903,14 @@
         <option value="card" selected>1. Standard ID Card (Aadhaar / PAN - 86 × 54 mm Proportional)</option>
         <option value="half-a4">2. Ration Card / Passbook (Free Crop & Half A4 Sheet - No Stretch)</option>
         <option value="full-a4">3. Full Page Print (Single / Multi-Page A4 Sheet)</option>
-        <option value="free">4. Custom Free Crop (Any Document Proportion)</option>
+        <option value="free-card">4. Custom Free Crop (Output in Aadhaar Card Size 86×54 mm)</option>
       </select>
 
       <!-- LAMINATION FOLD TOGGLE BELOW CARD OPTION -->
       <div class="toggle-row-box" id="laminationToggleBox">
         <div class="toggle-info">
-          ✂️ Lamination Fold Mode (Minimum Gap + Multi-Card)
-          <span class="toggle-sub">ON करने पर ऊपर का गैप व कार्ड गैप कम होगा और एक A4 में 5 लोगों तक के कार्ड प्रिंट कर सकते हैं</span>
+          ✂️ Lamination Fold Mode (Minimum Gap + Fold Line + Multi-Card)
+          <span class="toggle-sub">ON करने पर ऊपर का गैप कम होगा, बीच में फोल्ड कट लाइन आएगी और एक A4 में 5 कार्ड तक प्रिंट होंगे</span>
         </div>
         <label class="switch">
           <input type="checkbox" id="chkLaminationFold" onchange="toggleLaminationGap()">
@@ -888,9 +922,15 @@
     <!-- PERSISTENT MULTI-PAGE PDF EXTRACTOR SHELF -->
     <div id="pdfPagesShelf">
       <div class="pdf-shelf-header">
-        <span>📑 अपलोड की गई PDF के पेज (किसी भी पेज पर क्लिक करके डेटा निकालें):</span>
+        <span>📑 अपलोड की गई PDF के पेज (किसी भी पेज पर क्लिक करें या ऑटो-स्प्लिट चलाएं):</span>
         <button type="button" onclick="clearLoadedPdf()" style="background:#ef4444; color:#fff; border:none; border-radius:4px; padding:2px 7px; font-size:11px; cursor:pointer;">✕ हटाएं</button>
       </div>
+
+      <!-- POINT 4: ONE-CLICK e-AADHAAR / e-PAN SMART AUTO-SPLIT BUTTON -->
+      <button type="button" id="btnAutoSplitPdf" class="btn-auto-split-pdf" onclick="autoSplitOfficialCardPdf()">
+        ⚡ Auto-Extract Front & Back Card (e-Aadhaar / e-PAN 1-Click Split)
+      </button>
+
       <div class="pdf-target-switch" id="pdfTargetSwitchRow">
         <button type="button" id="pillFront" class="target-pill active" onclick="setPdfExtractTarget('front')">1. फ्रंट (Front) के लिए निकालें</button>
         <button type="button" id="pillBack" class="target-pill" onclick="setPdfExtractTarget('back')">2. बैक (Back) के लिए निकालें</button>
@@ -953,7 +993,8 @@
     <div class="export-card">
       <div class="export-header">
         <h3>📥 डाउनलोड एवं शेयर (PDF / JPG / PNG)</h3>
-        <button type="button" onclick="closeExportModal()" style="background:none; border:none; color:#ef4444; font-size:18px; font-weight:bold; cursor:pointer;">✕</button>
+        <!-- POINT 2: RED CROSS WIPES ALL DOCUMENTS & PREPARES FOR NEXT SCAN -->
+        <button type="button" onclick="closeExportModalAndClearAll()" title="बंद करें और नया दस्तावेज शुरू करें (Clear All)" style="background:none; border:none; color:#ef4444; font-size:20px; font-weight:bold; cursor:pointer; padding:2px 6px;">✕</button>
       </div>
 
       <div style="font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;">1. फाइल फॉर्मेट चुनें:</div>
@@ -993,7 +1034,8 @@
     <div class="crop-modal-content">
       <div class="modal-header-bar">
         <span id="cropTitle">दस्तावेज क्रॉप एवं एडजस्ट करें</span>
-        <div style="display:flex; align-items:center; gap:6px;">
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <button type="button" id="btnToggleDeskew" onclick="togglePerspectiveDeskew()" style="background:#d97706; color:#fff; border:none; border-radius:6px; padding:4px 9px; font-size:11.5px; font-weight:700; cursor:pointer;" title="तिरछी मोबाइल फोटो को 4 कोनों से सीधा करें">📐 4-Corner Deskew</button>
           <button type="button" onclick="runSmartAutoCrop()" style="background:#0284c7; color:#fff; border:none; border-radius:6px; padding:4px 9px; font-size:11.5px; font-weight:700; cursor:pointer;" title="दस्तावेज की सीमा स्वतः पहचानें">✨ Auto Crop</button>
           <button type="button" onclick="resetToFullCropBox()" style="background:#334155; color:#e2e8f0; border:none; border-radius:6px; padding:4px 8px; font-size:11.5px; font-weight:700; cursor:pointer;" title="पूरा क्षेत्र चुनें">⬜ Full</button>
           <button type="button" onclick="closeCropper()" style="background:none; border:none; color:#ef4444; font-size:18px; cursor:pointer; font-weight:bold;">✕</button>
@@ -1004,6 +1046,15 @@
         <!-- Center / Left: Full View Cropper -->
         <div id="cropContainer">
           <img id="cropImageEl" src="" alt="Crop Source">
+        </div>
+
+        <!-- POINT 7: 4-CORNER PERSPECTIVE DESKEW WORKSPACE -->
+        <div id="deskewContainer">
+          <canvas id="deskewCanvas"></canvas>
+          <div class="deskew-bar">
+            <button type="button" onclick="applyPerspectiveWarp()" style="background:#10b981; color:#fff; border:none; border-radius:6px; padding:6px 14px; font-size:12px; font-weight:800; cursor:pointer;">✅ सीधा करें (Apply Flatten)</button>
+            <button type="button" onclick="cancelPerspectiveDeskew()" style="background:#475569; color:#fff; border:none; border-radius:6px; padding:6px 12px; font-size:12px; font-weight:700; cursor:pointer;">रद्द करें</button>
+          </div>
         </div>
         
         <!-- Right Side: Dedicated Control Panel -->
@@ -1037,9 +1088,18 @@
               <button type="button" class="btn-reset-single" onclick="resetSingleSlider('rotate')">↺</button>
             </div>
 
-            <!-- OPTIONAL HD BLUR-TO-CRISP TEXT RESTORATION TOGGLE (OFF BY DEFAULT TO KEEP 100% ORIGINAL QUALITY) -->
+            <!-- POINT 6: B&W LASER SAVER MODE (TONER OPTIMIZER) -->
+            <div class="hd-restore-box" style="border-color:#38bdf8;">
+              <span>🖨️ Laser B&W Clean (टोनर सेवर / ग्रे बैकग्राउंड हटाएं)</span>
+              <label class="switch" style="width:40px; height:20px;">
+                <input type="checkbox" id="chkLaserClean" onchange="applyLiveFilter()">
+                <span class="slider-switch"></span>
+              </label>
+            </div>
+
+            <!-- OPTIONAL HD BLUR-TO-CRISP TEXT RESTORATION TOGGLE -->
             <div class="hd-restore-box">
-              <span>✨ HD Crisp Text Restore (केवल धुंधले स्क्रीनशॉट हेतु ऑन करें)</span>
+              <span>✨ HD Crisp Text Restore (धुंधले टेक्स्ट हेतु)</span>
               <label class="switch" style="width:40px; height:20px;">
                 <input type="checkbox" id="chkHdRestore" onchange="applyLiveFilter()">
                 <span class="slider-switch"></span>
@@ -1054,8 +1114,8 @@
             </div>
 
             <div style="font-size:11px; color:#94a3b8; background:#0b1329; padding:7px 9px; border-radius:6px; border:1px solid #1e293b; line-height:1.45;">
-              ✅ <b>Original Quality Mode:</b> डिफ़ॉल्ट रूप से बिना किसी distortion के 100% ओरिजिनल क्वालिटी सेव होती है।<br>
-              🤖 <b>Auto-Crop सक्रिय:</b> सीमा अपने आप सेट होती है; जरूरत हो तो कोनों से मैन्युअल एडजस्ट करें।
+              ✅ <b>Original Quality:</b> डिफ़ॉल्ट रूप से बिना distortion के 100% ओरिजिनल क्वालिटी सेव होती है।<br>
+              📐 <b>4-Corner Deskew:</b> तिरछी फोटो के 4 कोनों को खींचकर सीधा करें।
             </div>
           </div>
 
@@ -1093,11 +1153,21 @@
     let currentExportFileName = '';
     let exportCalcTimer = null;
 
+    // 4-Corner Perspective Deskew State
+    let deskewPoints = [];
+    let deskewDraggingIdx = -1;
+    let deskewSourceImg = null;
+
     // ALT + LEFT-CLICK DRAG TO MOVE CANVAS / SHEET
     let isAltKeyDown = false;
     let isAltDragging = false;
     let altLastX = 0;
     let altLastY = 0;
+
+    function isCardSizeOutputMode() {
+      const format = document.getElementById('docFormat').value;
+      return format === 'card' || format === 'free-card';
+    }
 
     window.addEventListener('keydown', function(e) {
       if (e.key === 'Alt' && document.getElementById('cropModal').style.display === 'flex') {
@@ -1131,43 +1201,45 @@
 
     document.addEventListener('DOMContentLoaded', function() {
       const cropContainer = document.getElementById('cropContainer');
-      if (!cropContainer) return;
+      if (cropContainer) {
+        cropContainer.addEventListener('mousedown', function(e) {
+          if ((e.altKey || isAltKeyDown) && e.button === 0 && cropper) {
+            e.preventDefault();
+            e.stopPropagation();
+            isAltDragging = true;
+            altLastX = e.clientX;
+            altLastY = e.clientY;
+            cropContainer.classList.add('dragging');
+          }
+        }, true);
 
-      cropContainer.addEventListener('mousedown', function(e) {
-        if ((e.altKey || isAltKeyDown) && e.button === 0 && cropper) {
-          e.preventDefault();
-          e.stopPropagation();
-          isAltDragging = true;
-          altLastX = e.clientX;
-          altLastY = e.clientY;
-          cropContainer.classList.add('dragging');
-        }
-      }, true);
+        window.addEventListener('mousemove', function(e) {
+          if (isAltDragging && cropper) {
+            e.preventDefault();
+            const dx = e.clientX - altLastX;
+            const dy = e.clientY - altLastY;
+            altLastX = e.clientX;
+            altLastY = e.clientY;
+            cropper.move(dx, dy);
+          }
+        });
 
-      window.addEventListener('mousemove', function(e) {
-        if (isAltDragging && cropper) {
-          e.preventDefault();
-          const dx = e.clientX - altLastX;
-          const dy = e.clientY - altLastY;
-          altLastX = e.clientX;
-          altLastY = e.clientY;
-          cropper.move(dx, dy);
-        }
-      });
+        window.addEventListener('mouseup', function() {
+          if (isAltDragging) {
+            isAltDragging = false;
+            cropContainer.classList.remove('dragging');
+          }
+        });
+      }
 
-      window.addEventListener('mouseup', function() {
-        if (isAltDragging) {
-          isAltDragging = false;
-          cropContainer.classList.remove('dragging');
-        }
-      });
+      setupDeskewCanvasEvents();
     });
 
     function applyBodyPrintClasses() {
       const format = document.getElementById('docFormat').value;
       const isFold = document.getElementById('chkLaminationFold').checked;
       let cls = 'mode-' + format;
-      if (format === 'card' && isFold) {
+      if (isCardSizeOutputMode() && isFold) {
         cls += ' fold-lamination';
       }
       document.body.className = cls;
@@ -1175,11 +1247,10 @@
 
     function toggleLaminationGap() {
       applyBodyPrintClasses();
-      const format = document.getElementById('docFormat').value;
       const isFold = document.getElementById('chkLaminationFold').checked;
       const batchBox = document.getElementById('laminationBatchBox');
 
-      if (format === 'card' && isFold) {
+      if (isCardSizeOutputMode() && isFold) {
         batchBox.style.display = 'block';
         renderLaminationQueue();
       } else {
@@ -1190,11 +1261,13 @@
     function updateDocFormat() {
       const format = document.getElementById('docFormat').value;
       const isFold = document.getElementById('chkLaminationFold').checked;
+      const isCardMode = isCardSizeOutputMode();
       applyBodyPrintClasses();
 
-      document.getElementById('laminationToggleBox').style.display = (format === 'card') ? 'flex' : 'none';
-      document.getElementById('laminationBatchBox').style.display = (format === 'card' && isFold) ? 'block' : 'none';
+      document.getElementById('laminationToggleBox').style.display = isCardMode ? 'flex' : 'none';
+      document.getElementById('laminationBatchBox').style.display = (isCardMode && isFold) ? 'block' : 'none';
       document.getElementById('fullA4BatchBox').style.display = (format === 'full-a4') ? 'block' : 'none';
+      document.getElementById('btnAutoSplitPdf').style.display = isCardMode ? 'block' : 'none';
 
       const dropBack = document.getElementById('dropBack');
       const pillBack = document.getElementById('pillBack');
@@ -1215,7 +1288,7 @@
         pillBack.style.display = 'inline-block';
         document.getElementById('lblFront').innerHTML = '1. फ्रंट दस्तावेज (Photo / PDF) * <span style="color:#ef4444; font-size:11px;">(अनिवार्य)</span>';
         document.getElementById('lblBack').innerHTML = '2. बैक दस्तावेज (Photo / PDF) <span style="color:#64748b; font-size:11px; font-weight:normal;">(ऐच्छिक / Optional)</span>';
-        if (format === 'card' && isFold) renderLaminationQueue();
+        if (isCardMode && isFold) renderLaminationQueue();
       }
 
       if (cropper) {
@@ -1228,6 +1301,7 @@
       const format = document.getElementById('docFormat').value;
       if (format === 'card') return 86 / 54;
       if (format === 'full-a4') return 210 / 297;
+      // 'free-card' (Option 4) uses free-form crop box (NaN) while outputting 86x54mm Aadhaar size
       return NaN;
     }
 
@@ -1422,6 +1496,7 @@
       const grid = document.getElementById('pdfThumbsGrid');
       grid.innerHTML = '';
       document.getElementById('pdfPagesShelf').style.display = 'block';
+      document.getElementById('btnAutoSplitPdf').style.display = isCardSizeOutputMode() ? 'block' : 'none';
 
       for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
         const page = await pdf.getPage(pageNum);
@@ -1446,8 +1521,103 @@
         grid.appendChild(card);
       }
 
-      if (pdf.numPages === 1) {
+      if (pdf.numPages === 1 && !isCardSizeOutputMode()) {
         extractPdfPageForCrop(1);
+      }
+    }
+
+    /* POINT 4: ONE-CLICK OFFICIAL e-AADHAAR / e-PAN PDF SMART AUTO-SPLIT */
+    async function autoSplitOfficialCardPdf() {
+      if (!loadedPdfDoc) return;
+      try {
+        const page = await loadedPdfDoc.getPage(1);
+        const viewport = page.getViewport({ scale: 4.0 });
+        const fullCanvas = document.createElement('canvas');
+        fullCanvas.width = viewport.width;
+        fullCanvas.height = viewport.height;
+        const ctx = fullCanvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, fullCanvas.width, fullCanvas.height);
+        await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+
+        const W = fullCanvas.width;
+        const H = fullCanvas.height;
+
+        // Detect bottom card band (standard UIDAI e-Aadhaar & e-PAN place Front & Back cards side-by-side in lower third)
+        const scanStartY = Math.floor(H * 0.62);
+        const imgData = ctx.getImageData(0, scanStartY, W, H - scanStartY).data;
+        const subH = H - scanStartY;
+
+        // Find bounding box of non-white content in left half (Front) and right half (Back)
+        const detectBoxInHalf = (xStart, xEnd) => {
+          let minX = xEnd, maxX = xStart, minY = subH, maxY = 0, hits = 0;
+          for (let y = 0; y < subH; y += 2) {
+            for (let x = xStart; x < xEnd; x += 2) {
+              const i = (y * W + x) * 4;
+              if (imgData[i] < 242 || imgData[i + 1] < 242 || imgData[i + 2] < 242) {
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+                hits++;
+              }
+            }
+          }
+          if (hits < 80 || (maxX - minX) < W * 0.18 || (maxY - minY) < H * 0.10) return null;
+          // Enforce standard 86:54 proportion centered on detected card content
+          let bw = maxX - minX;
+          let bh = maxY - minY;
+          const targetR = 86 / 54;
+          if (bw / bh > targetR) {
+            bh = bw / targetR;
+          } else {
+            bw = bh * targetR;
+          }
+          const cx = (minX + maxX) / 2;
+          const cy = scanStartY + (minY + maxY) / 2;
+          return {
+            x: Math.max(0, Math.round(cx - bw / 2)),
+            y: Math.max(0, Math.round(cy - bh / 2)),
+            w: Math.min(W, Math.round(bw)),
+            h: Math.min(H, Math.round(bh))
+          };
+        };
+
+        const midX = Math.floor(W / 2);
+        const frontBox = detectBoxInHalf(Math.floor(W * 0.03), midX - 4) || {
+          x: Math.round(W * 0.056), y: Math.round(H * 0.728), w: Math.round(W * 0.422), h: Math.round(W * 0.422 * (54 / 86))
+        };
+        const backBox = detectBoxInHalf(midX + 4, Math.floor(W * 0.97)) || {
+          x: Math.round(W * 0.522), y: Math.round(H * 0.728), w: Math.round(W * 0.422), h: Math.round(W * 0.422 * (54 / 86))
+        };
+
+        const cropRegion = (box) => {
+          const c = document.createElement('canvas');
+          c.width = box.w;
+          c.height = box.h;
+          const cCtx = c.getContext('2d');
+          cCtx.fillStyle = '#ffffff';
+          cCtx.fillRect(0, 0, box.w, box.h);
+          cCtx.drawImage(fullCanvas, box.x, box.y, box.w, box.h, 0, 0, box.w, box.h);
+          return c.toDataURL('image/png');
+        };
+
+        docs.front = cropRegion(frontBox);
+        docs.back = cropRegion(backBox);
+
+        const pf = document.getElementById('prev_front');
+        pf.src = docs.front;
+        pf.style.display = 'block';
+
+        const pb = document.getElementById('prev_back');
+        pb.src = docs.back;
+        pb.style.display = 'block';
+
+        if (isCardSizeOutputMode() && document.getElementById('chkLaminationFold').checked) {
+          renderLaminationQueue();
+        }
+      } catch (err) {
+        alert("Auto-Split त्रुटि: " + err.message);
       }
     }
 
@@ -1520,9 +1690,10 @@
         cropper = null;
       }
 
+      cancelPerspectiveDeskew();
       baseRotation = 0;
-      // Keep 100% original clarity by default (prevents ink-bleed / distortion)
       document.getElementById('chkHdRestore').checked = false;
+      document.getElementById('chkLaserClean').checked = false;
       resetAllFilters();
 
       const format = document.getElementById('docFormat').value;
@@ -1530,7 +1701,7 @@
         'card': 'कार्ड साइज (86×54)',
         'half-a4': 'राशन / पासबुक (Half A4)',
         'full-a4': 'फुल A4 पेज',
-        'free': 'कस्टम फ्री क्रॉप'
+        'free-card': 'फ्री क्रॉप ➔ आधार कार्ड साइज (86×54)'
       };
       const formatName = formatMap[format] || 'कस्टम क्रॉप';
       const labelPrefix = (format === 'full-a4')
@@ -1567,7 +1738,194 @@
       }
     }
 
-    /* FUNCTIONAL GRADIENT & CONTENT-AWARE AUTO-CROP ENGINE */
+    /* POINT 7: 4-CORNER PERSPECTIVE DESKEW (4-POINT HOMography WARP) */
+    function togglePerspectiveDeskew() {
+      const deskewEl = document.getElementById('deskewContainer');
+      const cropEl = document.getElementById('cropContainer');
+      if (deskewEl.style.display === 'flex') {
+        cancelPerspectiveDeskew();
+        return;
+      }
+      const imgEl = document.getElementById('cropImageEl');
+      if (!imgEl || !imgEl.naturalWidth) return;
+
+      deskewSourceImg = imgEl;
+      cropEl.style.display = 'none';
+      deskewEl.style.display = 'flex';
+
+      const canvas = document.getElementById('deskewCanvas');
+      const maxW = 680, maxH = 480;
+      const scale = Math.min(1, maxW / imgEl.naturalWidth, maxH / imgEl.naturalHeight);
+      canvas.width = Math.round(imgEl.naturalWidth * scale);
+      canvas.height = Math.round(imgEl.naturalHeight * scale);
+
+      const padX = Math.round(canvas.width * 0.12);
+      const padY = Math.round(canvas.height * 0.12);
+      deskewPoints = [
+        { x: padX, y: padY },
+        { x: canvas.width - padX, y: padY },
+        { x: canvas.width - padX, y: canvas.height - padY },
+        { x: padX, y: canvas.height - padY }
+      ];
+      drawDeskewOverlay();
+    }
+
+    function cancelPerspectiveDeskew() {
+      document.getElementById('deskewContainer').style.display = 'none';
+      document.getElementById('cropContainer').style.display = 'flex';
+      deskewDraggingIdx = -1;
+    }
+
+    function drawDeskewOverlay() {
+      const canvas = document.getElementById('deskewCanvas');
+      if (!canvas || !deskewSourceImg) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(deskewSourceImg, 0, 0, canvas.width, canvas.height);
+
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(deskewPoints[0].x, deskewPoints[0].y);
+      for (let i = 1; i < 4; i++) ctx.lineTo(deskewPoints[i].x, deskewPoints[i].y);
+      ctx.closePath();
+      ctx.stroke();
+
+      deskewPoints.forEach((pt, idx) => {
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    function setupDeskewCanvasEvents() {
+      const canvas = document.getElementById('deskewCanvas');
+      if (!canvas) return;
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+          y: ((e.clientY - rect.top) / rect.height) * canvas.height
+        };
+      };
+      canvas.addEventListener('pointerdown', (e) => {
+        const pos = getPos(e);
+        let minDist = 35, hit = -1;
+        deskewPoints.forEach((pt, i) => {
+          const d = Math.hypot(pt.x - pos.x, pt.y - pos.y);
+          if (d < minDist) { minDist = d; hit = i; }
+        });
+        if (hit !== -1) {
+          deskewDraggingIdx = hit;
+          canvas.setPointerCapture(e.pointerId);
+        }
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (deskewDraggingIdx === -1) return;
+        const pos = getPos(e);
+        deskewPoints[deskewDraggingIdx] = {
+          x: Math.max(0, Math.min(canvas.width, pos.x)),
+          y: Math.max(0, Math.min(canvas.height, pos.y))
+        };
+        drawDeskewOverlay();
+      });
+      canvas.addEventListener('pointerup', () => { deskewDraggingIdx = -1; });
+    }
+
+    function solveHomography(srcPts, dstPts) {
+      const A = [];
+      for (let i = 0; i < 4; i++) {
+        const xs = srcPts[i].x, ys = srcPts[i].y;
+        const xd = dstPts[i].x, yd = dstPts[i].y;
+        A.push([xs, ys, 1, 0, 0, 0, -xd * xs, -xd * ys, xd]);
+        A.push([0, 0, 0, xs, ys, 1, -yd * xs, -yd * ys, yd]);
+      }
+      // Gaussian elimination on 8x9 augmented matrix
+      for (let i = 0; i < 8; i++) {
+        let maxR = i;
+        for (let r = i + 1; r < 8; r++) {
+          if (Math.abs(A[r][i]) > Math.abs(A[maxR][i])) maxR = r;
+        }
+        [A[i], A[maxR]] = [A[maxR], A[i]];
+        const div = A[i][i] || 1e-12;
+        for (let c = i; c < 9; c++) A[i][c] /= div;
+        for (let r = 0; r < 8; r++) {
+          if (r !== i) {
+            const factor = A[r][i];
+            for (let c = i; c < 9; c++) A[r][c] -= factor * A[i][c];
+          }
+        }
+      }
+      return [A[0][8], A[1][8], A[2][8], A[3][8], A[4][8], A[5][8], A[6][8], A[7][8], 1];
+    }
+
+    function applyPerspectiveWarp() {
+      if (!deskewSourceImg || deskewPoints.length !== 4) return;
+      const canvas = document.getElementById('deskewCanvas');
+      const sx = deskewSourceImg.naturalWidth / canvas.width;
+      const sy = deskewSourceImg.naturalHeight / canvas.height;
+
+      const realPts = deskewPoints.map(p => ({ x: p.x * sx, y: p.y * sy }));
+      const topW = Math.hypot(realPts[1].x - realPts[0].x, realPts[1].y - realPts[0].y);
+      const botW = Math.hypot(realPts[2].x - realPts[3].x, realPts[2].y - realPts[3].y);
+      const leftH = Math.hypot(realPts[3].x - realPts[0].x, realPts[3].y - realPts[0].y);
+      const rightH = Math.hypot(realPts[2].x - realPts[1].x, realPts[2].y - realPts[1].y);
+
+      const outW = Math.max(100, Math.round(Math.max(topW, botW)));
+      const outH = Math.max(100, Math.round(Math.max(leftH, rightH)));
+
+      const srcCanvas = document.createElement('canvas');
+      srcCanvas.width = deskewSourceImg.naturalWidth;
+      srcCanvas.height = deskewSourceImg.naturalHeight;
+      const sCtx = srcCanvas.getContext('2d');
+      sCtx.drawImage(deskewSourceImg, 0, 0);
+      const srcData = sCtx.getImageData(0, 0, srcCanvas.width, srcCanvas.height).data;
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = outW;
+      outCanvas.height = outH;
+      const oCtx = outCanvas.getContext('2d');
+      const outImg = oCtx.createImageData(outW, outH);
+      const dstData = outImg.data;
+
+      // Inverse homography from output rectangle -> source quadrilateral
+      const dstRect = [{ x: 0, y: 0 }, { x: outW, y: 0 }, { x: outW, y: outH }, { x: 0, y: outH }];
+      const H = solveHomography(dstRect, realPts);
+      const sW = srcCanvas.width, sH = srcCanvas.height;
+
+      for (let y = 0; y < outH; y++) {
+        for (let x = 0; x < outW; x++) {
+          const denom = H[6] * x + H[7] * y + H[8];
+          const u = (H[0] * x + H[1] * y + H[2]) / denom;
+          const v = (H[3] * x + H[4] * y + H[5]) / denom;
+          const ix = Math.round(u);
+          const iy = Math.round(v);
+          const dIdx = (y * outW + x) * 4;
+          if (ix >= 0 && ix < sW && iy >= 0 && iy < sH) {
+            const sIdx = (iy * sW + ix) * 4;
+            dstData[dIdx] = srcData[sIdx];
+            dstData[dIdx + 1] = srcData[sIdx + 1];
+            dstData[dIdx + 2] = srcData[sIdx + 2];
+            dstData[dIdx + 3] = 255;
+          } else {
+            dstData[dIdx] = 255; dstData[dIdx + 1] = 255; dstData[dIdx + 2] = 255; dstData[dIdx + 3] = 255;
+          }
+        }
+      }
+      oCtx.putImageData(outImg, 0, 0);
+
+      const warpedUrl = outCanvas.toDataURL('image/png');
+      cancelPerspectiveDeskew();
+      startCropper(warpedUrl, currentTarget);
+    }
+
+    /* GRADIENT & CONTENT-AWARE AUTO-CROP ENGINE */
     function runSmartAutoCrop() {
       if (!cropper) return;
       const imgEl = document.getElementById('cropImageEl');
@@ -1593,13 +1951,11 @@
         return;
       }
 
-      // Compute grayscale array
       const gray = new Float32Array(sw * sh);
       for (let i = 0, p = 0; i < data.length; i += 4, p++) {
         gray[p] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
       }
 
-      // Estimate dominant border background tone (median of outer 3px ring)
       const borderSamples = [];
       for (let x = 0; x < sw; x++) {
         for (let b = 0; b < 3; b++) {
@@ -1616,7 +1972,6 @@
       borderSamples.sort((a, b) => a - b);
       const bgMedian = borderSamples[Math.floor(borderSamples.length / 2)];
 
-      // Combine Sobel edge gradient energy + background contrast to catch both colored cards & white cards on white A4 PDFs
       const rowScore = new Float32Array(sh);
       const colScore = new Float32Array(sw);
 
@@ -1650,7 +2005,6 @@
 
       if (detW < sw * 0.14 || detH < sh * 0.14) return;
 
-      // Convert to natural coordinates with clean 1.5% breathing margin
       const padX = Math.max(3, detW * 0.015);
       const padY = Math.max(3, detH * 0.015);
 
@@ -1659,7 +2013,6 @@
       let rw = Math.min(natW - rx, (detW + padX * 2) / scale);
       let rh = Math.min(natH - ry, (detH + padY * 2) / scale);
 
-      // Fit aspect ratio cleanly around detected center if locked ratio (Card 86:54 or Full A4)
       const targetRatio = getTargetAspectRatio();
       if (!isNaN(targetRatio) && targetRatio > 0) {
         const cx = rx + rw / 2;
@@ -1790,6 +2143,7 @@
 
     function resetAllFilters() {
       document.getElementById('chkHdRestore').checked = false;
+      document.getElementById('chkLaserClean').checked = false;
       document.getElementById('sliderBright').value = 100;
       document.getElementById('valBright').innerText = "100%";
       document.getElementById('sliderContrast').value = 100;
@@ -1858,8 +2212,12 @@
       const b = document.getElementById('sliderBright').value;
       const c = document.getElementById('sliderContrast').value;
       const s = parseFloat(document.getElementById('sliderSharp').value) || 0;
-      if (b == 100 && c == 100 && s === 0) return "none";
+      const laser = document.getElementById('chkLaserClean').checked;
+      if (b == 100 && c == 100 && s === 0 && !laser) return "none";
       let filter = `brightness(${b}%) contrast(${c}%)`;
+      if (laser) {
+        filter += ` grayscale(100%) contrast(125%) brightness(108%)`;
+      }
       if (s > 0) {
         filter += ` url(#liveSharpFilter)`;
       }
@@ -1886,8 +2244,8 @@
       }
     }
 
-    /* OPTIONAL BLUR-TO-CRISP RESTORATION (ONLY RUNS WHEN MANUALLY ENABLED) */
-    function restoreCrispDocumentPixels(ctx, width, height, sharpLevel, hdRestoreEnabled) {
+    /* PIXEL ENGINE: SHARP / HD CRISP RESTORE + POINT 6 B&W LASER TONER SAVER */
+    function restoreCrispDocumentPixels(ctx, width, height, sharpLevel, hdRestoreEnabled, laserCleanEnabled) {
       const imgData = ctx.getImageData(0, 0, width, height);
       const src = imgData.data;
       const out = ctx.createImageData(width, height);
@@ -1914,7 +2272,20 @@
             b = src[idx + 2] * centerWeight + (src[up + 2] + src[down + 2] + src[left + 2] + src[right + 2]) * sideWeight;
           }
 
-          if (hdRestoreEnabled) {
+          if (laserCleanEnabled) {
+            // Convert to crisp monochrome & blow out light gray/blue security watermark backgrounds to pure #FFFFFF
+            let lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            if (lum > 188) {
+              lum = 255;
+            } else if (lum < 85) {
+              lum = Math.max(0, lum * 0.72);
+            } else {
+              // Smooth mid-tone curve for portraits & QR codes
+              const norm = (lum - 85) / 103;
+              lum = 61 + Math.pow(norm, 1.2) * 194;
+            }
+            r = g = b = lum;
+          } else if (hdRestoreEnabled) {
             const maxC = Math.max(r, g, b);
             const minC = Math.min(r, g, b);
             const chroma = maxC - minC;
@@ -1959,16 +2330,15 @@
       const c = parseFloat(document.getElementById('sliderContrast').value) || 100;
       const sharpVal = parseFloat(document.getElementById('sliderSharp').value) || 0;
       const hdRestore = document.getElementById('chkHdRestore').checked;
+      const laserClean = document.getElementById('chkLaserClean').checked;
 
-      // Extract native unscaled cropped pixels directly from CropperJS (preserves 100% original resolution)
       const rawCanvas = cropper.getCroppedCanvas({
         imageSmoothingEnabled: true,
         imageSmoothingQuality: 'high'
       });
 
       let crispData = '';
-      if (b === 100 && c === 100 && sharpVal === 0 && !hdRestore) {
-        // Pure 1:1 original pixels with zero distortion or re-sampling
+      if (b === 100 && c === 100 && sharpVal === 0 && !hdRestore && !laserClean) {
         crispData = rawCanvas.toDataURL('image/png');
       } else {
         const filterCanvas = document.createElement('canvas');
@@ -1987,8 +2357,8 @@
         ctx.drawImage(rawCanvas, 0, 0, filterCanvas.width, filterCanvas.height);
         ctx.filter = 'none';
 
-        if (sharpVal > 0 || hdRestore) {
-          restoreCrispDocumentPixels(ctx, filterCanvas.width, filterCanvas.height, sharpVal, hdRestore);
+        if (sharpVal > 0 || hdRestore || laserClean) {
+          restoreCrispDocumentPixels(ctx, filterCanvas.width, filterCanvas.height, sharpVal, hdRestore, laserClean);
         }
         crispData = filterCanvas.toDataURL('image/png');
       }
@@ -2001,13 +2371,13 @@
 
       const format = document.getElementById('docFormat').value;
       const isFold = document.getElementById('chkLaminationFold').checked;
-      if (format === 'card' && isFold) renderLaminationQueue();
+      if (isCardSizeOutputMode() && isFold) renderLaminationQueue();
       if (format === 'full-a4') renderFullA4Queue();
 
       closeCropper();
     }
 
-    /* RESET FORM & PDF SHELF AFTER FINAL PRINT SUBMISSION */
+    /* RESET FORM & PDF SHELF AFTER FINAL PRINT SUBMISSION OR EXPORT RED CROSS */
     function resetPortalAfterPrint() {
       docs.front = '';
       docs.back = '';
@@ -2022,6 +2392,42 @@
       renderLaminationQueue();
       renderFullA4Queue();
       clearLoadedPdf();
+    }
+
+    /* HELPER: DRAW ROUNDED RECTANGLE CARD WITH 2MM RADIUS (POINT 3) */
+    function drawRoundedCardOnCanvas(ctx, img, x, y, w, h, radiusPx) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x + radiusPx, y);
+      ctx.lineTo(x + w - radiusPx, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radiusPx);
+      ctx.lineTo(x + w, y + h - radiusPx);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radiusPx, y + h);
+      ctx.lineTo(x + radiusPx, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radiusPx);
+      ctx.lineTo(x, y + radiusPx);
+      ctx.quadraticCurveTo(x, y, x + radiusPx, y);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(img, x, y, w, h);
+      ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x + radiusPx, y);
+      ctx.lineTo(x + w - radiusPx, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radiusPx);
+      ctx.lineTo(x + w, y + h - radiusPx);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radiusPx, y + h);
+      ctx.lineTo(x + radiusPx, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radiusPx);
+      ctx.lineTo(x, y + radiusPx);
+      ctx.quadraticCurveTo(x, y, x + radiusPx, y);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
     }
 
     /* BUILD HIGH-RES A4 SHEET CANVASES FOR ALL MODES */
@@ -2041,7 +2447,7 @@
 
       const pages = [];
 
-      if (format === 'card') {
+      if (isCardSizeOutputMode()) {
         const allCards = isFold ? [...laminationQueue] : [];
         if (docs.front) allCards.push({ front: docs.front, back: docs.back || '' });
         if (allCards.length === 0) return [];
@@ -2055,8 +2461,9 @@
 
         const cardW = Math.round(86 * mmToPx);
         const cardH = Math.round(54 * mmToPx);
-        const gapX = Math.round((isFold ? 1.5 : 10) * mmToPx);
-        const gapY = Math.round((isFold ? 3 : 8) * mmToPx);
+        const radiusPx = Math.round(2 * mmToPx);
+        const gapX = Math.round((isFold ? 2.5 : 10) * mmToPx);
+        const gapY = Math.round((isFold ? 3.5 : 8) * mmToPx);
         let curY = Math.round((isFold ? 5 : 32) * mmToPx);
 
         for (let i = 0; i < Math.min(5, allCards.length); i++) {
@@ -2065,15 +2472,25 @@
           const startX = Math.round((a4W - totalRowW) / 2);
 
           const fImg = await loadImg(item.front);
-          ctx.drawImage(fImg, startX, curY, cardW, cardH);
-          ctx.strokeStyle = '#64748b';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(startX, curY, cardW, cardH);
+          drawRoundedCardOnCanvas(ctx, fImg, startX, curY, cardW, cardH, radiusPx);
 
           if (item.back) {
             const bImg = await loadImg(item.back);
-            ctx.drawImage(bImg, startX + cardW + gapX, curY, cardW, cardH);
-            ctx.strokeRect(startX + cardW + gapX, curY, cardW, cardH);
+            drawRoundedCardOnCanvas(ctx, bImg, startX + cardW + gapX, curY, cardW, cardH, radiusPx);
+
+            // POINT 5: CENTER FOLD GUIDE LINE & TRIM TICKS IN LAMINATION MODE
+            if (isFold) {
+              const foldX = Math.round(startX + cardW + gapX / 2);
+              ctx.save();
+              ctx.strokeStyle = '#64748b';
+              ctx.lineWidth = 2;
+              ctx.setLineDash([10, 8]);
+              ctx.beginPath();
+              ctx.moveTo(foldX, curY - 8);
+              ctx.lineTo(foldX, curY + cardH + 8);
+              ctx.stroke();
+              ctx.restore();
+            }
           }
           curY += cardH + gapY;
         }
@@ -2104,7 +2521,7 @@
           pages.push(sheet);
         }
       } else {
-        // Half-A4 (Ration/Passbook) or Custom Free Crop
+        // Half-A4 (Ration/Passbook)
         if (!docs.front) return [];
         const sheet = document.createElement('canvas');
         sheet.width = a4W;
@@ -2113,10 +2530,10 @@
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, a4W, a4H);
 
-        const maxW = Math.round((format === 'half-a4' ? 195 : 190) * mmToPx);
-        const maxH = Math.round((format === 'half-a4' ? 130 : 125) * mmToPx);
-        let curY = Math.round((format === 'half-a4' ? 12 : 15) * mmToPx);
-        const gapY = Math.round((format === 'half-a4' ? 8 : 10) * mmToPx);
+        const maxW = Math.round(195 * mmToPx);
+        const maxH = Math.round(130 * mmToPx);
+        let curY = Math.round(12 * mmToPx);
+        const gapY = Math.round(8 * mmToPx);
 
         const items = [docs.front];
         if (docs.back) items.push(docs.back);
@@ -2152,9 +2569,12 @@
       recalculateExportBlobAndSize();
     }
 
-    function closeExportModal() {
+    /* POINT 2: RED CROSS CLOSES MODAL AND CLEARS ALL DOCUMENTS FOR NEXT SCAN */
+    function closeExportModalAndClearAll() {
       document.getElementById('exportModal').style.display = 'none';
       currentExportBlob = null;
+      cachedExportCanvases = [];
+      resetPortalAfterPrint();
     }
 
     function selectExportFormat(fmt) {
@@ -2174,7 +2594,6 @@
     }
 
     function scaleCanvasForExport(srcCanvas, sliderVal) {
-      // Far left (5..50) scales resolution down smoothly so KB targets (e.g. 50KB-200KB) are reachable; 51..100 keeps full resolution
       const scaleFactor = sliderVal < 50 ? (0.30 + (sliderVal / 50) * 0.70) : 1.0;
       if (scaleFactor >= 0.999) return srcCanvas;
 
@@ -2252,7 +2671,6 @@
         }
       }
 
-      // Direct Download fallback or primary download
       const url = URL.createObjectURL(currentExportBlob);
       const a = document.createElement('a');
       a.href = url;
@@ -2271,7 +2689,7 @@
 
       applyBodyPrintClasses();
 
-      if (format === 'card' && isFold) {
+      if (isCardSizeOutputMode() && isFold) {
         const allCards = [...laminationQueue];
         if (docs.front) {
           allCards.push({ front: docs.front, back: docs.back || '' });
@@ -2291,6 +2709,11 @@
           rowDiv.appendChild(fImg);
 
           if (item.back) {
+            // POINT 5: VERTICAL FOLD GUIDE LINE BETWEEN FRONT & BACK
+            const guide = document.createElement('span');
+            guide.className = 'fold-guide-line';
+            rowDiv.appendChild(guide);
+
             const bImg = document.createElement('img');
             bImg.className = 'card-item';
             bImg.src = item.back;
@@ -2325,7 +2748,7 @@
           return;
         }
 
-        if (format === 'card') {
+        if (isCardSizeOutputMode()) {
           const rowDiv = document.createElement('div');
           rowDiv.className = 'card-pair-row';
 
