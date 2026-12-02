@@ -4,887 +4,137 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
   <title>ADHAR / PAN / RATION A4 Print Desk</title>
-
-  <!-- Cropper CSS & JS -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css"/>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
-
-  <!-- PDF.js for Multi-Page & Password-Protected PDFs -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script>
-    if (window.pdfjsLib) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    }
-  </script>
-
-  <!-- jsPDF for Direct Multi-Page / Single-Page PDF Export -->
+  <script>if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';</script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-
-  <!-- Real-Time Hardware-Accelerated SVG Sharpness & Contrast Filters -->
-  <svg width="0" height="0" style="position:absolute; visibility:hidden;">
-    <defs id="sharpFilterDefs">
-      <filter id="liveSharpFilter" color-interpolation-filters="sRGB">
-        <feConvolveMatrix id="liveSharpMatrix" order="3" preserveAlpha="true" kernelMatrix="0 0 0 0 1 0 0 0 0"/>
-      </filter>
-    </defs>
-  </svg>
-
+  <svg width="0" height="0" style="position:absolute;visibility:hidden;"><defs id="sharpFilterDefs"><filter id="liveSharpFilter" color-interpolation-filters="sRGB"><feConvolveMatrix id="liveSharpMatrix" order="3" preserveAlpha="true" kernelMatrix="0 0 0 0 1 0 0 0 0"/></filter></defs></svg>
   <style>
-    * { 
-      box-sizing: border-box; 
-      -webkit-tap-highlight-color: transparent; 
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
-    }
-    body { 
-      background: #f1f5f9; 
-      margin: 0; 
-      padding: 12px; 
-      display: flex; 
-      justify-content: center; 
-      color: #1e293b;
-    }
-    .card { 
-      background: #ffffff; 
-      max-width: 620px; 
-      width: 100%; 
-      border-radius: 14px; 
-      padding: 18px; 
-      border: 1px solid #e2e8f0; 
-      box-shadow: 0 4px 15px rgba(0,0,0,0.05); 
-    }
-    
-    .nav-bar { 
-      display: flex; 
-      justify-content: flex-end; 
-      gap: 12px; 
-      margin-bottom: 8px; 
-      font-size: 13px; 
-      font-weight: 700; 
-      flex-wrap: wrap;
-    }
-    .nav-bar a { text-decoration: none; color: #64748b; }
-    .nav-bar a.active { color: #0d6efd; border-bottom: 2px solid #0d6efd; padding-bottom: 1px; }
-
-    h2 { margin: 0 0 4px; font-size: 19px; color: #0d6efd; }
-    p { margin: 0 0 12px; font-size: 12.5px; color: #64748b; }
-
-    .doc-type-box {
-      background: #eff6ff;
-      border: 1.5px solid #bfdbfe;
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-    }
-    .doc-type-box label {
-      font-size: 12.5px;
-      font-weight: 700;
-      color: #1e40af;
-      display: block;
-      margin-bottom: 5px;
-    }
-    .doc-select {
-      width: 100%;
-      padding: 10px;
-      border-radius: 8px;
-      border: 1.5px solid #93c5fd;
-      background: #ffffff;
-      font-size: 13.5px;
-      font-weight: 700;
-      color: #0f172a;
-      outline: none;
-    }
-
-    /* LAMINATION FOLD TOGGLE BAR */
-    .toggle-row-box {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #ffffff;
-      border: 1.5px solid #93c5fd;
-      border-radius: 8px;
-      padding: 9px 12px;
-      margin-top: 8px;
-      gap: 10px;
-    }
-    .toggle-info {
-      font-size: 12.5px;
-      font-weight: 700;
-      color: #0f172a;
-    }
-    .toggle-sub {
-      display: block;
-      font-size: 11px;
-      font-weight: 500;
-      color: #64748b;
-    }
-    .switch {
-      position: relative;
-      display: inline-block;
-      width: 46px;
-      height: 24px;
-      flex-shrink: 0;
-    }
-    .switch input { opacity: 0; width: 0; height: 0; }
-    .slider-switch {
-      position: absolute;
-      cursor: pointer;
-      inset: 0;
-      background-color: #cbd5e1;
-      transition: .25s;
-      border-radius: 24px;
-    }
-    .slider-switch:before {
-      position: absolute;
-      content: "";
-      height: 18px;
-      width: 18px;
-      left: 3px;
-      bottom: 3px;
-      background-color: white;
-      transition: .25s;
-      border-radius: 50%;
-    }
-    input:checked + .slider-switch { background-color: #10b981; }
-    input:checked + .slider-switch:before { transform: translateX(22px); }
-
-    /* PERSISTENT PDF PAGE EXTRACTOR DRAWER */
-    #pdfPagesShelf {
-      display: none;
-      background: #f8fafc;
-      border: 1.5px solid #38bdf8;
-      border-radius: 10px;
-      padding: 10px;
-      margin-bottom: 12px;
-    }
-    .pdf-shelf-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-      font-size: 12.5px;
-      font-weight: 800;
-      color: #0369a1;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .btn-auto-split-pdf {
-      width: 100%;
-      background: linear-gradient(135deg, #2563eb, #0284c7);
-      color: #ffffff;
-      border: none;
-      border-radius: 7px;
-      padding: 9px 10px;
-      font-size: 12.5px;
-      font-weight: 800;
-      cursor: pointer;
-      margin-bottom: 8px;
-      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
-    }
-    .btn-auto-split-pdf:active { opacity: 0.92; }
-
-    .pdf-target-switch {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-    .target-pill {
-      flex: 1;
-      padding: 6px;
-      border-radius: 6px;
-      border: 1.5px solid #cbd5e1;
-      background: #ffffff;
-      font-size: 11.5px;
-      font-weight: 700;
-      color: #475569;
-      cursor: pointer;
-      text-align: center;
-    }
-    .target-pill.active {
-      border-color: #0d6efd;
-      background: #eff6ff;
-      color: #0d6efd;
-    }
-    .pdf-thumbs-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
-      gap: 8px;
-      max-height: 230px;
-      overflow-y: auto;
-      padding: 2px;
-    }
-    .pdf-page-card {
-      background: #ffffff;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 5px;
-      text-align: center;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .pdf-page-card:hover {
-      border-color: #0d6efd;
-      transform: translateY(-1px);
-      box-shadow: 0 3px 8px rgba(13,110,253,0.15);
-    }
-    .pdf-page-card canvas {
-      width: 100%;
-      height: auto;
-      border-radius: 4px;
-      display: block;
-      margin-bottom: 4px;
-    }
-    .pdf-page-card span {
-      font-size: 11px;
-      font-weight: 700;
-      color: #1e293b;
-    }
-
-    .drop-zone {
-      background: #f8fafc;
-      border: 2px dashed #0d6efd;
-      border-radius: 10px;
-      padding: 14px 10px;
-      text-align: center;
-      margin-bottom: 10px;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
-    .drop-zone.optional-zone { border: 2px dashed #94a3b8; }
-    .drop-zone.dragover { background: #eff6ff; }
-    .drop-label { font-size: 13px; font-weight: 700; color: #1e293b; margin-bottom: 3px; display: block; }
-    .drop-sub { font-size: 11.5px; color: #64748b; }
-
-    .preview-box { 
-      width: 100%; 
-      max-height: 140px; 
-      object-fit: contain; 
-      border-radius: 6px; 
-      border: 1.5px solid #0d6efd; 
-      margin-top: 8px; 
-      display: none; 
-      background: #fff; 
-    }
-
-    /* BATCH QUEUE FOR LAMINATION MULTI-CARD & MULTI-PAGE FULL A4 */
-    .queue-box {
-      display: none;
-      background: #f0fdf4;
-      border: 1.5px solid #86efac;
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 10px;
-    }
-    .queue-box.full-a4-theme {
-      background: #f5f3ff;
-      border-color: #c4b5fd;
-    }
-    .queue-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .queue-title {
-      font-size: 12.5px;
-      font-weight: 800;
-      color: #166534;
-    }
-    .queue-box.full-a4-theme .queue-title {
-      color: #5b21b6;
-    }
-    .btn-add-queue {
-      background: #0d6efd;
-      color: #fff;
-      border: none;
-      border-radius: 7px;
-      padding: 7px 11px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn-add-queue:active { opacity: 0.9; }
-    .queue-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .queue-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 6px 8px;
-      gap: 8px;
-    }
-    .queue-thumbs {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .queue-thumbs img {
-      height: 36px;
-      width: auto;
-      max-width: 58px;
-      object-fit: contain;
-      border: 1px solid #94a3b8;
-      border-radius: 3px;
-      background: #fff;
-    }
-    .queue-meta {
-      flex: 1;
-      font-size: 12px;
-      font-weight: 700;
-      color: #1e293b;
-    }
-    .queue-meta small {
-      display: block;
-      font-size: 10.5px;
-      font-weight: 500;
-      color: #64748b;
-    }
-    .queue-actions {
-      display: flex;
-      gap: 4px;
-    }
-    .q-btn {
-      border: none;
-      border-radius: 5px;
-      padding: 5px 7px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .action-buttons-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-      flex-wrap: wrap;
-    }
-    .btn-submit { 
-      flex: 1.4;
-      min-width: 185px;
-      background: #10b981; 
-      color: #ffffff; 
-      padding: 14px; 
-      font-size: 15px; 
-      font-weight: 800; 
-      border: none; 
-      border-radius: 10px; 
-      cursor: pointer; 
-      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25); 
-    }
-    .btn-submit:active { opacity: 0.92; }
-    .btn-share-sheet {
-      flex: 1.1;
-      min-width: 165px;
-      background: #0284c7;
-      color: #ffffff;
-      padding: 14px 10px;
-      font-size: 13.5px;
-      font-weight: 800;
-      border: none;
-      border-radius: 10px;
-      cursor: pointer;
-      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.22);
-    }
-    .btn-share-sheet:active { opacity: 0.92; }
-
-    /* EXPORT / DOWNLOAD MODAL WITH KB/MB SIZE SLIDER */
-    #exportModal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.78);
-      z-index: 100000;
-      padding: 14px;
-      justify-content: center;
-      align-items: center;
-    }
-    .export-card {
-      background: #ffffff;
-      width: 100%;
-      max-width: 440px;
-      border-radius: 14px;
-      padding: 18px;
-      border: 1px solid #cbd5e1;
-      box-shadow: 0 20px 35px rgba(0, 0, 0, 0.25);
-    }
-    .export-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-      border-bottom: 1px solid #e2e8f0;
-      padding-bottom: 8px;
-    }
-    .export-header h3 {
-      margin: 0;
-      font-size: 16px;
-      color: #0f172a;
-    }
-    .format-pills {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin-bottom: 14px;
-    }
-    .fmt-pill {
-      padding: 9px 4px;
-      border-radius: 8px;
-      border: 1.5px solid #cbd5e1;
-      background: #f8fafc;
-      font-size: 12.5px;
-      font-weight: 800;
-      color: #334155;
-      cursor: pointer;
-      text-align: center;
-    }
-    .fmt-pill.active {
-      border-color: #0284c7;
-      background: #e0f2fe;
-      color: #0369a1;
-    }
-    .size-control-box {
-      background: #f8fafc;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 14px;
-    }
-    .size-readout-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: #334155;
-    }
-    .size-badge {
-      background: #0f172a;
-      color: #38bdf8;
-      padding: 4px 10px;
-      border-radius: 20px;
-      font-family: monospace;
-      font-size: 13px;
-      font-weight: 800;
-    }
-    .size-slider-wrap {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .size-slider-wrap input[type="range"] {
-      flex: 1;
-      height: 8px;
-      accent-color: #0284c7;
-      cursor: pointer;
-    }
-    .size-scale-labels {
-      display: flex;
-      justify-content: space-between;
-      font-size: 10.5px;
-      font-weight: 700;
-      color: #64748b;
-      margin-top: 5px;
-    }
-    .export-actions {
-      display: flex;
-      gap: 8px;
-    }
-    .export-actions button {
-      flex: 1;
-      padding: 12px 8px;
-      border: none;
-      border-radius: 9px;
-      font-size: 13.5px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    /* FULL SCREEN ZERO DEAD-AREA MODAL */
-    #cropModal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(8, 12, 22, 0.98);
-      z-index: 99999;
-      padding: 8px;
-      justify-content: center;
-      align-items: center;
-    }
-    
-    .crop-modal-content {
-      width: 100%;
-      max-width: 1250px;
-      height: 96dvh;
-      display: flex;
-      flex-direction: column;
-      background: #0f172a;
-      border-radius: 12px;
-      border: 1px solid #334155;
-      overflow: hidden;
-      padding: 10px;
-      gap: 8px;
-    }
-
-    .modal-header-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      color: #fff;
-      font-size: 13.5px;
-      font-weight: 700;
-      border-bottom: 1px solid #1e293b;
-      padding-bottom: 6px;
-      flex-shrink: 0;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    /* SIDE-BY-SIDE SPLIT VIEW */
-    .crop-split-body {
-      display: flex;
-      flex: 1;
-      gap: 12px;
-      min-height: 0;
-      overflow: hidden;
-    }
-    @media (max-width: 768px) {
-      .crop-split-body {
-        flex-direction: column;
-        overflow-y: auto;
-      }
-    }
-
-    #cropContainer {
-      flex: 1.4;
-      background: #000;
-      border-radius: 8px;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid #334155;
-      min-height: 240px;
-      position: relative;
-    }
-    #cropContainer.alt-panning,
-    #cropContainer.alt-panning * {
-      cursor: grab !important;
-    }
-    #cropContainer.alt-panning.dragging,
-    #cropContainer.alt-panning.dragging * {
-      cursor: grabbing !important;
-    }
-    #cropImageEl { 
-      max-width: 100%; 
-      max-height: 100%; 
-      display: block; 
-    }
-
-    /* 4-CORNER PERSPECTIVE DESKEW OVERLAY */
-    #deskewContainer {
-      display: none;
-      flex: 1.4;
-      background: #050811;
-      border-radius: 8px;
-      border: 1.5px solid #f59e0b;
-      min-height: 240px;
-      position: relative;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      flex-direction: column;
-      padding: 8px;
-    }
-    #deskewCanvas {
-      max-width: 100%;
-      max-height: calc(100% - 42px);
-      touch-action: none;
-      cursor: crosshair;
-      border: 1px solid #334155;
-    }
-    .deskew-bar {
-      display: flex;
-      gap: 8px;
-      margin-top: 6px;
-      width: 100%;
-      justify-content: center;
-    }
-
-    .cropper-view-box { outline: 2px solid #38bdf8 !important; }
-    .cropper-point { 
-      width: 12px !important; 
-      height: 12px !important; 
-      background-color: #0d6efd !important; 
-      border: 1.5px solid #fff !important; 
-      border-radius: 50% !important; 
-    }
-
-    /* SIDE CONTROLS PANEL */
-    .side-control-panel {
-      flex: 0.9;
-      max-width: 440px;
-      background: #131d35;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 8px;
-      overflow-y: auto;
-    }
-    @media (max-width: 768px) {
-      .side-control-panel {
-        max-width: 100%;
-        flex: none;
-      }
-    }
-
-    .slider-box {
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
-    .slider-row {
-      display: flex;
-      align-items: center;
-      color: #f1f5f9;
-      font-size: 12px;
-      font-weight: 700;
-      gap: 8px;
-    }
-    .slider-row span.label-text {
-      width: 86px;
-      flex-shrink: 0;
-    }
-    .slider-row input[type="range"] {
-      flex: 1;
-      height: 7px;
-      cursor: pointer;
-      accent-color: #38bdf8;
-      border-radius: 4px;
-    }
-    .slider-val {
-      width: 40px;
-      text-align: right;
-      font-family: monospace;
-      font-size: 11.5px;
-      flex-shrink: 0;
-      color: #38bdf8;
-    }
-    .btn-reset-single {
-      background: #334155;
-      color: #94a3b8;
-      border: none;
-      width: 26px;
-      height: 26px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 5px;
-      font-size: 12px;
-      font-weight: bold;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-    .btn-reset-single:hover { background: #475569; color: #fff; }
-
-    .preset-bar {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-top: 4px;
-    }
-    .preset-btn {
-      flex: 1;
-      min-width: 115px;
-      padding: 8px 6px;
-      border-radius: 6px;
-      font-size: 11.5px;
-      font-weight: 700;
-      border: 1px solid #38bdf8;
-      background: #0f172a;
-      color: #38bdf8;
-      cursor: pointer;
-      text-align: center;
-    }
-    .preset-btn:hover { background: #0284c7; color: #fff; }
-
-    .hd-restore-box {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #0b1329;
-      border: 1px solid #10b981;
-      border-radius: 6px;
-      padding: 7px 10px;
-      color: #e2e8f0;
-      font-size: 11.5px;
-      font-weight: 700;
-      gap: 8px;
-    }
-
-    .crop-actions {
-      display: flex;
-      gap: 8px;
-      padding-top: 8px;
-      border-top: 1px solid #1e293b;
-    }
-    .crop-actions button {
-      flex: 1;
-      padding: 12px 6px;
-      border: none;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 13.5px;
-      cursor: pointer;
-    }
-
-    /* Print Layouts */
-    #printArea { display: none; }
-
-    @media print {
-      @page {
-        size: A4 portrait;
-        margin: 0;
-      }
-      html, body {
-        margin: 0 !important;
-        padding: 0 !important;
-        background: #fff !important;
-      }
-      body * { visibility: hidden; }
-      #printArea, #printArea * { visibility: visible; }
-      
-      #printArea img {
-        image-rendering: auto !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-
-      /* 1. Standard Card Print & Free-Crop-to-Aadhaar-Size Print (86x54mm) */
-      body.mode-card #printArea,
-      body.mode-free-card #printArea {
-        display: flex !important;
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 210mm;
-        min-height: 297mm;
-        background: #fff;
-        margin: 0;
-        padding-top: 32mm;
-        padding-left: 12mm;
-        padding-right: 12mm;
-        flex-direction: column !important;
-        justify-content: flex-start !important;
-        align-items: center !important;
-        gap: 8mm !important;
-      }
-
-      .card-pair-row {
-        display: flex !important;
-        flex-direction: row !important;
-        justify-content: center !important;
-        align-items: center !important;
-        gap: 10mm !important;
-        page-break-inside: avoid;
-        position: relative;
-      }
-
-      /* Minimum Gap Mode for Easy Folding & Lamination + Center Fold Guide Line */
-      body.fold-lamination #printArea {
-        padding-top: 5mm !important;
-        gap: 3.5mm !important;
-      }
-      body.fold-lamination .card-pair-row {
-        gap: 2.5mm !important;
-      }
-      .fold-guide-line {
-        width: 0;
-        height: 55mm;
-        border-left: 0.45mm dashed #64748b;
-        display: inline-block;
-      }
-
-      body.mode-card .card-item,
-      body.mode-free-card .card-item {
-        width: 86mm !important;
-        height: 54mm !important;
-        object-fit: fill !important;
-        border: 0.5px solid #64748b;
-        border-radius: 2mm;
-      }
-
-      /* 2. Ration / Passbook Print (Exact Half-Page Proportional) */
-      body.mode-half-a4 #printArea {
-        display: flex !important;
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 210mm;
-        height: 297mm;
-        background: #fff;
-        margin: 0;
-        padding: 12mm 10mm !important;
-        flex-direction: column !important;
-        justify-content: flex-start !important;
-        align-items: center !important;
-        gap: 8mm !important;
-      }
-      body.mode-half-a4 .card-item {
-        width: 195mm !important;
-        height: 130mm !important;
-        object-fit: contain !important;
-        border: 0.5px dashed #475569;
-        background: #fff;
-      }
-
-      /* 3. Full Page Print (Single or Multi-Page Page-by-Page A4) */
-      body.mode-full-a4 #printArea {
-        display: block !important;
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 210mm;
-        background: #fff;
-        margin: 0;
-        padding: 0 !important;
-      }
-      .full-a4-sheet {
-        width: 210mm !important;
-        height: 297mm !important;
-        padding: 6mm !important;
-        display: flex !important;
-        justify-content: center !important;
-        align-items: center !important;
-        box-sizing: border-box !important;
-        page-break-after: always !important;
-        break-after: page !important;
-      }
-      .full-a4-sheet:last-child {
-        page-break-after: auto !important;
-        break-after: auto !important;
-      }
-      body.mode-full-a4 .card-item {
-        width: 198mm !important;
-        height: 285mm !important;
-        object-fit: contain !important;
-        border: none !important;
-      }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+    body{background:#f1f5f9;margin:0;padding:12px;display:flex;justify-content:center;color:#1e293b;}
+    .card{background:#fff;max-width:620px;width:100%;border-radius:14px;padding:18px;border:1px solid #e2e8f0;box-shadow:0 4px 15px rgba(0,0,0,0.05);}
+    .nav-bar{display:flex;justify-content:flex-end;gap:12px;margin-bottom:8px;font-size:13px;font-weight:700;flex-wrap:wrap;}
+    .nav-bar a{text-decoration:none;color:#64748b;}
+    .nav-bar a.active{color:#0d6efd;border-bottom:2px solid #0d6efd;padding-bottom:1px;}
+    h2{margin:0 0 4px;font-size:19px;color:#0d6efd;}
+    p{margin:0 0 12px;font-size:12.5px;color:#64748b;}
+    .doc-type-box{background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:10px;padding:10px 12px;margin-bottom:12px;}
+    .doc-type-box label{font-size:12.5px;font-weight:700;color:#1e40af;display:block;margin-bottom:5px;}
+    .doc-select{width:100%;padding:10px;border-radius:8px;border:1.5px solid #93c5fd;background:#fff;font-size:13.5px;font-weight:700;color:#0f172a;outline:none;}
+    .toggle-row-box{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1.5px solid #93c5fd;border-radius:8px;padding:9px 12px;margin-top:8px;gap:10px;}
+    .toggle-info{font-size:12.5px;font-weight:700;color:#0f172a;}
+    .toggle-sub{display:block;font-size:11px;font-weight:500;color:#64748b;}
+    .switch{position:relative;display:inline-block;width:46px;height:24px;flex-shrink:0;}
+    .switch input{opacity:0;width:0;height:0;}
+    .slider-switch{position:absolute;cursor:pointer;inset:0;background:#cbd5e1;transition:.25s;border-radius:24px;}
+    .slider-switch:before{position:absolute;content:"";height:18px;width:18px;left:3px;bottom:3px;background:#fff;transition:.25s;border-radius:50%;}
+    input:checked+.slider-switch{background:#10b981;}
+    input:checked+.slider-switch:before{transform:translateX(22px);}
+    #pdfPagesShelf{display:none;background:#f8fafc;border:1.5px solid #38bdf8;border-radius:10px;padding:10px;margin-bottom:12px;}
+    .pdf-shelf-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12.5px;font-weight:800;color:#0369a1;gap:6px;flex-wrap:wrap;}
+    .btn-auto-split-pdf{width:100%;background:linear-gradient(135deg,#2563eb,#0284c7);color:#fff;border:none;border-radius:7px;padding:9px 10px;font-size:12.5px;font-weight:800;cursor:pointer;margin-bottom:8px;box-shadow:0 3px 10px rgba(37,99,235,0.25);}
+    .pdf-target-switch{display:flex;gap:6px;margin-bottom:8px;}
+    .target-pill{flex:1;padding:6px;border-radius:6px;border:1.5px solid #cbd5e1;background:#fff;font-size:11.5px;font-weight:700;color:#475569;cursor:pointer;text-align:center;}
+    .target-pill.active{border-color:#0d6efd;background:#eff6ff;color:#0d6efd;}
+    .pdf-thumbs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px;max-height:230px;overflow-y:auto;padding:2px;}
+    .pdf-page-card{background:#fff;border:1.5px solid #cbd5e1;border-radius:8px;padding:5px;text-align:center;cursor:pointer;transition:all .15s;}
+    .pdf-page-card:hover{border-color:#0d6efd;transform:translateY(-1px);box-shadow:0 3px 8px rgba(13,110,253,0.15);}
+    .pdf-page-card canvas{width:100%;height:auto;border-radius:4px;display:block;margin-bottom:4px;}
+    .pdf-page-card span{font-size:11px;font-weight:700;color:#1e293b;}
+    .drop-zone{background:#f8fafc;border:2px dashed #0d6efd;border-radius:10px;padding:14px 10px;text-align:center;margin-bottom:10px;cursor:pointer;transition:background .2s;}
+    .drop-zone.optional-zone{border:2px dashed #94a3b8;}
+    .drop-zone.dragover{background:#eff6ff;}
+    .drop-label{font-size:13px;font-weight:700;color:#1e293b;margin-bottom:3px;display:block;}
+    .drop-sub{font-size:11.5px;color:#64748b;}
+    .preview-box{width:100%;max-height:140px;object-fit:contain;border-radius:6px;border:1.5px solid #0d6efd;margin-top:8px;display:none;background:#fff;}
+    .queue-box{display:none;background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;padding:10px 12px;margin-bottom:10px;}
+    .queue-box.full-a4-theme{background:#f5f3ff;border-color:#c4b5fd;}
+    .queue-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;flex-wrap:wrap;}
+    .queue-title{font-size:12.5px;font-weight:800;color:#166534;}
+    .queue-box.full-a4-theme .queue-title{color:#5b21b6;}
+    .btn-add-queue{background:#0d6efd;color:#fff;border:none;border-radius:7px;padding:7px 11px;font-size:12px;font-weight:700;cursor:pointer;}
+    .queue-list{display:flex;flex-direction:column;gap:6px;}
+    .queue-item{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;gap:8px;}
+    .queue-thumbs{display:flex;align-items:center;gap:5px;}
+    .queue-thumbs img{height:36px;width:auto;max-width:58px;object-fit:contain;border:1px solid #94a3b8;border-radius:3px;background:#fff;}
+    .queue-meta{flex:1;font-size:12px;font-weight:700;color:#1e293b;}
+    .queue-meta small{display:block;font-size:10.5px;font-weight:500;color:#64748b;}
+    .queue-actions{display:flex;gap:4px;}
+    .q-btn{border:none;border-radius:5px;padding:5px 7px;font-size:11px;font-weight:700;cursor:pointer;}
+    .action-buttons-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;}
+    .btn-submit{flex:1.4;min-width:185px;background:#10b981;color:#fff;padding:14px;font-size:15px;font-weight:800;border:none;border-radius:10px;cursor:pointer;box-shadow:0 4px 12px rgba(16,185,129,0.25);}
+    .btn-share-sheet{flex:1.1;min-width:165px;background:#0284c7;color:#fff;padding:14px 10px;font-size:13.5px;font-weight:800;border:none;border-radius:10px;cursor:pointer;box-shadow:0 4px 12px rgba(2,132,199,0.22);}
+    #exportModal{display:none;position:fixed;inset:0;background:rgba(15,23,42,0.78);z-index:100000;padding:14px;justify-content:center;align-items:center;}
+    .export-card{background:#fff;width:100%;max-width:440px;border-radius:14px;padding:18px;border:1px solid #cbd5e1;box-shadow:0 20px 35px rgba(0,0,0,0.25);}
+    .export-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid #e2e8f0;padding-bottom:8px;}
+    .export-header h3{margin:0;font-size:16px;color:#0f172a;}
+    .format-pills{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px;}
+    .fmt-pill{padding:9px 4px;border-radius:8px;border:1.5px solid #cbd5e1;background:#f8fafc;font-size:12.5px;font-weight:800;color:#334155;cursor:pointer;text-align:center;}
+    .fmt-pill.active{border-color:#0284c7;background:#e0f2fe;color:#0369a1;}
+    .size-control-box{background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:12px;margin-bottom:14px;}
+    .size-readout-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12.5px;font-weight:700;color:#334155;}
+    .size-badge{background:#0f172a;color:#38bdf8;padding:4px 10px;border-radius:20px;font-family:monospace;font-size:13px;font-weight:800;}
+    .size-slider-wrap{display:flex;align-items:center;gap:8px;}
+    .size-slider-wrap input[type="range"]{flex:1;height:8px;accent-color:#0284c7;cursor:pointer;}
+    .size-scale-labels{display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;color:#64748b;margin-top:5px;}
+    .export-actions{display:flex;gap:8px;}
+    .export-actions button{flex:1;padding:12px 8px;border:none;border-radius:9px;font-size:13.5px;font-weight:800;cursor:pointer;}
+    #cropModal{display:none;position:fixed;inset:0;background:rgba(8,12,22,0.98);z-index:99999;padding:8px;justify-content:center;align-items:center;}
+    .crop-modal-content{width:100%;max-width:1250px;height:96dvh;display:flex;flex-direction:column;background:#0f172a;border-radius:12px;border:1px solid #334155;overflow:hidden;padding:10px;gap:8px;}
+    .modal-header-bar{display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:13.5px;font-weight:700;border-bottom:1px solid #1e293b;padding-bottom:6px;flex-shrink:0;gap:8px;flex-wrap:wrap;}
+    .crop-split-body{display:flex;flex:1;gap:12px;min-height:0;overflow:hidden;}
+    @media(max-width:768px){.crop-split-body{flex-direction:column;overflow-y:auto;}}
+    #cropContainer{flex:1.4;background:#000;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid #334155;min-height:240px;position:relative;}
+    #cropContainer.alt-panning,#cropContainer.alt-panning *{cursor:grab!important;}
+    #cropContainer.alt-panning.dragging,#cropContainer.alt-panning.dragging *{cursor:grabbing!important;}
+    #cropImageEl{max-width:100%;max-height:100%;display:block;}
+    #deskewContainer{display:none;flex:1.4;background:#050811;border-radius:8px;border:1.5px solid #38bdf8;min-height:240px;position:relative;align-items:center;justify-content:space-between;overflow:hidden;flex-direction:column;padding:8px;}
+    .deskew-viewport{flex:1;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;touch-action:none;}
+    #deskewCanvas{max-width:100%;max-height:100%;touch-action:none;cursor:crosshair;border:1px solid #334155;transform-origin:center center;}
+    #deskewContainer.alt-panning #deskewCanvas{cursor:grab!important;}
+    #deskewContainer.alt-panning.dragging #deskewCanvas{cursor:grabbing!important;}
+    .deskew-bar{display:flex;gap:6px;margin-top:6px;width:100%;justify-content:center;align-items:center;flex-wrap:wrap;flex-shrink:0;}
+    .cropper-view-box{outline:2px solid #38bdf8!important;}
+    .cropper-point{width:12px!important;height:12px!important;background-color:rgba(13,110,253,0.35)!important;border:1.5px solid #38bdf8!important;border-radius:50%!important;}
+    .side-control-panel{flex:0.9;max-width:440px;background:#131d35;border:1px solid #334155;border-radius:8px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;overflow-y:auto;}
+    @media(max-width:768px){.side-control-panel{max-width:100%;flex:none;}}
+    .slider-box{display:flex;flex-direction:column;gap:9px;}
+    .slider-row{display:flex;align-items:center;color:#f1f5f9;font-size:12px;font-weight:700;gap:8px;}
+    .slider-row span.label-text{width:86px;flex-shrink:0;}
+    .slider-row input[type="range"]{flex:1;height:7px;cursor:pointer;accent-color:#38bdf8;border-radius:4px;}
+    .slider-val{width:40px;text-align:right;font-family:monospace;font-size:11.5px;flex-shrink:0;color:#38bdf8;}
+    .btn-reset-single{background:#334155;color:#94a3b8;border:none;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:5px;font-size:12px;font-weight:bold;cursor:pointer;flex-shrink:0;}
+    .btn-reset-single:hover{background:#475569;color:#fff;}
+    .preset-bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;}
+    .preset-btn{flex:1;min-width:115px;padding:8px 6px;border-radius:6px;font-size:11.5px;font-weight:700;border:1px solid #38bdf8;background:#0f172a;color:#38bdf8;cursor:pointer;text-align:center;}
+    .preset-btn:hover{background:#0284c7;color:#fff;}
+    .hd-restore-box{display:flex;align-items:center;justify-content:space-between;background:#0b1329;border:1px solid #10b981;border-radius:6px;padding:7px 10px;color:#e2e8f0;font-size:11.5px;font-weight:700;gap:8px;}
+    .crop-actions{display:flex;gap:8px;padding-top:8px;border-top:1px solid #1e293b;}
+    .crop-actions button{flex:1;padding:12px 6px;border:none;border-radius:8px;font-weight:700;font-size:13.5px;cursor:pointer;}
+    #printArea{display:none;}
+    @media print{
+      @page{size:A4 portrait;margin:0;}
+      html,body{margin:0!important;padding:0!important;background:#fff!important;}
+      body *{visibility:hidden;}
+      #printArea,#printArea *{visibility:visible;}
+      #printArea img{image-rendering:auto!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
+      body.mode-card #printArea,body.mode-free-card #printArea{display:flex!important;position:absolute;left:0;top:0;width:210mm;min-height:297mm;background:#fff;margin:0;padding-top:32mm;padding-left:12mm;padding-right:12mm;flex-direction:column!important;justify-content:flex-start!important;align-items:center!important;gap:8mm!important;}
+      .card-pair-row{display:flex!important;flex-direction:row!important;justify-content:center!important;align-items:center!important;gap:10mm!important;page-break-inside:avoid;position:relative;}
+      body.fold-lamination #printArea{padding-top:5mm!important;gap:3.5mm!important;}
+      body.fold-lamination .card-pair-row{gap:2.5mm!important;}
+      .fold-guide-line{width:0;height:55mm;border-left:0.45mm dashed #64748b;display:inline-block;}
+      body.mode-card .card-item,body.mode-free-card .card-item{width:86mm!important;height:54mm!important;object-fit:fill!important;border:0.5px solid #64748b;border-radius:2mm;}
+      body.mode-half-a4 #printArea{display:flex!important;position:absolute;left:0;top:0;width:210mm;height:297mm;background:#fff;margin:0;padding:12mm 10mm!important;flex-direction:column!important;justify-content:flex-start!important;align-items:center!important;gap:8mm!important;}
+      body.mode-half-a4 .card-item{width:195mm!important;height:130mm!important;object-fit:contain!important;border:0.5px dashed #475569;background:#fff;}
+      body.mode-full-a4 #printArea{display:block!important;position:absolute;left:0;top:0;width:210mm;background:#fff;margin:0;padding:0!important;}
+      .full-a4-sheet{width:210mm!important;height:297mm!important;padding:6mm!important;display:flex!important;justify-content:center!important;align-items:center!important;box-sizing:border-box!important;page-break-after:always!important;break-after:page!important;}
+      .full-a4-sheet:last-child{page-break-after:auto!important;break-after:auto!important;}
+      body.mode-full-a4 .card-item{width:198mm!important;height:285mm!important;object-fit:contain!important;border:none!important;}
     }
   </style>
 </head>
 <body class="mode-card">
-
   <div class="card">
     <div class="nav-bar">
       <a href="?">Home</a>
@@ -892,11 +142,9 @@
       <a href="?page=aadhar" class="active">ADHAR / PAN / RATION A4</a>
       <a href="?page=passport">Passport 4×6</a>
     </div>
-
     <h2>🆔 आधार, पैन एवं राशन/पासबुक A4 प्रिंटिंग</h2>
     <p>ऑटो-क्रॉप, 4-Corner Deskew, e-Aadhaar Auto-Split, Laser Toner Clean एवं KB/MB साइज़ कंट्रोल प्रिंटिंग।</p>
 
-    <!-- DOCUMENT PRINT TYPE -->
     <div class="doc-type-box">
       <label for="docFormat">📄 प्रिंट प्रारूप (Print Format Size) चुनें:</label>
       <select id="docFormat" class="doc-select" onchange="updateDocFormat()">
@@ -905,8 +153,6 @@
         <option value="full-a4">3. Full Page Print (Single / Multi-Page A4 Sheet)</option>
         <option value="free-card">4. Custom Free Crop (Output in Aadhaar Card Size 86×54 mm)</option>
       </select>
-
-      <!-- LAMINATION FOLD TOGGLE BELOW CARD OPTION -->
       <div class="toggle-row-box" id="laminationToggleBox">
         <div class="toggle-info">
           ✂️ Lamination Fold Mode (Minimum Gap + Fold Line + Multi-Card)
@@ -919,18 +165,12 @@
       </div>
     </div>
 
-    <!-- PERSISTENT MULTI-PAGE PDF EXTRACTOR SHELF -->
     <div id="pdfPagesShelf">
       <div class="pdf-shelf-header">
         <span>📑 अपलोड की गई PDF के पेज (किसी भी पेज पर क्लिक करें या ऑटो-स्प्लिट चलाएं):</span>
-        <button type="button" onclick="clearLoadedPdf()" style="background:#ef4444; color:#fff; border:none; border-radius:4px; padding:2px 7px; font-size:11px; cursor:pointer;">✕ हटाएं</button>
+        <button type="button" onclick="clearLoadedPdf()" style="background:#ef4444;color:#fff;border:none;border-radius:4px;padding:2px 7px;font-size:11px;cursor:pointer;">✕ हटाएं</button>
       </div>
-
-      <!-- POINT 4: ONE-CLICK e-AADHAAR / e-PAN SMART AUTO-SPLIT BUTTON -->
-      <button type="button" id="btnAutoSplitPdf" class="btn-auto-split-pdf" onclick="autoSplitOfficialCardPdf()">
-        ⚡ Auto-Extract Front & Back Card (e-Aadhaar / e-PAN 1-Click Split)
-      </button>
-
+      <button type="button" id="btnAutoSplitPdf" class="btn-auto-split-pdf" onclick="autoSplitOfficialCardPdf()">⚡ Auto-Extract Front & Back Card (e-Aadhaar / e-PAN 1-Click Split)</button>
       <div class="pdf-target-switch" id="pdfTargetSwitchRow">
         <button type="button" id="pillFront" class="target-pill active" onclick="setPdfExtractTarget('front')">1. फ्रंट (Front) के लिए निकालें</button>
         <button type="button" id="pillBack" class="target-pill" onclick="setPdfExtractTarget('back')">2. बैक (Back) के लिए निकालें</button>
@@ -938,82 +178,66 @@
       <div class="pdf-thumbs-grid" id="pdfThumbsGrid"></div>
     </div>
 
-    <!-- FRONT DROP ZONE (MANDATORY - IMAGES & PDF) -->
     <div class="drop-zone" id="dropFront" onclick="document.getElementById('fFront').click()">
-      <span class="drop-label" id="lblFront">1. फ्रंट दस्तावेज (Photo / PDF) * <span style="color:#ef4444; font-size:11px;">(अनिवार्य)</span></span>
+      <span class="drop-label" id="lblFront">1. फ्रंट दस्तावेज (Photo / PDF) * <span style="color:#ef4444;font-size:11px;">(अनिवार्य)</span></span>
       <div class="drop-sub">📁 क्लिक करके फोटो/PDF चुनें या WhatsApp से Drag & Drop / Paste करें</div>
-      <input type="file" id="fFront" accept="image/*,application/pdf" style="display:none;" onchange="handleFileSelect(this, 'front')">
+      <input type="file" id="fFront" accept="image/*,application/pdf" style="display:none;" onchange="handleFileSelect(this,'front')">
       <img id="prev_front" class="preview-box" alt="Front Preview">
     </div>
 
-    <!-- BACK DROP ZONE (OPTIONAL - IMAGES & PDF) -->
     <div class="drop-zone optional-zone" id="dropBack" onclick="document.getElementById('fBack').click()">
-      <span class="drop-label" id="lblBack">2. बैक दस्तावेज (Photo / PDF) <span style="color:#64748b; font-size:11px; font-weight:normal;">(ऐच्छिक / Optional)</span></span>
+      <span class="drop-label" id="lblBack">2. बैक दस्तावेज (Photo / PDF) <span style="color:#64748b;font-size:11px;font-weight:normal;">(ऐच्छिक / Optional)</span></span>
       <div class="drop-sub">📁 क्लिक करके फोटो/PDF चुनें या WhatsApp से Drag & Drop / Paste करें</div>
-      <input type="file" id="fBack" accept="image/*,application/pdf" style="display:none;" onchange="handleFileSelect(this, 'back')">
+      <input type="file" id="fBack" accept="image/*,application/pdf" style="display:none;" onchange="handleFileSelect(this,'back')">
       <img id="prev_back" class="preview-box" alt="Back Preview">
     </div>
 
-    <!-- MULTI-CARD LAMINATION BATCH QUEUE (ONLY VISIBLE WHEN LAMINATION FOLD MODE IS ON) -->
     <div class="queue-box" id="laminationBatchBox">
       <div class="queue-header">
         <span class="queue-title" id="laminationQueueTitle">🗂️ Lamination बैच लिस्ट (0/5 कार्ड तैयार)</span>
         <button type="button" class="btn-add-queue" onclick="addCurrentCardToLaminationQueue()">➕ इस कार्ड को लिस्ट में जोड़ें</button>
       </div>
-      <div style="font-size:11px; color:#15803d; margin-bottom:6px;">
-        एक A4 शीट पर अधिकतम 5 व्यक्तियों के कार्ड (Front + Back) एक साथ फिट होते हैं। जोड़ने के बाद अगला आधार अपलोड करें।
-      </div>
+      <div style="font-size:11px;color:#15803d;margin-bottom:6px;">एक A4 शीट पर अधिकतम 5 व्यक्तियों के कार्ड (Front + Back) एक साथ फिट होते हैं। जोड़ने के बाद अगला आधार अपलोड करें।</div>
       <div class="queue-list" id="laminationQueueList"></div>
     </div>
 
-    <!-- MULTI-PAGE FULL A4 QUEUE (ONLY VISIBLE IN FULL PAGE PRINT MODE) -->
     <div class="queue-box full-a4-theme" id="fullA4BatchBox">
       <div class="queue-header">
         <span class="queue-title" id="fullA4QueueTitle">📚 Full A4 पेज लिस्ट (Page-by-Page Print)</span>
         <button type="button" class="btn-add-queue" style="background:#7c3aed;" onclick="addCurrentPageToFullA4Queue()">➕ पेज लिस्ट में जोड़ें (अगला पेज)</button>
       </div>
-      <div style="font-size:11px; color:#5b21b6; margin-bottom:6px;">
-        पहला पेज सेट करके लिस्ट में जोड़ें, फिर दूसरा या तीसरा फोटो/PDF डालें — प्रिंट करने पर हर दस्तावेज अलग A4 पेज पर निकलेगा।
-      </div>
+      <div style="font-size:11px;color:#5b21b6;margin-bottom:6px;">पहला पेज सेट करके लिस्ट में जोड़ें, फिर दूसरा या तीसरा फोटो/PDF डालें — प्रिंट करने पर हर दस्तावेज अलग A4 पेज पर निकलेगा।</div>
       <div class="queue-list" id="fullA4QueueList"></div>
     </div>
 
     <div class="action-buttons-row">
-      <button type="button" id="btnPrintSubmit" class="btn-submit" onclick="submitAndPrint()">
-        🖨️ A4 शीट पर प्रिंट निकालें
-      </button>
-      <button type="button" id="btnShareSheet" class="btn-share-sheet" onclick="openExportDownloadModal()">
-        📤 डाउनलोड / शेयर (PDF/JPG/PNG)
-      </button>
+      <button type="button" id="btnPrintSubmit" class="btn-submit" onclick="submitAndPrint()">🖨️ A4 शीट पर प्रिंट निकालें</button>
+      <button type="button" id="btnShareSheet" class="btn-share-sheet" onclick="openExportDownloadModal()">📤 डाउनलोड / शेयर (PDF/JPG/PNG)</button>
     </div>
   </div>
 
-  <!-- EXPORT / DOWNLOAD / SHARE MODAL WITH KB-MB SIZE SLIDER -->
   <div id="exportModal">
     <div class="export-card">
       <div class="export-header">
         <h3>📥 डाउनलोड एवं शेयर (PDF / JPG / PNG)</h3>
-        <!-- POINT 2: RED CROSS WIPES ALL DOCUMENTS & PREPARES FOR NEXT SCAN -->
-        <button type="button" onclick="closeExportModalAndClearAll()" title="बंद करें और नया दस्तावेज शुरू करें (Clear All)" style="background:none; border:none; color:#ef4444; font-size:20px; font-weight:bold; cursor:pointer; padding:2px 6px;">✕</button>
+        <button type="button" onclick="closeExportModalAndClearAll()" title="बंद करें और नया दस्तावेज शुरू करें (Clear All)" style="background:none;border:none;color:#ef4444;font-size:20px;font-weight:bold;cursor:pointer;padding:2px 6px;">✕</button>
       </div>
-
-      <div style="font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;">1. फाइल फॉर्मेट चुनें:</div>
+      <div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:6px;">1. फाइल फॉर्मेट चुनें:</div>
       <div class="format-pills">
         <button type="button" class="fmt-pill active" id="fmtBtn_pdf" onclick="selectExportFormat('pdf')">📄 PDF</button>
         <button type="button" class="fmt-pill" id="fmtBtn_jpg" onclick="selectExportFormat('jpg')">🖼️ JPG</button>
         <button type="button" class="fmt-pill" id="fmtBtn_png" onclick="selectExportFormat('png')">✨ PNG</button>
         <button type="button" class="fmt-pill" id="fmtBtn_webp" onclick="selectExportFormat('webp')">⚡ WEBP</button>
       </div>
-
       <div class="size-control-box">
         <div class="size-readout-row">
           <span>2. फाइल साइज़ कंट्रोल (KB / MB):</span>
           <span class="size-badge" id="exportSizeBadge">Calculating...</span>
         </div>
         <div class="size-slider-wrap">
-          <span style="font-size:11px; font-weight:800; color:#ef4444;">Min</span>
+          <span style="font-size:11px;font-weight:800;color:#ef4444;">Min</span>
           <input type="range" id="exportSizeSlider" min="5" max="100" value="85" step="1" oninput="onExportSliderChange()">
-          <span style="font-size:11px; font-weight:800; color:#10b981;">Max</span>
+          <span style="font-size:11px;font-weight:800;color:#10b981;">Max</span>
         </div>
         <div class="size-scale-labels">
           <span>⬅️ कम साइज़ (पोर्टल अपलोड KB)</span>
@@ -1021,43 +245,37 @@
           <span>अधिकतम HD (MB) ➡️</span>
         </div>
       </div>
-
       <div class="export-actions">
-        <button type="button" onclick="executeExportAction('download')" style="background:#10b981; color:#ffffff;">⬇️ डाउनलोड करें</button>
-        <button type="button" onclick="executeExportAction('share')" style="background:#0284c7; color:#ffffff;">📤 शेयर / Forward</button>
+        <button type="button" onclick="executeExportAction('download')" style="background:#10b981;color:#fff;">⬇️ डाउनलोड करें</button>
+        <button type="button" onclick="executeExportAction('share')" style="background:#0284c7;color:#fff;">📤 शेयर / Forward</button>
       </div>
     </div>
   </div>
 
-  <!-- Adaptive Full Modal -->
   <div id="cropModal">
     <div class="crop-modal-content">
       <div class="modal-header-bar">
         <span id="cropTitle">दस्तावेज क्रॉप एवं एडजस्ट करें</span>
-        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-          <button type="button" id="btnToggleDeskew" onclick="togglePerspectiveDeskew()" style="background:#d97706; color:#fff; border:none; border-radius:6px; padding:4px 9px; font-size:11.5px; font-weight:700; cursor:pointer;" title="तिरछी मोबाइल फोटो को 4 कोनों से सीधा करें">📐 4-Corner Deskew</button>
-          <button type="button" onclick="runSmartAutoCrop()" style="background:#0284c7; color:#fff; border:none; border-radius:6px; padding:4px 9px; font-size:11.5px; font-weight:700; cursor:pointer;" title="दस्तावेज की सीमा स्वतः पहचानें">✨ Auto Crop</button>
-          <button type="button" onclick="resetToFullCropBox()" style="background:#334155; color:#e2e8f0; border:none; border-radius:6px; padding:4px 8px; font-size:11.5px; font-weight:700; cursor:pointer;" title="पूरा क्षेत्र चुनें">⬜ Full</button>
-          <button type="button" onclick="closeCropper()" style="background:none; border:none; color:#ef4444; font-size:18px; cursor:pointer; font-weight:bold;">✕</button>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="btnToggleDeskew" onclick="togglePerspectiveDeskew()" style="background:#d97706;color:#fff;border:none;border-radius:6px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer;" title="चुने हुए क्षेत्र के 4 कोनों को सीधा करें">📐 4-Corner Deskew</button>
+          <button type="button" onclick="runSmartAutoCrop()" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer;" title="दस्तावेज की सीमा स्वतः पहचानें">✨ Auto Crop</button>
+          <button type="button" onclick="resetToFullCropBox()" style="background:#334155;color:#e2e8f0;border:none;border-radius:6px;padding:4px 8px;font-size:11.5px;font-weight:700;cursor:pointer;" title="पूरा क्षेत्र चुनें">⬜ Full</button>
+          <button type="button" onclick="closeCropper()" style="background:none;border:none;color:#ef4444;font-size:18px;cursor:pointer;font-weight:bold;">✕</button>
         </div>
       </div>
-      
       <div class="crop-split-body">
-        <!-- Center / Left: Full View Cropper -->
-        <div id="cropContainer">
-          <img id="cropImageEl" src="" alt="Crop Source">
-        </div>
-
-        <!-- POINT 7: 4-CORNER PERSPECTIVE DESKEW WORKSPACE -->
+        <div id="cropContainer"><img id="cropImageEl" src="" alt="Crop Source"></div>
         <div id="deskewContainer">
-          <canvas id="deskewCanvas"></canvas>
+          <div class="deskew-viewport" id="deskewViewport"><canvas id="deskewCanvas"></canvas></div>
           <div class="deskew-bar">
-            <button type="button" onclick="applyPerspectiveWarp()" style="background:#10b981; color:#fff; border:none; border-radius:6px; padding:6px 14px; font-size:12px; font-weight:800; cursor:pointer;">✅ सीधा करें (Apply Flatten)</button>
-            <button type="button" onclick="cancelPerspectiveDeskew()" style="background:#475569; color:#fff; border:none; border-radius:6px; padding:6px 12px; font-size:12px; font-weight:700; cursor:pointer;">रद्द करें</button>
+            <button type="button" onclick="adjustDeskewZoom(-0.25)" style="background:#1e293b;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 9px;font-size:12px;font-weight:800;cursor:pointer;">−</button>
+            <span id="deskewZoomLabel" style="color:#38bdf8;font-family:monospace;font-size:11.5px;font-weight:700;min-width:42px;text-align:center;">100%</span>
+            <button type="button" onclick="adjustDeskewZoom(0.25)" style="background:#1e293b;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 9px;font-size:12px;font-weight:800;cursor:pointer;">+</button>
+            <button type="button" onclick="resetDeskewZoom()" style="background:#1e293b;color:#cbd5e1;border:1px solid #475569;border-radius:5px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;">↺</button>
+            <button type="button" onclick="applyPerspectiveWarp()" style="background:#10b981;color:#fff;border:none;border-radius:6px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;">✅ सीधा करें (Apply Flatten)</button>
+            <button type="button" onclick="cancelPerspectiveDeskew()" style="background:#475569;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;">रद्द करें</button>
           </div>
         </div>
-        
-        <!-- Right Side: Dedicated Control Panel -->
         <div class="side-control-panel">
           <div class="slider-box">
             <div class="slider-row">
@@ -1066,1764 +284,726 @@
               <span id="valBright" class="slider-val">100%</span>
               <button type="button" class="btn-reset-single" onclick="resetSingleSlider('bright')">↺</button>
             </div>
-            
             <div class="slider-row">
               <span class="label-text">🌓 Contrast</span>
               <input type="range" id="sliderContrast" min="80" max="180" value="100" oninput="applyLiveFilter()">
               <span id="valContrast" class="slider-val">100%</span>
               <button type="button" class="btn-reset-single" onclick="resetSingleSlider('contrast')">↺</button>
             </div>
-            
             <div class="slider-row">
               <span class="label-text">🔍 Sharpness</span>
               <input type="range" id="sliderSharp" min="0" max="8" value="0" step="0.5" oninput="applyLiveFilter()">
               <span id="valSharp" class="slider-val">0</span>
               <button type="button" class="btn-reset-single" onclick="resetSingleSlider('sharp')">↺</button>
             </div>
-            
             <div class="slider-row">
               <span class="label-text">📐 Rotate</span>
               <input type="range" id="sliderRotate" min="-15" max="15" value="0" step="0.5" oninput="applyRotationFilter()">
               <span id="valRotate" class="slider-val">0°</span>
               <button type="button" class="btn-reset-single" onclick="resetSingleSlider('rotate')">↺</button>
             </div>
-
-            <!-- POINT 6: B&W LASER SAVER MODE (TONER OPTIMIZER) -->
             <div class="hd-restore-box" style="border-color:#38bdf8;">
               <span>🖨️ Laser B&W Clean (टोनर सेवर / ग्रे बैकग्राउंड हटाएं)</span>
-              <label class="switch" style="width:40px; height:20px;">
-                <input type="checkbox" id="chkLaserClean" onchange="applyLiveFilter()">
-                <span class="slider-switch"></span>
-              </label>
+              <label class="switch" style="width:40px;height:20px;"><input type="checkbox" id="chkLaserClean" onchange="applyLiveFilter()"><span class="slider-switch"></span></label>
             </div>
-
-            <!-- OPTIONAL HD BLUR-TO-CRISP TEXT RESTORATION TOGGLE -->
             <div class="hd-restore-box">
               <span>✨ HD Crisp Text Restore (धुंधले टेक्स्ट हेतु)</span>
-              <label class="switch" style="width:40px; height:20px;">
-                <input type="checkbox" id="chkHdRestore" onchange="applyLiveFilter()">
-                <span class="slider-switch"></span>
-              </label>
+              <label class="switch" style="width:40px;height:20px;"><input type="checkbox" id="chkHdRestore" onchange="applyLiveFilter()"><span class="slider-switch"></span></label>
             </div>
-
             <div class="preset-bar">
-              <button type="button" class="preset-btn" style="border-color:#10b981; color:#10b981;" onclick="applyPreset('hdCrisp')">✨ HD Crisp (Blur Fix)</button>
+              <button type="button" class="preset-btn" style="border-color:#10b981;color:#10b981;" onclick="applyPreset('hdCrisp')">✨ HD Crisp (Blur Fix)</button>
               <button type="button" class="preset-btn" onclick="applyPreset('autoDoc')">⚡ Auto Clean</button>
               <button type="button" class="preset-btn" onclick="applyPreset('passbook')">📖 Passbook Boost</button>
-              <button type="button" class="preset-btn" style="color:#cbd5e1; border-color:#64748b;" onclick="resetAllFilters()">↺ Original (100%)</button>
+              <button type="button" class="preset-btn" style="color:#cbd5e1;border-color:#64748b;" onclick="resetAllFilters()">↺ Original (100%)</button>
             </div>
-
-            <div style="font-size:11px; color:#94a3b8; background:#0b1329; padding:7px 9px; border-radius:6px; border:1px solid #1e293b; line-height:1.45;">
-              ✅ <b>Original Quality:</b> डिफ़ॉल्ट रूप से बिना distortion के 100% ओरिजिनल क्वालिटी सेव होती है।<br>
-              📐 <b>4-Corner Deskew:</b> तिरछी फोटो के 4 कोनों को खींचकर सीधा करें।
+            <div style="font-size:11px;color:#94a3b8;background:#0b1329;padding:7px 9px;border-radius:6px;border:1px solid #1e293b;line-height:1.45;">
+              🎯 <b>Tight Auto-Crop:</b> बिना किसी फालतू बॉर्डर के सीधे कार्ड की सीमा पर लॉक होता है।<br>
+              📐 <b>4-Corner Deskew:</b> पहले कार्ड चुनें, फिर Deskew पर क्लिक कर पारदर्शी क्रॉसहेयर से कोने मिलाएं (Zoom + Alt+Drag उपलब्ध)।
             </div>
           </div>
-
           <div class="crop-actions">
-            <button type="button" onclick="rotateCrop(-90)" style="background:#334155; color:#fff; flex:0.7;">↺ 90° रोटेट</button>
-            <button type="button" onclick="closeCropper()" style="background:#ef4444; color:#fff; flex:0.6;">रद्द करें</button>
-            <button type="button" onclick="confirmCrop()" style="background:#10b981; color:#fff; flex:1.3;">✅ सेव करें</button>
+            <button type="button" onclick="rotateCrop(-90)" style="background:#334155;color:#fff;flex:0.7;">↺ 90° रोटेट</button>
+            <button type="button" onclick="closeCropper()" style="background:#ef4444;color:#fff;flex:0.6;">रद्द करें</button>
+            <button type="button" onclick="confirmCrop()" style="background:#10b981;color:#fff;flex:1.3;">✅ सेव करें</button>
           </div>
         </div>
       </div>
-
     </div>
   </div>
 
-  <!-- Dynamic Print Sheet -->
   <div id="printArea"></div>
 
   <script>
-    let cropper = null;
-    let currentTarget = '';
-    let baseRotation = 0;
-    let savedScrollY = 0;
-    let loadedPdfDoc = null;
-    let pdfExtractTarget = 'front';
-    const docs = { front: '', back: '' };
+    let cropper=null,currentTarget='',baseRotation=0,savedScrollY=0,loadedPdfDoc=null,pdfExtractTarget='front';
+    const docs={front:'',back:''};
+    let laminationQueue=[],fullA4PagesQueue=[];
+    let selectedExportFormat='pdf',cachedExportCanvases=[],currentExportBlob=null,currentExportFileName='',exportCalcTimer=null;
+    let deskewPoints=[],deskewDraggingIdx=-1,deskewSubCanvas=null,deskewScale=1.0,deskewPanX=0,deskewPanY=0,isDeskewPanning=false,deskewPanStartX=0,deskewPanStartY=0;
+    let isAltKeyDown=false,isAltDragging=false,altLastX=0,altLastY=0;
 
-    // Batch queues for Lamination Multi-Card (max 5 pairs on A4) and Full-A4 Multi-Page
-    let laminationQueue = [];
-    let fullA4PagesQueue = [];
+    function isCardSizeOutputMode(){const f=document.getElementById('docFormat').value;return f==='card'||f==='free-card';}
 
-    // Export Modal State
-    let selectedExportFormat = 'pdf';
-    let cachedExportCanvases = [];
-    let currentExportBlob = null;
-    let currentExportFileName = '';
-    let exportCalcTimer = null;
-
-    // 4-Corner Perspective Deskew State
-    let deskewPoints = [];
-    let deskewDraggingIdx = -1;
-    let deskewSourceImg = null;
-
-    // ALT + LEFT-CLICK DRAG TO MOVE CANVAS / SHEET
-    let isAltKeyDown = false;
-    let isAltDragging = false;
-    let altLastX = 0;
-    let altLastY = 0;
-
-    function isCardSizeOutputMode() {
-      const format = document.getElementById('docFormat').value;
-      return format === 'card' || format === 'free-card';
-    }
-
-    window.addEventListener('keydown', function(e) {
-      if (e.key === 'Alt' && document.getElementById('cropModal').style.display === 'flex') {
+    window.addEventListener('keydown',function(e){
+      if(e.key==='Alt'&&document.getElementById('cropModal').style.display==='flex'){
         e.preventDefault();
-        if (!isAltKeyDown) {
-          isAltKeyDown = true;
-          const container = document.getElementById('cropContainer');
-          if (container) container.classList.add('alt-panning');
-          if (cropper) cropper.setDragMode('move');
+        if(!isAltKeyDown){
+          isAltKeyDown=true;
+          const c=document.getElementById('cropContainer'),d=document.getElementById('deskewContainer');
+          if(c)c.classList.add('alt-panning');if(d)d.classList.add('alt-panning');
+          if(cropper)cropper.setDragMode('move');
         }
       }
     });
-
-    window.addEventListener('keyup', function(e) {
-      if (e.key === 'Alt') {
-        isAltKeyDown = false;
-        isAltDragging = false;
-        const container = document.getElementById('cropContainer');
-        if (container) container.classList.remove('alt-panning', 'dragging');
-        if (cropper) cropper.setDragMode('crop');
+    window.addEventListener('keyup',function(e){
+      if(e.key==='Alt'){
+        isAltKeyDown=false;isAltDragging=false;isDeskewPanning=false;
+        const c=document.getElementById('cropContainer'),d=document.getElementById('deskewContainer');
+        if(c)c.classList.remove('alt-panning','dragging');if(d)d.classList.remove('alt-panning','dragging');
+        if(cropper)cropper.setDragMode('crop');
       }
     });
-
-    window.addEventListener('blur', function() {
-      isAltKeyDown = false;
-      isAltDragging = false;
-      const container = document.getElementById('cropContainer');
-      if (container) container.classList.remove('alt-panning', 'dragging');
-      if (cropper) cropper.setDragMode('crop');
+    window.addEventListener('blur',function(){
+      isAltKeyDown=false;isAltDragging=false;isDeskewPanning=false;
+      const c=document.getElementById('cropContainer'),d=document.getElementById('deskewContainer');
+      if(c)c.classList.remove('alt-panning','dragging');if(d)d.classList.remove('alt-panning','dragging');
+      if(cropper)cropper.setDragMode('crop');
     });
 
-    document.addEventListener('DOMContentLoaded', function() {
-      const cropContainer = document.getElementById('cropContainer');
-      if (cropContainer) {
-        cropContainer.addEventListener('mousedown', function(e) {
-          if ((e.altKey || isAltKeyDown) && e.button === 0 && cropper) {
-            e.preventDefault();
-            e.stopPropagation();
-            isAltDragging = true;
-            altLastX = e.clientX;
-            altLastY = e.clientY;
-            cropContainer.classList.add('dragging');
+    document.addEventListener('DOMContentLoaded',function(){
+      const cc=document.getElementById('cropContainer');
+      if(cc){
+        cc.addEventListener('mousedown',function(e){
+          if((e.altKey||isAltKeyDown)&&e.button===0&&cropper){
+            e.preventDefault();e.stopPropagation();isAltDragging=true;altLastX=e.clientX;altLastY=e.clientY;cc.classList.add('dragging');
           }
-        }, true);
-
-        window.addEventListener('mousemove', function(e) {
-          if (isAltDragging && cropper) {
-            e.preventDefault();
-            const dx = e.clientX - altLastX;
-            const dy = e.clientY - altLastY;
-            altLastX = e.clientX;
-            altLastY = e.clientY;
-            cropper.move(dx, dy);
-          }
+        },true);
+        window.addEventListener('mousemove',function(e){
+          if(isAltDragging&&cropper){e.preventDefault();cropper.move(e.clientX-altLastX,e.clientY-altLastY);altLastX=e.clientX;altLastY=e.clientY;}
         });
-
-        window.addEventListener('mouseup', function() {
-          if (isAltDragging) {
-            isAltDragging = false;
-            cropContainer.classList.remove('dragging');
-          }
-        });
+        window.addEventListener('mouseup',function(){if(isAltDragging){isAltDragging=false;cc.classList.remove('dragging');}});
       }
-
       setupDeskewCanvasEvents();
+      setupSliderScrollControl();
     });
 
-    function applyBodyPrintClasses() {
-      const format = document.getElementById('docFormat').value;
-      const isFold = document.getElementById('chkLaminationFold').checked;
-      let cls = 'mode-' + format;
-      if (isCardSizeOutputMode() && isFold) {
-        cls += ' fold-lamination';
-      }
-      document.body.className = cls;
+    function applyBodyPrintClasses(){
+      const format=document.getElementById('docFormat').value,isFold=document.getElementById('chkLaminationFold').checked;
+      let cls='mode-'+format;
+      if(isCardSizeOutputMode()&&isFold)cls+=' fold-lamination';
+      document.body.className=cls;
     }
 
-    function toggleLaminationGap() {
+    function toggleLaminationGap(){
       applyBodyPrintClasses();
-      const isFold = document.getElementById('chkLaminationFold').checked;
-      const batchBox = document.getElementById('laminationBatchBox');
-
-      if (isCardSizeOutputMode() && isFold) {
-        batchBox.style.display = 'block';
-        renderLaminationQueue();
-      } else {
-        batchBox.style.display = 'none';
-      }
+      const isFold=document.getElementById('chkLaminationFold').checked,batchBox=document.getElementById('laminationBatchBox');
+      if(isCardSizeOutputMode()&&isFold){batchBox.style.display='block';renderLaminationQueue();}
+      else{batchBox.style.display='none';}
     }
 
-    function updateDocFormat() {
-      const format = document.getElementById('docFormat').value;
-      const isFold = document.getElementById('chkLaminationFold').checked;
-      const isCardMode = isCardSizeOutputMode();
+    function updateDocFormat(){
+      const format=document.getElementById('docFormat').value,isFold=document.getElementById('chkLaminationFold').checked,isCardMode=isCardSizeOutputMode();
       applyBodyPrintClasses();
-
-      document.getElementById('laminationToggleBox').style.display = isCardMode ? 'flex' : 'none';
-      document.getElementById('laminationBatchBox').style.display = (isCardMode && isFold) ? 'block' : 'none';
-      document.getElementById('fullA4BatchBox').style.display = (format === 'full-a4') ? 'block' : 'none';
-      document.getElementById('btnAutoSplitPdf').style.display = isCardMode ? 'block' : 'none';
-
-      const dropBack = document.getElementById('dropBack');
-      const pillBack = document.getElementById('pillBack');
-
-      if (format === 'half-a4') {
-        dropBack.style.display = 'block';
-        pillBack.style.display = 'inline-block';
-        document.getElementById('lblFront').innerHTML = '1. राशन / पासबुक पेज 1 (Main Page) * <span style="color:#ef4444; font-size:11px;">(अनिवार्य)</span>';
-        document.getElementById('lblBack').innerHTML = '2. राशन / पासबुक पेज 2 (Secondary Page) <span style="color:#64748b; font-size:11px; font-weight:normal;">(ऐच्छिक)</span>';
-      } else if (format === 'full-a4') {
-        dropBack.style.display = 'none';
-        pillBack.style.display = 'none';
-        setPdfExtractTarget('front');
-        document.getElementById('lblFront').innerHTML = '📄 वर्तमान A4 पेज (Photo / PDF चुनें या पेज-दर-पेज जोड़ें) *';
+      document.getElementById('laminationToggleBox').style.display=isCardMode?'flex':'none';
+      document.getElementById('laminationBatchBox').style.display=(isCardMode&&isFold)?'block':'none';
+      document.getElementById('fullA4BatchBox').style.display=(format==='full-a4')?'block':'none';
+      document.getElementById('btnAutoSplitPdf').style.display=isCardMode?'block':'none';
+      const dropBack=document.getElementById('dropBack'),pillBack=document.getElementById('pillBack');
+      if(format==='half-a4'){
+        dropBack.style.display='block';pillBack.style.display='inline-block';
+        document.getElementById('lblFront').innerHTML='1. राशन / पासबुक पेज 1 (Main Page) * <span style="color:#ef4444;font-size:11px;">(अनिवार्य)</span>';
+        document.getElementById('lblBack').innerHTML='2. राशन / पासबुक पेज 2 (Secondary Page) <span style="color:#64748b;font-size:11px;font-weight:normal;">(ऐच्छिक)</span>';
+      }else if(format==='full-a4'){
+        dropBack.style.display='none';pillBack.style.display='none';setPdfExtractTarget('front');
+        document.getElementById('lblFront').innerHTML='📄 वर्तमान A4 पेज (Photo / PDF चुनें या पेज-दर-पेज जोड़ें) *';
         renderFullA4Queue();
-      } else {
-        dropBack.style.display = 'block';
-        pillBack.style.display = 'inline-block';
-        document.getElementById('lblFront').innerHTML = '1. फ्रंट दस्तावेज (Photo / PDF) * <span style="color:#ef4444; font-size:11px;">(अनिवार्य)</span>';
-        document.getElementById('lblBack').innerHTML = '2. बैक दस्तावेज (Photo / PDF) <span style="color:#64748b; font-size:11px; font-weight:normal;">(ऐच्छिक / Optional)</span>';
-        if (isCardMode && isFold) renderLaminationQueue();
+      }else{
+        dropBack.style.display='block';pillBack.style.display='inline-block';
+        document.getElementById('lblFront').innerHTML='1. फ्रंट दस्तावेज (Photo / PDF) * <span style="color:#ef4444;font-size:11px;">(अनिवार्य)</span>';
+        document.getElementById('lblBack').innerHTML='2. बैक दस्तावेज (Photo / PDF) <span style="color:#64748b;font-size:11px;font-weight:normal;">(ऐच्छिक / Optional)</span>';
+        if(isCardMode&&isFold)renderLaminationQueue();
       }
-
-      if (cropper) {
-        cropper.setAspectRatio(getTargetAspectRatio());
-        runSmartAutoCrop();
-      }
+      if(cropper){cropper.setAspectRatio(getTargetAspectRatio());runSmartAutoCrop();}
     }
 
-    function getTargetAspectRatio() {
-      const format = document.getElementById('docFormat').value;
-      if (format === 'card') return 86 / 54;
-      if (format === 'full-a4') return 210 / 297;
-      // 'free-card' (Option 4) uses free-form crop box (NaN) while outputting 86x54mm Aadhaar size
+    function getTargetAspectRatio(){
+      const f=document.getElementById('docFormat').value;
+      if(f==='card')return 86/54;
+      if(f==='full-a4')return 210/297;
       return NaN;
     }
 
-    /* LAMINATION MULTI-CARD BATCH FUNCTIONS (MAX 5 CARDS ON ONE A4 SHEET) */
-    function addCurrentCardToLaminationQueue() {
-      if (!docs.front) {
-        alert("कृपया पहले फ्रंट दस्तावेज सेट करें!");
-        return;
-      }
-      if (laminationQueue.length >= 5) {
-        alert("एक A4 शीट पर अधिकतम 5 कार्ड ही फिट हो सकते हैं। कृपया पहले प्रिंट करें या कोई कार्ड हटाएं।");
-        return;
-      }
-      laminationQueue.push({ front: docs.front, back: docs.back || '' });
-      docs.front = '';
-      docs.back = '';
-      document.getElementById('prev_front').style.display = 'none';
-      document.getElementById('prev_front').src = '';
-      document.getElementById('prev_back').style.display = 'none';
-      document.getElementById('prev_back').src = '';
-      setPdfExtractTarget('front');
+    function addCurrentCardToLaminationQueue(){
+      if(!docs.front){alert("कृपया पहले फ्रंट दस्तावेज सेट करें!");return;}
+      if(laminationQueue.length>=5){alert("एक A4 शीट पर अधिकतम 5 कार्ड ही फिट हो सकते हैं। कृपया पहले प्रिंट करें या कोई कार्ड हटाएं।");return;}
+      laminationQueue.push({front:docs.front,back:docs.back||''});
+      docs.front='';docs.back='';
+      document.getElementById('prev_front').style.display='none';document.getElementById('prev_front').src='';
+      document.getElementById('prev_back').style.display='none';document.getElementById('prev_back').src='';
+      setPdfExtractTarget('front');renderLaminationQueue();
+    }
+    function removeLaminationQueueItem(idx){laminationQueue.splice(idx,1);renderLaminationQueue();}
+    function editLaminationQueueItem(idx){
+      const item=laminationQueue[idx];if(!item)return;
+      docs.front=item.front;docs.back=item.back;laminationQueue.splice(idx,1);
+      const pf=document.getElementById('prev_front');pf.src=docs.front;pf.style.display=docs.front?'block':'none';
+      const pb=document.getElementById('prev_back');pb.src=docs.back;pb.style.display=docs.back?'block':'none';
       renderLaminationQueue();
     }
-
-    function removeLaminationQueueItem(idx) {
-      laminationQueue.splice(idx, 1);
-      renderLaminationQueue();
-    }
-
-    function editLaminationQueueItem(idx) {
-      const item = laminationQueue[idx];
-      if (!item) return;
-      docs.front = item.front;
-      docs.back = item.back;
-      laminationQueue.splice(idx, 1);
-
-      const pf = document.getElementById('prev_front');
-      pf.src = docs.front;
-      pf.style.display = docs.front ? 'block' : 'none';
-
-      const pb = document.getElementById('prev_back');
-      pb.src = docs.back;
-      pb.style.display = docs.back ? 'block' : 'none';
-
-      renderLaminationQueue();
-    }
-
-    function renderLaminationQueue() {
-      const listEl = document.getElementById('laminationQueueList');
-      const titleEl = document.getElementById('laminationQueueTitle');
-      const totalReady = laminationQueue.length + (docs.front ? 1 : 0);
-      titleEl.innerText = `🗂️ Lamination बैच लिस्ट (${laminationQueue.length} सेव + ${docs.front ? 1 : 0} वर्तमान = ${Math.min(5, totalReady)}/5 कार्ड)`;
-
-      listEl.innerHTML = '';
-      laminationQueue.forEach((item, idx) => {
-        const row = document.createElement('div');
-        row.className = 'queue-item';
-        row.innerHTML = `
-          <div class="queue-thumbs">
-            <img src="${item.front}" alt="Front">
-            ${item.back ? `<img src="${item.back}" alt="Back">` : ''}
-          </div>
-          <div class="queue-meta">
-            कार्ड #${idx + 1} (${item.back ? 'Front + Back' : 'Front Only'})
-            <small>86×54mm Lamination Ready</small>
-          </div>
-          <div class="queue-actions">
-            <button type="button" class="q-btn" style="background:#e0f2fe; color:#0369a1;" onclick="editLaminationQueueItem(${idx})">✏️ Edit</button>
-            <button type="button" class="q-btn" style="background:#fee2e2; color:#b91c1c;" onclick="removeLaminationQueueItem(${idx})">✕</button>
-          </div>
-        `;
+    function renderLaminationQueue(){
+      const listEl=document.getElementById('laminationQueueList'),titleEl=document.getElementById('laminationQueueTitle');
+      const totalReady=laminationQueue.length+(docs.front?1:0);
+      titleEl.innerText=`🗂️ Lamination बैच लिस्ट (${laminationQueue.length} सेव + ${docs.front?1:0} वर्तमान = ${Math.min(5,totalReady)}/5 कार्ड)`;
+      listEl.innerHTML='';
+      laminationQueue.forEach((item,idx)=>{
+        const row=document.createElement('div');row.className='queue-item';
+        row.innerHTML=`<div class="queue-thumbs"><img src="${item.front}" alt="Front">${item.back?`<img src="${item.back}" alt="Back">`:''}</div><div class="queue-meta">कार्ड #${idx+1} (${item.back?'Front + Back':'Front Only'})<small>86×54mm Lamination Ready</small></div><div class="queue-actions"><button type="button" class="q-btn" style="background:#e0f2fe;color:#0369a1;" onclick="editLaminationQueueItem(${idx})">✏️ Edit</button><button type="button" class="q-btn" style="background:#fee2e2;color:#b91c1c;" onclick="removeLaminationQueueItem(${idx})">✕</button></div>`;
         listEl.appendChild(row);
       });
     }
 
-    /* FULL A4 MULTI-PAGE QUEUE FUNCTIONS (PAGE-BY-PAGE PRINT) */
-    function addCurrentPageToFullA4Queue() {
-      if (!docs.front) {
-        alert("कृपया पहले वर्तमान पेज के लिए फोटो या PDF सेट करें!");
-        return;
-      }
-      fullA4PagesQueue.push(docs.front);
-      docs.front = '';
-      document.getElementById('prev_front').style.display = 'none';
-      document.getElementById('prev_front').src = '';
+    function addCurrentPageToFullA4Queue(){
+      if(!docs.front){alert("कृपया पहले वर्तमान पेज के लिए फोटो या PDF सेट करें!");return;}
+      fullA4PagesQueue.push(docs.front);docs.front='';
+      document.getElementById('prev_front').style.display='none';document.getElementById('prev_front').src='';
       renderFullA4Queue();
     }
-
-    function removeFullA4PageItem(idx) {
-      fullA4PagesQueue.splice(idx, 1);
-      renderFullA4Queue();
+    function removeFullA4PageItem(idx){fullA4PagesQueue.splice(idx,1);renderFullA4Queue();}
+    function moveFullA4PageItem(idx,dir){
+      const t=idx+dir;if(t<0||t>=fullA4PagesQueue.length)return;
+      const tmp=fullA4PagesQueue[idx];fullA4PagesQueue[idx]=fullA4PagesQueue[t];fullA4PagesQueue[t]=tmp;renderFullA4Queue();
     }
-
-    function moveFullA4PageItem(idx, dir) {
-      const targetIdx = idx + dir;
-      if (targetIdx < 0 || targetIdx >= fullA4PagesQueue.length) return;
-      const temp = fullA4PagesQueue[idx];
-      fullA4PagesQueue[idx] = fullA4PagesQueue[targetIdx];
-      fullA4PagesQueue[targetIdx] = temp;
-      renderFullA4Queue();
+    function editFullA4PageItem(idx){
+      const imgData=fullA4PagesQueue[idx];if(!imgData)return;
+      fullA4PagesQueue.splice(idx,1);renderFullA4Queue();
+      savedScrollY=window.scrollY||window.pageYOffset||0;currentTarget='front';startCropper(imgData,'front');
     }
-
-    function editFullA4PageItem(idx) {
-      const imgData = fullA4PagesQueue[idx];
-      if (!imgData) return;
-      fullA4PagesQueue.splice(idx, 1);
-      renderFullA4Queue();
-      savedScrollY = window.scrollY || window.pageYOffset || 0;
-      currentTarget = 'front';
-      startCropper(imgData, 'front');
-    }
-
-    function renderFullA4Queue() {
-      const listEl = document.getElementById('fullA4QueueList');
-      const titleEl = document.getElementById('fullA4QueueTitle');
-      const totalPages = fullA4PagesQueue.length + (docs.front ? 1 : 0);
-      titleEl.innerText = `📚 Full A4 पेज लिस्ट (${totalPages} पेज तैयार)`;
-
-      listEl.innerHTML = '';
-      fullA4PagesQueue.forEach((imgSrc, idx) => {
-        const row = document.createElement('div');
-        row.className = 'queue-item';
-        row.innerHTML = `
-          <div class="queue-thumbs">
-            <img src="${imgSrc}" alt="Page ${idx + 1}">
-          </div>
-          <div class="queue-meta">
-            A4 पेज #${idx + 1}
-            <small>अलग फुल A4 शीट पर प्रिंट होगा</small>
-          </div>
-          <div class="queue-actions">
-            <button type="button" class="q-btn" style="background:#f1f5f9; color:#334155;" onclick="moveFullA4PageItem(${idx}, -1)" title="ऊपर ले जाएं">↑</button>
-            <button type="button" class="q-btn" style="background:#f1f5f9; color:#334155;" onclick="moveFullA4PageItem(${idx}, 1)" title="नीचे ले जाएं">↓</button>
-            <button type="button" class="q-btn" style="background:#ede9fe; color:#5b21b6;" onclick="editFullA4PageItem(${idx})">✏️ Edit</button>
-            <button type="button" class="q-btn" style="background:#fee2e2; color:#b91c1c;" onclick="removeFullA4PageItem(${idx})">✕</button>
-          </div>
-        `;
+    function renderFullA4Queue(){
+      const listEl=document.getElementById('fullA4QueueList'),titleEl=document.getElementById('fullA4QueueTitle');
+      const totalPages=fullA4PagesQueue.length+(docs.front?1:0);
+      titleEl.innerText=`📚 Full A4 पेज लिस्ट (${totalPages} पेज तैयार)`;
+      listEl.innerHTML='';
+      fullA4PagesQueue.forEach((imgSrc,idx)=>{
+        const row=document.createElement('div');row.className='queue-item';
+        row.innerHTML=`<div class="queue-thumbs"><img src="${imgSrc}" alt="Page ${idx+1}"></div><div class="queue-meta">A4 पेज #${idx+1}<small>अलग फुल A4 शीट पर प्रिंट होगा</small></div><div class="queue-actions"><button type="button" class="q-btn" style="background:#f1f5f9;color:#334155;" onclick="moveFullA4PageItem(${idx},-1)">↑</button><button type="button" class="q-btn" style="background:#f1f5f9;color:#334155;" onclick="moveFullA4PageItem(${idx},1)">↓</button><button type="button" class="q-btn" style="background:#ede9fe;color:#5b21b6;" onclick="editFullA4PageItem(${idx})">✏️ Edit</button><button type="button" class="q-btn" style="background:#fee2e2;color:#b91c1c;" onclick="removeFullA4PageItem(${idx})">✕</button></div>`;
         listEl.appendChild(row);
       });
     }
 
-    function setPdfExtractTarget(target) {
-      pdfExtractTarget = target;
-      document.getElementById('pillFront').classList.toggle('active', target === 'front');
-      document.getElementById('pillBack').classList.toggle('active', target === 'back');
+    function setPdfExtractTarget(target){
+      pdfExtractTarget=target;
+      document.getElementById('pillFront').classList.toggle('active',target==='front');
+      document.getElementById('pillBack').classList.toggle('active',target==='back');
     }
+    function clearLoadedPdf(){loadedPdfDoc=null;document.getElementById('pdfThumbsGrid').innerHTML='';document.getElementById('pdfPagesShelf').style.display='none';}
 
-    function clearLoadedPdf() {
-      loadedPdfDoc = null;
-      document.getElementById('pdfThumbsGrid').innerHTML = '';
-      document.getElementById('pdfPagesShelf').style.display = 'none';
-    }
-
-    async function loadPdfWithPasswordSupport(arrayBuffer, initialTarget) {
-      if (!window.pdfjsLib) {
-        alert("PDF लाइब्रेरी लोड हो रही है, कृपया 2 सेकंड बाद पुनः प्रयास करें।");
-        return;
-      }
-
-      const format = document.getElementById('docFormat').value;
-      setPdfExtractTarget(format === 'full-a4' ? 'front' : initialTarget);
-
-      const openTask = async (password) => {
-        const params = { data: arrayBuffer.slice(0) };
-        if (password !== undefined) params.password = password;
-        return await pdfjsLib.getDocument(params).promise;
-      };
-
-      let pdf = null;
-      try {
-        pdf = await openTask();
-      } catch (err) {
-        if (err && (err.name === 'PasswordException' || (err.message && err.message.toLowerCase().includes('password')))) {
-          let unlocked = false;
-          while (!unlocked) {
-            const pwd = prompt("🔒 यह PDF पासवर्ड से सुरक्षित है। कृपया PDF का पासवर्ड दर्ज करें:");
-            if (pwd === null) return;
-            try {
-              pdf = await openTask(pwd);
-              unlocked = true;
-            } catch (pwdErr) {
-              alert("❌ गलत पासवर्ड! कृपया सही पासवर्ड पुनः दर्ज करें।");
-            }
+    async function loadPdfWithPasswordSupport(arrayBuffer,initialTarget){
+      if(!window.pdfjsLib){alert("PDF लाइब्रेरी लोड हो रही है, कृपया 2 सेकंड बाद पुनः प्रयास करें।");return;}
+      const format=document.getElementById('docFormat').value;
+      setPdfExtractTarget(format==='full-a4'?'front':initialTarget);
+      const openTask=async(password)=>{const p={data:arrayBuffer.slice(0)};if(password!==undefined)p.password=password;return await pdfjsLib.getDocument(p).promise;};
+      let pdf=null;
+      try{pdf=await openTask();}catch(err){
+        if(err&&(err.name==='PasswordException'||(err.message&&err.message.toLowerCase().includes('password')))){
+          let unlocked=false;
+          while(!unlocked){
+            const pwd=prompt("🔒 यह PDF पासवर्ड से सुरक्षित है। कृपया PDF का पासवर्ड दर्ज करें:");
+            if(pwd===null)return;
+            try{pdf=await openTask(pwd);unlocked=true;}catch(e){alert("❌ गलत पासवर्ड! कृपया सही पासवर्ड पुनः दर्ज करें।");}
           }
-        } else {
-          alert("PDF खोलने में त्रुटि: " + err.message);
-          return;
-        }
+        }else{alert("PDF खोलने में त्रुटि: "+err.message);return;}
       }
-
-      loadedPdfDoc = pdf;
-      const grid = document.getElementById('pdfThumbsGrid');
-      grid.innerHTML = '';
-      document.getElementById('pdfPagesShelf').style.display = 'block';
-      document.getElementById('btnAutoSplitPdf').style.display = isCardSizeOutputMode() ? 'block' : 'none';
-
-      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-        const page = await pdf.getPage(pageNum);
-        const thumbViewport = page.getViewport({ scale: 0.35 });
-        const card = document.createElement('div');
-        card.className = 'pdf-page-card';
-        card.title = 'पेज ' + pageNum + ' को क्रॉप करने के लिए क्लिक करें';
-
-        const c = document.createElement('canvas');
-        c.width = thumbViewport.width;
-        c.height = thumbViewport.height;
-        const ctx = c.getContext('2d');
-        await page.render({ canvasContext: ctx, viewport: thumbViewport }).promise;
-
-        const label = document.createElement('span');
-        label.innerText = '📄 Page ' + pageNum;
-
-        card.appendChild(c);
-        card.appendChild(label);
-
-        card.onclick = () => extractPdfPageForCrop(pageNum);
-        grid.appendChild(card);
+      loadedPdfDoc=pdf;
+      const grid=document.getElementById('pdfThumbsGrid');grid.innerHTML='';
+      document.getElementById('pdfPagesShelf').style.display='block';
+      document.getElementById('btnAutoSplitPdf').style.display=isCardSizeOutputMode()?'block':'none';
+      for(let pageNum=1;pageNum<=pdf.numPages;pageNum++){
+        const page=await pdf.getPage(pageNum),vp=page.getViewport({scale:0.35});
+        const card=document.createElement('div');card.className='pdf-page-card';
+        const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+        await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+        const lbl=document.createElement('span');lbl.innerText='📄 Page '+pageNum;
+        card.appendChild(c);card.appendChild(lbl);card.onclick=()=>extractPdfPageForCrop(pageNum);grid.appendChild(card);
       }
-
-      if (pdf.numPages === 1 && !isCardSizeOutputMode()) {
-        extractPdfPageForCrop(1);
-      }
+      if(pdf.numPages===1&&!isCardSizeOutputMode())extractPdfPageForCrop(1);
     }
 
-    /* POINT 4: ONE-CLICK OFFICIAL e-AADHAAR / e-PAN PDF SMART AUTO-SPLIT */
-    async function autoSplitOfficialCardPdf() {
-      if (!loadedPdfDoc) return;
-      try {
-        const page = await loadedPdfDoc.getPage(1);
-        const viewport = page.getViewport({ scale: 4.0 });
-        const fullCanvas = document.createElement('canvas');
-        fullCanvas.width = viewport.width;
-        fullCanvas.height = viewport.height;
-        const ctx = fullCanvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, fullCanvas.width, fullCanvas.height);
-        await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-
-        const W = fullCanvas.width;
-        const H = fullCanvas.height;
-
-        // Detect bottom card band (standard UIDAI e-Aadhaar & e-PAN place Front & Back cards side-by-side in lower third)
-        const scanStartY = Math.floor(H * 0.62);
-        const imgData = ctx.getImageData(0, scanStartY, W, H - scanStartY).data;
-        const subH = H - scanStartY;
-
-        // Find bounding box of non-white content in left half (Front) and right half (Back)
-        const detectBoxInHalf = (xStart, xEnd) => {
-          let minX = xEnd, maxX = xStart, minY = subH, maxY = 0, hits = 0;
-          for (let y = 0; y < subH; y += 2) {
-            for (let x = xStart; x < xEnd; x += 2) {
-              const i = (y * W + x) * 4;
-              if (imgData[i] < 242 || imgData[i + 1] < 242 || imgData[i + 2] < 242) {
-                if (x < minX) minX = x;
-                if (x > maxX) maxX = x;
-                if (y < minY) minY = y;
-                if (y > maxY) maxY = y;
-                hits++;
-              }
-            }
-          }
-          if (hits < 80 || (maxX - minX) < W * 0.18 || (maxY - minY) < H * 0.10) return null;
-          // Enforce standard 86:54 proportion centered on detected card content
-          let bw = maxX - minX;
-          let bh = maxY - minY;
-          const targetR = 86 / 54;
-          if (bw / bh > targetR) {
-            bh = bw / targetR;
-          } else {
-            bw = bh * targetR;
-          }
-          const cx = (minX + maxX) / 2;
-          const cy = scanStartY + (minY + maxY) / 2;
-          return {
-            x: Math.max(0, Math.round(cx - bw / 2)),
-            y: Math.max(0, Math.round(cy - bh / 2)),
-            w: Math.min(W, Math.round(bw)),
-            h: Math.min(H, Math.round(bh))
-          };
+    async function autoSplitOfficialCardPdf(){
+      if(!loadedPdfDoc)return;
+      try{
+        const page=await loadedPdfDoc.getPage(1),vp=page.getViewport({scale:4.0});
+        const fullCanvas=document.createElement('canvas');fullCanvas.width=vp.width;fullCanvas.height=vp.height;
+        const ctx=fullCanvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,fullCanvas.width,fullCanvas.height);
+        await page.render({canvasContext:ctx,viewport:vp}).promise;
+        const W=fullCanvas.width,H=fullCanvas.height,scanStartY=Math.floor(H*0.62);
+        const imgData=ctx.getImageData(0,scanStartY,W,H-scanStartY).data,subH=H-scanStartY;
+        const detectBoxInHalf=(xStart,xEnd)=>{
+          let minX=xEnd,maxX=xStart,minY=subH,maxY=0,hits=0;
+          for(let y=0;y<subH;y+=2){for(let x=xStart;x<xEnd;x+=2){const i=(y*W+x)*4;if(imgData[i]<242||imgData[i+1]<242||imgData[i+2]<242){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;hits++;}}}
+          if(hits<80||(maxX-minX)<W*0.18||(maxY-minY)<H*0.10)return null;
+          let bw=maxX-minX,bh=maxY-minY,targetR=86/54;
+          if(bw/bh>targetR)bh=bw/targetR;else bw=bh*targetR;
+          const cx=(minX+maxX)/2,cy=scanStartY+(minY+maxY)/2;
+          return{x:Math.max(0,Math.round(cx-bw/2)),y:Math.max(0,Math.round(cy-bh/2)),w:Math.min(W,Math.round(bw)),h:Math.min(H,Math.round(bh))};
         };
-
-        const midX = Math.floor(W / 2);
-        const frontBox = detectBoxInHalf(Math.floor(W * 0.03), midX - 4) || {
-          x: Math.round(W * 0.056), y: Math.round(H * 0.728), w: Math.round(W * 0.422), h: Math.round(W * 0.422 * (54 / 86))
-        };
-        const backBox = detectBoxInHalf(midX + 4, Math.floor(W * 0.97)) || {
-          x: Math.round(W * 0.522), y: Math.round(H * 0.728), w: Math.round(W * 0.422), h: Math.round(W * 0.422 * (54 / 86))
-        };
-
-        const cropRegion = (box) => {
-          const c = document.createElement('canvas');
-          c.width = box.w;
-          c.height = box.h;
-          const cCtx = c.getContext('2d');
-          cCtx.fillStyle = '#ffffff';
-          cCtx.fillRect(0, 0, box.w, box.h);
-          cCtx.drawImage(fullCanvas, box.x, box.y, box.w, box.h, 0, 0, box.w, box.h);
-          return c.toDataURL('image/png');
-        };
-
-        docs.front = cropRegion(frontBox);
-        docs.back = cropRegion(backBox);
-
-        const pf = document.getElementById('prev_front');
-        pf.src = docs.front;
-        pf.style.display = 'block';
-
-        const pb = document.getElementById('prev_back');
-        pb.src = docs.back;
-        pb.style.display = 'block';
-
-        if (isCardSizeOutputMode() && document.getElementById('chkLaminationFold').checked) {
-          renderLaminationQueue();
-        }
-      } catch (err) {
-        alert("Auto-Split त्रुटि: " + err.message);
-      }
+        const midX=Math.floor(W/2);
+        const frontBox=detectBoxInHalf(Math.floor(W*0.03),midX-4)||{x:Math.round(W*0.056),y:Math.round(H*0.728),w:Math.round(W*0.422),h:Math.round(W*0.422*(54/86))};
+        const backBox=detectBoxInHalf(midX+4,Math.floor(W*0.97))||{x:Math.round(W*0.522),y:Math.round(H*0.728),w:Math.round(W*0.422),h:Math.round(W*0.422*(54/86))};
+        const cropRegion=(box)=>{const c=document.createElement('canvas');c.width=box.w;c.height=box.h;const cCtx=c.getContext('2d');cCtx.fillStyle='#fff';cCtx.fillRect(0,0,box.w,box.h);cCtx.drawImage(fullCanvas,box.x,box.y,box.w,box.h,0,0,box.w,box.h);return c.toDataURL('image/png');};
+        docs.front=cropRegion(frontBox);docs.back=cropRegion(backBox);
+        const pf=document.getElementById('prev_front');pf.src=docs.front;pf.style.display='block';
+        const pb=document.getElementById('prev_back');pb.src=docs.back;pb.style.display='block';
+        if(isCardSizeOutputMode()&&document.getElementById('chkLaminationFold').checked)renderLaminationQueue();
+      }catch(err){alert("Auto-Split त्रुटि: "+err.message);}
     }
 
-    async function extractPdfPageForCrop(pageNum) {
-      if (!loadedPdfDoc) return;
-      try {
-        const format = document.getElementById('docFormat').value;
-        if (format === 'full-a4' && docs.front) {
-          addCurrentPageToFullA4Queue();
-        }
-
-        const page = await loadedPdfDoc.getPage(pageNum);
-        const viewport = page.getViewport({ scale: 3.5 });
-        const canvas = document.createElement('canvas');
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-
-        savedScrollY = window.scrollY || window.pageYOffset || 0;
-        currentTarget = (format === 'full-a4') ? 'front' : pdfExtractTarget;
-        startCropper(canvas.toDataURL('image/png'), currentTarget);
-
-        if (format !== 'full-a4' && pdfExtractTarget === 'front') {
-          setPdfExtractTarget('back');
-        }
-      } catch (err) {
-        alert("पेज निकालने में त्रुटि: " + err.message);
-      }
+    async function extractPdfPageForCrop(pageNum){
+      if(!loadedPdfDoc)return;
+      try{
+        const format=document.getElementById('docFormat').value;
+        if(format==='full-a4'&&docs.front)addCurrentPageToFullA4Queue();
+        const page=await loadedPdfDoc.getPage(pageNum),vp=page.getViewport({scale:3.5});
+        const canvas=document.createElement('canvas');canvas.width=vp.width;canvas.height=vp.height;
+        const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+        await page.render({canvasContext:ctx,viewport:vp}).promise;
+        savedScrollY=window.scrollY||window.pageYOffset||0;
+        currentTarget=(format==='full-a4')?'front':pdfExtractTarget;
+        startCropper(canvas.toDataURL('image/png'),currentTarget);
+        if(format!=='full-a4'&&pdfExtractTarget==='front')setPdfExtractTarget('back');
+      }catch(err){alert("पेज निकालने में त्रुटि: "+err.message);}
     }
 
-    function handleFileSelect(input, target) {
-      if (!input.files || !input.files[0]) return;
-      processFile(input.files[0], target);
-      input.value = "";
+    function handleFileSelect(input,target){if(!input.files||!input.files[0])return;processFile(input.files[0],target);input.value="";}
+    function processFile(file,target){
+      const format=document.getElementById('docFormat').value;
+      if(format==='full-a4'&&docs.front)addCurrentPageToFullA4Queue();
+      const effectiveTarget=(format==='full-a4')?'front':target;
+      if(file.type==='application/pdf'||file.name.toLowerCase().endsWith('.pdf')){
+        const reader=new FileReader();reader.onload=(e)=>loadPdfWithPasswordSupport(e.target.result,effectiveTarget);reader.readAsArrayBuffer(file);return;
+      }
+      savedScrollY=window.scrollY||window.pageYOffset||0;currentTarget=effectiveTarget;
+      const reader=new FileReader();reader.onload=(e)=>startCropper(e.target.result,effectiveTarget);reader.readAsDataURL(file);
     }
 
-    function processFile(file, target) {
-      const format = document.getElementById('docFormat').value;
-      if (format === 'full-a4' && docs.front) {
-        addCurrentPageToFullA4Queue();
-      }
-      const effectiveTarget = (format === 'full-a4') ? 'front' : target;
-
-      if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-          loadPdfWithPasswordSupport(e.target.result, effectiveTarget);
-        };
-        reader.readAsArrayBuffer(file);
-        return;
-      }
-
-      savedScrollY = window.scrollY || window.pageYOffset || 0;
-      currentTarget = effectiveTarget;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        startCropper(e.target.result, effectiveTarget);
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function startCropper(imageSrc, target) {
-      const image = document.getElementById('cropImageEl');
-      if (cropper) {
-        cropper.destroy();
-        cropper = null;
-      }
-
-      cancelPerspectiveDeskew();
-      baseRotation = 0;
-      document.getElementById('chkHdRestore').checked = false;
-      document.getElementById('chkLaserClean').checked = false;
+    function startCropper(imageSrc,target,skipAutoCrop){
+      const image=document.getElementById('cropImageEl');
+      if(cropper){cropper.destroy();cropper=null;}
+      cancelPerspectiveDeskew();baseRotation=0;
+      document.getElementById('chkHdRestore').checked=false;document.getElementById('chkLaserClean').checked=false;
       resetAllFilters();
-
-      const format = document.getElementById('docFormat').value;
-      const formatMap = {
-        'card': 'कार्ड साइज (86×54)',
-        'half-a4': 'राशन / पासबुक (Half A4)',
-        'full-a4': 'फुल A4 पेज',
-        'free-card': 'फ्री क्रॉप ➔ आधार कार्ड साइज (86×54)'
+      const format=document.getElementById('docFormat').value;
+      const formatMap={'card':'कार्ड साइज (86×54)','half-a4':'राशन / पासबुक (Half A4)','full-a4':'फुल A4 पेज','free-card':'फ्री क्रॉप ➔ आधार कार्ड साइज (86×54)'};
+      const labelPrefix=(format==='full-a4')?`A4 पेज #${fullA4PagesQueue.length+1} सेट करें`:(target==='front'?"1. फ्रंट पेज सेट करें":"2. बैक पेज सेट करें");
+      document.getElementById('cropTitle').innerText=labelPrefix+" ["+(formatMap[format]||'कस्टम क्रॉप')+"]";
+      document.body.style.overflow='hidden';document.getElementById('cropModal').style.display='flex';
+      const initCropperInstance=()=>{
+        if(cropper)cropper.destroy();
+        cropper=new Cropper(image,{aspectRatio:getTargetAspectRatio(),viewMode:1,autoCropArea:0.98,background:false,movable:true,zoomable:true,rotatable:true,responsive:true,restore:true,ready:function(){applyLiveFilter();if(!skipAutoCrop)setTimeout(()=>runSmartAutoCrop(),40);}});
       };
-      const formatName = formatMap[format] || 'कस्टम क्रॉप';
-      const labelPrefix = (format === 'full-a4')
-        ? `A4 पेज #${fullA4PagesQueue.length + 1} सेट करें`
-        : (target === 'front' ? "1. फ्रंट पेज सेट करें" : "2. बैक पेज सेट करें");
-      document.getElementById('cropTitle').innerText = labelPrefix + " [" + formatName + "]";
-
-      document.body.style.overflow = 'hidden';
-      document.getElementById('cropModal').style.display = 'flex';
-
-      const initCropperInstance = () => {
-        if (cropper) cropper.destroy();
-        cropper = new Cropper(image, {
-          aspectRatio: getTargetAspectRatio(),
-          viewMode: 1,
-          autoCropArea: 0.96,
-          background: false,
-          movable: true,
-          zoomable: true,
-          rotatable: true,
-          responsive: true,
-          restore: true,
-          ready: function() {
-            applyLiveFilter();
-            setTimeout(() => runSmartAutoCrop(), 40);
-          }
-        });
-      };
-
-      image.onload = initCropperInstance;
-      image.src = imageSrc;
-      if (image.complete && image.naturalWidth > 0) {
-        initCropperInstance();
-      }
+      image.onload=initCropperInstance;image.src=imageSrc;
+      if(image.complete&&image.naturalWidth>0)initCropperInstance();
     }
 
-    /* POINT 7: 4-CORNER PERSPECTIVE DESKEW (4-POINT HOMography WARP) */
-    function togglePerspectiveDeskew() {
-      const deskewEl = document.getElementById('deskewContainer');
-      const cropEl = document.getElementById('cropContainer');
-      if (deskewEl.style.display === 'flex') {
-        cancelPerspectiveDeskew();
-        return;
+    /* 4-CORNER PERSPECTIVE DESKEW (PRE-CROPPED TO SELECTION + TRANSPARENT CROSSHAIRS + MAGNIFIER + ZOOM/ALT-PAN) */
+    function applyDeskewTransform(){
+      const canvas=document.getElementById('deskewCanvas'),lbl=document.getElementById('deskewZoomLabel');
+      if(canvas){
+        if(deskewScale<=1.0){deskewScale=1.0;deskewPanX=0;deskewPanY=0;}
+        canvas.style.transform=`translate(${deskewPanX}px,${deskewPanY}px) scale(${deskewScale})`;
       }
-      const imgEl = document.getElementById('cropImageEl');
-      if (!imgEl || !imgEl.naturalWidth) return;
+      if(lbl)lbl.innerText=Math.round(deskewScale*100)+'%';
+    }
+    function adjustDeskewZoom(delta){deskewScale=Math.max(1.0,Math.min(4.0,Math.round((deskewScale+delta)*100)/100));applyDeskewTransform();drawDeskewOverlay();}
+    function resetDeskewZoom(){deskewScale=1.0;deskewPanX=0;deskewPanY=0;applyDeskewTransform();drawDeskewOverlay();}
 
-      deskewSourceImg = imgEl;
-      cropEl.style.display = 'none';
-      deskewEl.style.display = 'flex';
-
-      const canvas = document.getElementById('deskewCanvas');
-      const maxW = 680, maxH = 480;
-      const scale = Math.min(1, maxW / imgEl.naturalWidth, maxH / imgEl.naturalHeight);
-      canvas.width = Math.round(imgEl.naturalWidth * scale);
-      canvas.height = Math.round(imgEl.naturalHeight * scale);
-
-      const padX = Math.round(canvas.width * 0.12);
-      const padY = Math.round(canvas.height * 0.12);
-      deskewPoints = [
-        { x: padX, y: padY },
-        { x: canvas.width - padX, y: padY },
-        { x: canvas.width - padX, y: canvas.height - padY },
-        { x: padX, y: canvas.height - padY }
-      ];
+    function togglePerspectiveDeskew(){
+      const deskewEl=document.getElementById('deskewContainer'),cropEl=document.getElementById('cropContainer');
+      if(deskewEl.style.display==='flex'){cancelPerspectiveDeskew();return;}
+      const imgEl=document.getElementById('cropImageEl');if(!imgEl||!imgEl.naturalWidth)return;
+      const sub=document.createElement('canvas');
+      if(cropper){
+        const d=cropper.getData(true),mx=Math.round(d.width*0.15),my=Math.round(d.height*0.15);
+        const sx=Math.max(0,d.x-mx),sy=Math.max(0,d.y-my);
+        const sw=Math.min(imgEl.naturalWidth-sx,d.width+mx*2),sh=Math.min(imgEl.naturalHeight-sy,d.height+my*2);
+        sub.width=Math.max(50,sw);sub.height=Math.max(50,sh);
+        const sCtx=sub.getContext('2d');sCtx.fillStyle='#fff';sCtx.fillRect(0,0,sub.width,sub.height);
+        sCtx.drawImage(imgEl,sx,sy,sw,sh,0,0,sub.width,sub.height);
+        deskewSubCanvas=sub;cropEl.style.display='none';deskewEl.style.display='flex';resetDeskewZoom();
+        const canvas=document.getElementById('deskewCanvas');canvas.width=sub.width;canvas.height=sub.height;
+        const pL=Math.max(8,d.x-sx),pT=Math.max(8,d.y-sy),pR=Math.min(sub.width-8,pL+d.width),pB=Math.min(sub.height-8,pT+d.height);
+        deskewPoints=[{x:pL,y:pT},{x:pR,y:pT},{x:pR,y:pB},{x:pL,y:pB}];
+      }else{
+        sub.width=imgEl.naturalWidth;sub.height=imgEl.naturalHeight;sub.getContext('2d').drawImage(imgEl,0,0);
+        deskewSubCanvas=sub;cropEl.style.display='none';deskewEl.style.display='flex';resetDeskewZoom();
+        const canvas=document.getElementById('deskewCanvas');canvas.width=sub.width;canvas.height=sub.height;
+        const px=Math.round(canvas.width*0.10),py=Math.round(canvas.height*0.10);
+        deskewPoints=[{x:px,y:py},{x:canvas.width-px,y:py},{x:canvas.width-px,y:canvas.height-py},{x:px,y:canvas.height-py}];
+      }
       drawDeskewOverlay();
     }
+    function cancelPerspectiveDeskew(){document.getElementById('deskewContainer').style.display='none';document.getElementById('cropContainer').style.display='flex';deskewDraggingIdx=-1;isDeskewPanning=false;}
 
-    function cancelPerspectiveDeskew() {
-      document.getElementById('deskewContainer').style.display = 'none';
-      document.getElementById('cropContainer').style.display = 'flex';
-      deskewDraggingIdx = -1;
-    }
-
-    function drawDeskewOverlay() {
-      const canvas = document.getElementById('deskewCanvas');
-      if (!canvas || !deskewSourceImg) return;
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(deskewSourceImg, 0, 0, canvas.width, canvas.height);
-
-      ctx.save();
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(deskewPoints[0].x, deskewPoints[0].y);
-      for (let i = 1; i < 4; i++) ctx.lineTo(deskewPoints[i].x, deskewPoints[i].y);
-      ctx.closePath();
-      ctx.stroke();
-
-      deskewPoints.forEach((pt, idx) => {
-        ctx.fillStyle = '#f59e0b';
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.stroke();
+    function drawDeskewOverlay(){
+      const canvas=document.getElementById('deskewCanvas');if(!canvas||!deskewSubCanvas)return;
+      const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(deskewSubCanvas,0,0,canvas.width,canvas.height);
+      const uiScale=Math.max(1,Math.max(canvas.width,canvas.height)/550),ringR=Math.round(14*uiScale),crossL=Math.round(20*uiScale);
+      ctx.save();ctx.strokeStyle='#00e5ff';ctx.lineWidth=2*uiScale;ctx.beginPath();ctx.moveTo(deskewPoints[0].x,deskewPoints[0].y);
+      for(let i=1;i<4;i++)ctx.lineTo(deskewPoints[i].x,deskewPoints[i].y);ctx.closePath();ctx.stroke();
+      deskewPoints.forEach((pt,idx)=>{
+        const isAct=(idx===deskewDraggingIdx),gap=4*uiScale;
+        ctx.save();ctx.strokeStyle=isAct?'#f59e0b':'#00e5ff';ctx.lineWidth=2*uiScale;
+        ctx.beginPath();ctx.arc(pt.x,pt.y,ringR,0,Math.PI*2);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(pt.x-crossL,pt.y);ctx.lineTo(pt.x-gap,pt.y);ctx.moveTo(pt.x+gap,pt.y);ctx.lineTo(pt.x+crossL,pt.y);
+        ctx.moveTo(pt.x,pt.y-crossL);ctx.lineTo(pt.x,pt.y-gap);ctx.moveTo(pt.x,pt.y+gap);ctx.lineTo(pt.x,pt.y+crossL);ctx.stroke();
+        ctx.fillStyle='#ff2a55';ctx.beginPath();ctx.arc(pt.x,pt.y,1.8*uiScale,0,Math.PI*2);ctx.fill();ctx.restore();
       });
+      if(deskewDraggingIdx!==-1){
+        const pt=deskewPoints[deskewDraggingIdx],lSize=Math.round(115*uiScale),sPatch=Math.round(42*uiScale);
+        const lx=pt.x<canvas.width/2?(canvas.width-lSize-12*uiScale):(12*uiScale),ly=12*uiScale;
+        ctx.save();ctx.beginPath();ctx.arc(lx+lSize/2,ly+lSize/2,lSize/2,0,Math.PI*2);ctx.clip();
+        ctx.fillStyle='#fff';ctx.fillRect(lx,ly,lSize,lSize);ctx.drawImage(deskewSubCanvas,pt.x-sPatch/2,pt.y-sPatch/2,sPatch,sPatch,lx,ly,lSize,lSize);
+        ctx.strokeStyle='rgba(255,42,85,0.85)';ctx.lineWidth=1.5*uiScale;ctx.beginPath();ctx.moveTo(lx+lSize/2,ly);ctx.lineTo(lx+lSize/2,ly+lSize);ctx.moveTo(lx,ly+lSize/2);ctx.lineTo(lx+lSize,ly+lSize/2);ctx.stroke();ctx.restore();
+        ctx.strokeStyle='#f59e0b';ctx.lineWidth=2.5*uiScale;ctx.beginPath();ctx.arc(lx+lSize/2,ly+lSize/2,lSize/2,0,Math.PI*2);ctx.stroke();
+      }
       ctx.restore();
     }
 
-    function setupDeskewCanvasEvents() {
-      const canvas = document.getElementById('deskewCanvas');
-      if (!canvas) return;
-      const getPos = (e) => {
-        const rect = canvas.getBoundingClientRect();
-        return {
-          x: ((e.clientX - rect.left) / rect.width) * canvas.width,
-          y: ((e.clientY - rect.top) / rect.height) * canvas.height
-        };
-      };
-      canvas.addEventListener('pointerdown', (e) => {
-        const pos = getPos(e);
-        let minDist = 35, hit = -1;
-        deskewPoints.forEach((pt, i) => {
-          const d = Math.hypot(pt.x - pos.x, pt.y - pos.y);
-          if (d < minDist) { minDist = d; hit = i; }
-        });
-        if (hit !== -1) {
-          deskewDraggingIdx = hit;
-          canvas.setPointerCapture(e.pointerId);
+    function setupDeskewCanvasEvents(){
+      const canvas=document.getElementById('deskewCanvas'),vp=document.getElementById('deskewViewport');if(!canvas||!vp)return;
+      vp.addEventListener('wheel',(e)=>{e.preventDefault();adjustDeskewZoom(e.deltaY<0?0.25:-0.25);},{passive:false});
+      const getPos=(e)=>{const r=canvas.getBoundingClientRect();return{x:((e.clientX-r.left)/r.width)*canvas.width,y:((e.clientY-r.top)/r.height)*canvas.height};};
+      canvas.addEventListener('pointerdown',(e)=>{
+        if(e.altKey||isAltKeyDown){
+          e.preventDefault();isDeskewPanning=true;deskewPanStartX=e.clientX-deskewPanX;deskewPanStartY=e.clientY-deskewPanY;
+          document.getElementById('deskewContainer').classList.add('dragging');canvas.setPointerCapture(e.pointerId);return;
         }
+        const pos=getPos(e),hitR=Math.max(28,Math.max(canvas.width,canvas.height)*0.055);
+        let minD=hitR,hit=-1;
+        deskewPoints.forEach((pt,i)=>{const d=Math.hypot(pt.x-pos.x,pt.y-pos.y);if(d<minD){minD=d;hit=i;}});
+        if(hit!==-1){deskewDraggingIdx=hit;canvas.setPointerCapture(e.pointerId);drawDeskewOverlay();}
+        else if(deskewScale>1.0){isDeskewPanning=true;deskewPanStartX=e.clientX-deskewPanX;deskewPanStartY=e.clientY-deskewPanY;canvas.setPointerCapture(e.pointerId);}
       });
-      canvas.addEventListener('pointermove', (e) => {
-        if (deskewDraggingIdx === -1) return;
-        const pos = getPos(e);
-        deskewPoints[deskewDraggingIdx] = {
-          x: Math.max(0, Math.min(canvas.width, pos.x)),
-          y: Math.max(0, Math.min(canvas.height, pos.y))
-        };
-        drawDeskewOverlay();
+      canvas.addEventListener('pointermove',(e)=>{
+        if(isDeskewPanning){deskewPanX=e.clientX-deskewPanStartX;deskewPanY=e.clientY-deskewPanStartY;applyDeskewTransform();return;}
+        if(deskewDraggingIdx===-1)return;
+        const pos=getPos(e);deskewPoints[deskewDraggingIdx]={x:Math.max(0,Math.min(canvas.width,pos.x)),y:Math.max(0,Math.min(canvas.height,pos.y))};drawDeskewOverlay();
       });
-      canvas.addEventListener('pointerup', () => { deskewDraggingIdx = -1; });
+      canvas.addEventListener('pointerup',()=>{deskewDraggingIdx=-1;isDeskewPanning=false;document.getElementById('deskewContainer').classList.remove('dragging');drawDeskewOverlay();});
     }
 
-    function solveHomography(srcPts, dstPts) {
-      const A = [];
-      for (let i = 0; i < 4; i++) {
-        const xs = srcPts[i].x, ys = srcPts[i].y;
-        const xd = dstPts[i].x, yd = dstPts[i].y;
-        A.push([xs, ys, 1, 0, 0, 0, -xd * xs, -xd * ys, xd]);
-        A.push([0, 0, 0, xs, ys, 1, -yd * xs, -yd * ys, yd]);
+    function solveHomography(srcPts,dstPts){
+      const A=[];
+      for(let i=0;i<4;i++){const xs=srcPts[i].x,ys=srcPts[i].y,xd=dstPts[i].x,yd=dstPts[i].y;A.push([xs,ys,1,0,0,0,-xd*xs,-xd*ys,xd]);A.push([0,0,0,xs,ys,1,-yd*xs,-yd*ys,yd]);}
+      for(let i=0;i<8;i++){
+        let maxR=i;for(let r=i+1;r<8;r++)if(Math.abs(A[r][i])>Math.abs(A[maxR][i]))maxR=r;
+        [A[i],A[maxR]]=[A[maxR],A[i]];const div=A[i][i]||1e-12;
+        for(let c=i;c<9;c++)A[i][c]/=div;
+        for(let r=0;r<8;r++)if(r!==i){const f=A[r][i];for(let c=i;c<9;c++)A[r][c]-=f*A[i][c];}
       }
-      // Gaussian elimination on 8x9 augmented matrix
-      for (let i = 0; i < 8; i++) {
-        let maxR = i;
-        for (let r = i + 1; r < 8; r++) {
-          if (Math.abs(A[r][i]) > Math.abs(A[maxR][i])) maxR = r;
-        }
-        [A[i], A[maxR]] = [A[maxR], A[i]];
-        const div = A[i][i] || 1e-12;
-        for (let c = i; c < 9; c++) A[i][c] /= div;
-        for (let r = 0; r < 8; r++) {
-          if (r !== i) {
-            const factor = A[r][i];
-            for (let c = i; c < 9; c++) A[r][c] -= factor * A[i][c];
-          }
-        }
-      }
-      return [A[0][8], A[1][8], A[2][8], A[3][8], A[4][8], A[5][8], A[6][8], A[7][8], 1];
+      return[A[0][8],A[1][8],A[2][8],A[3][8],A[4][8],A[5][8],A[6][8],A[7][8],1];
     }
 
-    function applyPerspectiveWarp() {
-      if (!deskewSourceImg || deskewPoints.length !== 4) return;
-      const canvas = document.getElementById('deskewCanvas');
-      const sx = deskewSourceImg.naturalWidth / canvas.width;
-      const sy = deskewSourceImg.naturalHeight / canvas.height;
-
-      const realPts = deskewPoints.map(p => ({ x: p.x * sx, y: p.y * sy }));
-      const topW = Math.hypot(realPts[1].x - realPts[0].x, realPts[1].y - realPts[0].y);
-      const botW = Math.hypot(realPts[2].x - realPts[3].x, realPts[2].y - realPts[3].y);
-      const leftH = Math.hypot(realPts[3].x - realPts[0].x, realPts[3].y - realPts[0].y);
-      const rightH = Math.hypot(realPts[2].x - realPts[1].x, realPts[2].y - realPts[1].y);
-
-      const outW = Math.max(100, Math.round(Math.max(topW, botW)));
-      const outH = Math.max(100, Math.round(Math.max(leftH, rightH)));
-
-      const srcCanvas = document.createElement('canvas');
-      srcCanvas.width = deskewSourceImg.naturalWidth;
-      srcCanvas.height = deskewSourceImg.naturalHeight;
-      const sCtx = srcCanvas.getContext('2d');
-      sCtx.drawImage(deskewSourceImg, 0, 0);
-      const srcData = sCtx.getImageData(0, 0, srcCanvas.width, srcCanvas.height).data;
-
-      const outCanvas = document.createElement('canvas');
-      outCanvas.width = outW;
-      outCanvas.height = outH;
-      const oCtx = outCanvas.getContext('2d');
-      const outImg = oCtx.createImageData(outW, outH);
-      const dstData = outImg.data;
-
-      // Inverse homography from output rectangle -> source quadrilateral
-      const dstRect = [{ x: 0, y: 0 }, { x: outW, y: 0 }, { x: outW, y: outH }, { x: 0, y: outH }];
-      const H = solveHomography(dstRect, realPts);
-      const sW = srcCanvas.width, sH = srcCanvas.height;
-
-      for (let y = 0; y < outH; y++) {
-        for (let x = 0; x < outW; x++) {
-          const denom = H[6] * x + H[7] * y + H[8];
-          const u = (H[0] * x + H[1] * y + H[2]) / denom;
-          const v = (H[3] * x + H[4] * y + H[5]) / denom;
-          const ix = Math.round(u);
-          const iy = Math.round(v);
-          const dIdx = (y * outW + x) * 4;
-          if (ix >= 0 && ix < sW && iy >= 0 && iy < sH) {
-            const sIdx = (iy * sW + ix) * 4;
-            dstData[dIdx] = srcData[sIdx];
-            dstData[dIdx + 1] = srcData[sIdx + 1];
-            dstData[dIdx + 2] = srcData[sIdx + 2];
-            dstData[dIdx + 3] = 255;
-          } else {
-            dstData[dIdx] = 255; dstData[dIdx + 1] = 255; dstData[dIdx + 2] = 255; dstData[dIdx + 3] = 255;
-          }
-        }
-      }
-      oCtx.putImageData(outImg, 0, 0);
-
-      const warpedUrl = outCanvas.toDataURL('image/png');
-      cancelPerspectiveDeskew();
-      startCropper(warpedUrl, currentTarget);
+    function applyPerspectiveWarp(){
+      if(!deskewSubCanvas||deskewPoints.length!==4)return;
+      const p=deskewPoints,topW=Math.hypot(p[1].x-p[0].x,p[1].y-p[0].y),botW=Math.hypot(p[2].x-p[3].x,p[2].y-p[3].y);
+      const leftH=Math.hypot(p[3].x-p[0].x,p[3].y-p[0].y),rightH=Math.hypot(p[2].x-p[1].x,p[2].y-p[1].y);
+      const outW=Math.max(100,Math.round(Math.max(topW,botW))),outH=Math.max(100,Math.round(Math.max(leftH,rightH)));
+      const sW=deskewSubCanvas.width,sH=deskewSubCanvas.height,srcData=deskewSubCanvas.getContext('2d').getImageData(0,0,sW,sH).data;
+      const outCanvas=document.createElement('canvas');outCanvas.width=outW;outCanvas.height=outH;
+      const oCtx=outCanvas.getContext('2d'),outImg=oCtx.createImageData(outW,outH),dstData=outImg.data;
+      const H=solveHomography([{x:0,y:0},{x:outW,y:0},{x:outW,y:outH},{x:0,y:outH}],p);
+      for(let y=0;y<outH;y++){for(let x=0;x<outW;x++){
+        const denom=H[6]*x+H[7]*y+H[8],ix=Math.round((H[0]*x+H[1]*y+H[2])/denom),iy=Math.round((H[3]*x+H[4]*y+H[5])/denom),dIdx=(y*outW+x)*4;
+        if(ix>=0&&ix<sW&&iy>=0&&iy<sH){const sIdx=(iy*sW+ix)*4;dstData[dIdx]=srcData[sIdx];dstData[dIdx+1]=srcData[sIdx+1];dstData[dIdx+2]=srcData[sIdx+2];dstData[dIdx+3]=255;}
+        else{dstData[dIdx]=255;dstData[dIdx+1]=255;dstData[dIdx+2]=255;dstData[dIdx+3]=255;}
+      }}
+      oCtx.putImageData(outImg,0,0);
+      const warpedUrl=outCanvas.toDataURL('image/png');cancelPerspectiveDeskew();startCropper(warpedUrl,currentTarget,true);
     }
 
-    /* GRADIENT & CONTENT-AWARE AUTO-CROP ENGINE */
-    function runSmartAutoCrop() {
-      if (!cropper) return;
-      const imgEl = document.getElementById('cropImageEl');
-      if (!imgEl || !imgEl.naturalWidth || !imgEl.naturalHeight) return;
-
-      const natW = imgEl.naturalWidth;
-      const natH = imgEl.naturalHeight;
-      const maxDim = 420;
-      const scale = Math.min(1, maxDim / Math.max(natW, natH));
-      const sw = Math.max(30, Math.round(natW * scale));
-      const sh = Math.max(30, Math.round(natH * scale));
-
-      const sampleCanvas = document.createElement('canvas');
-      sampleCanvas.width = sw;
-      sampleCanvas.height = sh;
-      const sCtx = sampleCanvas.getContext('2d');
-      sCtx.drawImage(imgEl, 0, 0, sw, sh);
-
-      let data;
-      try {
-        data = sCtx.getImageData(0, 0, sw, sh).data;
-      } catch (e) {
-        return;
+    /* EXACT TIGHT AUTO-CROP ENGINE (ZERO OUTER BUFFER ZONE) */
+    function runSmartAutoCrop(){
+      if(!cropper)return;
+      const imgEl=document.getElementById('cropImageEl');if(!imgEl||!imgEl.naturalWidth||!imgEl.naturalHeight)return;
+      const natW=imgEl.naturalWidth,natH=imgEl.naturalHeight,maxDim=560,scale=Math.min(1,maxDim/Math.max(natW,natH));
+      const sw=Math.max(40,Math.round(natW*scale)),sh=Math.max(40,Math.round(natH*scale));
+      const sc=document.createElement('canvas');sc.width=sw;sc.height=sh;const sCtx=sc.getContext('2d');sCtx.drawImage(imgEl,0,0,sw,sh);
+      let data;try{data=sCtx.getImageData(0,0,sw,sh).data;}catch(e){return;}
+      const gray=new Float32Array(sw*sh);for(let i=0,p=0;i<data.length;i+=4,p++)gray[p]=0.299*data[i]+0.587*data[i+1]+0.114*data[i+2];
+      const borderSamples=[];for(let x=0;x<sw;x++)borderSamples.push(gray[x],gray[(sh-1)*sw+x]);for(let y=1;y<sh-1;y++)borderSamples.push(gray[y*sw],gray[y*sw+(sw-1)]);
+      borderSamples.sort((a,b)=>a-b);const bgMedian=borderSamples[Math.floor(borderSamples.length/2)];
+      const rowScore=new Float32Array(sh),colScore=new Float32Array(sw);
+      for(let y=1;y<sh-1;y++){for(let x=1;x<sw-1;x++){
+        const idx=y*sw+x,grad=Math.abs(gray[idx+1]-gray[idx-1])+Math.abs(gray[idx+sw]-gray[idx-sw]),bgDiff=Math.abs(gray[idx]-bgMedian);
+        if(grad>34||bgDiff>26){const w=grad>34?2:1;rowScore[y]+=w;colScore[x]+=w;}
+      }}
+      const rowThresh=Math.max(8,sw*0.08),colThresh=Math.max(8,sh*0.08);
+      let top=1,bottom=sh-2,left=1,right=sw-2;
+      while(top<sh-2&&rowScore[top]<rowThresh)top++;while(bottom>top&&rowScore[bottom]<rowThresh)bottom--;
+      while(left<sw-2&&colScore[left]<colThresh)left++;while(right>left&&colScore[right]<colThresh)right--;
+      const detW=right-left+1,detH=bottom-top+1;if(detW<sw*0.15||detH<sh*0.15)return;
+      let rx=Math.max(0,left/scale),ry=Math.max(0,top/scale),rw=Math.min(natW-rx,detW/scale),rh=Math.min(natH-ry,detH/scale);
+      const targetRatio=getTargetAspectRatio();
+      if(!isNaN(targetRatio)&&targetRatio>0){
+        const cx=rx+rw/2,cy=ry+rh/2;
+        if(rw/rh>targetRatio)rh=rw/targetRatio;else rw=rh*targetRatio;
+        if(rw>natW){rw=natW;rh=rw/targetRatio;}if(rh>natH){rh=natH;rw=rh*targetRatio;}
+        rx=Math.max(0,Math.min(natW-rw,cx-rw/2));ry=Math.max(0,Math.min(natH-rh,cy-rh/2));
       }
-
-      const gray = new Float32Array(sw * sh);
-      for (let i = 0, p = 0; i < data.length; i += 4, p++) {
-        gray[p] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-      }
-
-      const borderSamples = [];
-      for (let x = 0; x < sw; x++) {
-        for (let b = 0; b < 3; b++) {
-          borderSamples.push(gray[b * sw + x]);
-          borderSamples.push(gray[(sh - 1 - b) * sw + x]);
-        }
-      }
-      for (let y = 3; y < sh - 3; y++) {
-        for (let b = 0; b < 3; b++) {
-          borderSamples.push(gray[y * sw + b]);
-          borderSamples.push(gray[y * sw + (sw - 1 - b)]);
-        }
-      }
-      borderSamples.sort((a, b) => a - b);
-      const bgMedian = borderSamples[Math.floor(borderSamples.length / 2)];
-
-      const rowScore = new Float32Array(sh);
-      const colScore = new Float32Array(sw);
-
-      for (let y = 1; y < sh - 1; y++) {
-        for (let x = 1; x < sw - 1; x++) {
-          const idx = y * sw + x;
-          const gx = Math.abs(gray[idx + 1] - gray[idx - 1]);
-          const gy = Math.abs(gray[idx + sw] - gray[idx - sw]);
-          const grad = gx + gy;
-          const bgDiff = Math.abs(gray[idx] - bgMedian);
-
-          if (grad > 28 || bgDiff > 22) {
-            const weight = grad > 28 ? 2 : 1;
-            rowScore[y] += weight;
-            colScore[x] += weight;
-          }
-        }
-      }
-
-      const rowThresh = Math.max(4, sw * 0.035);
-      const colThresh = Math.max(4, sh * 0.035);
-
-      let top = 1, bottom = sh - 2, left = 1, right = sw - 2;
-      while (top < sh - 2 && rowScore[top] < rowThresh) top++;
-      while (bottom > top && rowScore[bottom] < rowThresh) bottom--;
-      while (left < sw - 2 && colScore[left] < colThresh) left++;
-      while (right > left && colScore[right] < colThresh) right--;
-
-      let detW = right - left + 1;
-      let detH = bottom - top + 1;
-
-      if (detW < sw * 0.14 || detH < sh * 0.14) return;
-
-      const padX = Math.max(3, detW * 0.015);
-      const padY = Math.max(3, detH * 0.015);
-
-      let rx = Math.max(0, (left - padX) / scale);
-      let ry = Math.max(0, (top - padY) / scale);
-      let rw = Math.min(natW - rx, (detW + padX * 2) / scale);
-      let rh = Math.min(natH - ry, (detH + padY * 2) / scale);
-
-      const targetRatio = getTargetAspectRatio();
-      if (!isNaN(targetRatio) && targetRatio > 0) {
-        const cx = rx + rw / 2;
-        const cy = ry + rh / 2;
-        const currentRatio = rw / rh;
-
-        if (currentRatio > targetRatio) {
-          rh = rw / targetRatio;
-        } else {
-          rw = rh * targetRatio;
-        }
-
-        if (rw > natW) {
-          rw = natW;
-          rh = rw / targetRatio;
-        }
-        if (rh > natH) {
-          rh = natH;
-          rw = rh * targetRatio;
-        }
-
-        rx = Math.max(0, Math.min(natW - rw, cx - rw / 2));
-        ry = Math.max(0, Math.min(natH - rh, cy - rh / 2));
-      }
-
-      cropper.setData({
-        x: Math.round(rx),
-        y: Math.round(ry),
-        width: Math.round(rw),
-        height: Math.round(rh)
-      });
+      cropper.setData({x:Math.round(rx),y:Math.round(ry),width:Math.round(rw),height:Math.round(rh)});
     }
 
-    function resetToFullCropBox() {
-      if (!cropper) return;
-      const imgData = cropper.getImageData();
-      cropper.setData({
-        x: 0,
-        y: 0,
-        width: imgData.naturalWidth,
-        height: imgData.naturalHeight
-      });
-    }
+    function resetToFullCropBox(){if(!cropper)return;const d=cropper.getImageData();cropper.setData({x:0,y:0,width:d.naturalWidth,height:d.naturalHeight});}
 
-    /* KEYBOARD ARROW KEYS MOVE SELECTION BOX -> THEN MOVE CANVAS/IMAGE AT EDGE */
-    window.addEventListener('keydown', function(e) {
-      if (!cropper || document.getElementById('cropModal').style.display !== 'flex') return;
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
-        e.preventDefault();
-        const step = e.shiftKey ? 12 : 3;
-        const box = cropper.getCropBoxData();
-        const canvas = cropper.getCanvasData();
-        const container = cropper.getContainerData();
-
-        const minLeft = Math.max(0, canvas.left);
-        const maxRight = Math.min(container.width, canvas.left + canvas.width);
-        const minTop = Math.max(0, canvas.top);
-        const maxBottom = Math.min(container.height, canvas.top + canvas.height);
-
-        let dx = 0, dy = 0;
-        if (e.key === 'ArrowLeft') dx = -step;
-        if (e.key === 'ArrowRight') dx = step;
-        if (e.key === 'ArrowUp') dy = -step;
-        if (e.key === 'ArrowDown') dy = step;
-
-        let targetLeft = box.left + dx;
-        let targetTop = box.top + dy;
-
-        const hitLeft = (dx < 0 && box.left <= minLeft + 1);
-        const hitRight = (dx > 0 && (box.left + box.width) >= maxRight - 1);
-        const hitTop = (dy < 0 && box.top <= minTop + 1);
-        const hitBottom = (dy > 0 && (box.top + box.height) >= maxBottom - 1);
-
-        if (hitLeft || hitRight || hitTop || hitBottom) {
-          cropper.move(-dx, -dy);
-        } else {
-          targetLeft = Math.max(minLeft, Math.min(maxRight - box.width, targetLeft));
-          targetTop = Math.max(minTop, Math.min(maxBottom - box.height, targetTop));
-          cropper.setCropBoxData({ left: targetLeft, top: targetTop });
-        }
+    window.addEventListener('keydown',function(e){
+      if(!cropper||document.getElementById('cropModal').style.display!=='flex')return;
+      if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
+        e.preventDefault();const step=e.shiftKey?12:3,box=cropper.getCropBoxData(),canvas=cropper.getCanvasData(),cont=cropper.getContainerData();
+        const minL=Math.max(0,canvas.left),maxR=Math.min(cont.width,canvas.left+canvas.width),minT=Math.max(0,canvas.top),maxB=Math.min(cont.height,canvas.top+canvas.height);
+        let dx=0,dy=0;if(e.key==='ArrowLeft')dx=-step;if(e.key==='ArrowRight')dx=step;if(e.key==='ArrowUp')dy=-step;if(e.key==='ArrowDown')dy=step;
+        if((dx<0&&box.left<=minL+1)||(dx>0&&(box.left+box.width)>=maxR-1)||(dy<0&&box.top<=minT+1)||(dy>0&&(box.top+box.height)>=maxB-1))cropper.move(-dx,-dy);
+        else cropper.setCropBoxData({left:Math.max(minL,Math.min(maxR-box.width,box.left+dx)),top:Math.max(minT,Math.min(maxB-box.height,box.top+dy))});
       }
     });
 
-    /* MOUSE WHEEL SCROLL CONTROL FOR SLIDERS */
-    function setupSliderScrollControl() {
-      const sliderConfigs = [
-        { id: 'sliderBright', step: 2, fn: applyLiveFilter },
-        { id: 'sliderContrast', step: 2, fn: applyLiveFilter },
-        { id: 'sliderSharp', step: 0.5, fn: applyLiveFilter },
-        { id: 'sliderRotate', step: 0.5, fn: applyRotationFilter }
-      ];
-
-      sliderConfigs.forEach(item => {
-        const slider = document.getElementById(item.id);
-        if (!slider) return;
-
-        slider.addEventListener('wheel', function(e) {
-          e.preventDefault();
-          const delta = e.deltaY < 0 ? item.step : -item.step;
-          let val = parseFloat(slider.value) + delta;
-          if (val >= parseFloat(slider.min) && val <= parseFloat(slider.max)) {
-            slider.value = val;
-            item.fn();
-          }
-        }, { passive: false });
+    function setupSliderScrollControl(){
+      [{id:'sliderBright',step:2,fn:applyLiveFilter},{id:'sliderContrast',step:2,fn:applyLiveFilter},{id:'sliderSharp',step:0.5,fn:applyLiveFilter},{id:'sliderRotate',step:0.5,fn:applyRotationFilter}].forEach(item=>{
+        const s=document.getElementById(item.id);if(!s)return;
+        s.addEventListener('wheel',function(e){e.preventDefault();let v=parseFloat(s.value)+(e.deltaY<0?item.step:-item.step);if(v>=parseFloat(s.min)&&v<=parseFloat(s.max)){s.value=v;item.fn();}},{passive:false});
       });
     }
-    window.addEventListener('DOMContentLoaded', setupSliderScrollControl);
 
-    function resetSingleSlider(type) {
-      if (type === 'bright') {
-        document.getElementById('sliderBright').value = 100;
-        document.getElementById('valBright').innerText = "100%";
-      } else if (type === 'contrast') {
-        document.getElementById('sliderContrast').value = 100;
-        document.getElementById('valContrast').innerText = "100%";
-      } else if (type === 'sharp') {
-        document.getElementById('sliderSharp').value = 0;
-        document.getElementById('valSharp').innerText = "0";
-      } else if (type === 'rotate') {
-        document.getElementById('sliderRotate').value = 0;
-        document.getElementById('valRotate').innerText = "0°";
-        applyRotationFilter();
-        return;
-      }
+    function resetSingleSlider(type){
+      if(type==='bright'){document.getElementById('sliderBright').value=100;document.getElementById('valBright').innerText="100%";}
+      else if(type==='contrast'){document.getElementById('sliderContrast').value=100;document.getElementById('valContrast').innerText="100%";}
+      else if(type==='sharp'){document.getElementById('sliderSharp').value=0;document.getElementById('valSharp').innerText="0";}
+      else if(type==='rotate'){document.getElementById('sliderRotate').value=0;document.getElementById('valRotate').innerText="0°";applyRotationFilter();return;}
       applyLiveFilter();
     }
-
-    function resetAllFilters() {
-      document.getElementById('chkHdRestore').checked = false;
-      document.getElementById('chkLaserClean').checked = false;
-      document.getElementById('sliderBright').value = 100;
-      document.getElementById('valBright').innerText = "100%";
-      document.getElementById('sliderContrast').value = 100;
-      document.getElementById('valContrast').innerText = "100%";
-      document.getElementById('sliderSharp').value = 0;
-      document.getElementById('valSharp').innerText = "0";
-      document.getElementById('sliderRotate').value = 0;
-      document.getElementById('valRotate').innerText = "0°";
-      applyLiveFilter();
-      if (cropper) cropper.rotateTo(baseRotation);
+    function resetAllFilters(){
+      document.getElementById('chkHdRestore').checked=false;document.getElementById('chkLaserClean').checked=false;
+      document.getElementById('sliderBright').value=100;document.getElementById('valBright').innerText="100%";
+      document.getElementById('sliderContrast').value=100;document.getElementById('valContrast').innerText="100%";
+      document.getElementById('sliderSharp').value=0;document.getElementById('valSharp').innerText="0";
+      document.getElementById('sliderRotate').value=0;document.getElementById('valRotate').innerText="0°";
+      applyLiveFilter();if(cropper)cropper.rotateTo(baseRotation);
     }
-
-    function applyPreset(preset) {
-      if (preset === 'hdCrisp') {
-        document.getElementById('chkHdRestore').checked = true;
-        document.getElementById('sliderBright').value = 102;
-        document.getElementById('valBright').innerText = "102%";
-        document.getElementById('sliderContrast').value = 122;
-        document.getElementById('valContrast').innerText = "122%";
-        document.getElementById('sliderSharp').value = 2.5;
-        document.getElementById('valSharp').innerText = "2.5";
-      } else if (preset === 'autoDoc') {
-        document.getElementById('chkHdRestore').checked = false;
-        document.getElementById('sliderBright').value = 105;
-        document.getElementById('valBright').innerText = "105%";
-        document.getElementById('sliderContrast').value = 115;
-        document.getElementById('valContrast').innerText = "115%";
-        document.getElementById('sliderSharp').value = 1.5;
-        document.getElementById('valSharp').innerText = "1.5";
-      } else if (preset === 'passbook') {
-        document.getElementById('chkHdRestore').checked = true;
-        document.getElementById('sliderBright').value = 108;
-        document.getElementById('valBright').innerText = "108%";
-        document.getElementById('sliderContrast').value = 130;
-        document.getElementById('valContrast').innerText = "130%";
-        document.getElementById('sliderSharp').value = 3.0;
-        document.getElementById('valSharp').innerText = "3";
-      }
+    function applyPreset(preset){
+      if(preset==='hdCrisp'){document.getElementById('chkHdRestore').checked=true;document.getElementById('sliderBright').value=102;document.getElementById('valBright').innerText="102%";document.getElementById('sliderContrast').value=122;document.getElementById('valContrast').innerText="122%";document.getElementById('sliderSharp').value=2.5;document.getElementById('valSharp').innerText="2.5";}
+      else if(preset==='autoDoc'){document.getElementById('chkHdRestore').checked=false;document.getElementById('sliderBright').value=105;document.getElementById('valBright').innerText="105%";document.getElementById('sliderContrast').value=115;document.getElementById('valContrast').innerText="115%";document.getElementById('sliderSharp').value=1.5;document.getElementById('valSharp').innerText="1.5";}
+      else if(preset==='passbook'){document.getElementById('chkHdRestore').checked=true;document.getElementById('sliderBright').value=108;document.getElementById('valBright').innerText="108%";document.getElementById('sliderContrast').value=130;document.getElementById('valContrast').innerText="130%";document.getElementById('sliderSharp').value=3.0;document.getElementById('valSharp').innerText="3";}
       applyLiveFilter();
     }
-
-    function applyRotationFilter() {
-      if (!cropper) return;
-      const deg = parseFloat(document.getElementById('sliderRotate').value) || 0;
-      document.getElementById('valRotate').innerText = deg + "°";
-      cropper.rotateTo(baseRotation + deg);
+    function applyRotationFilter(){if(!cropper)return;const deg=parseFloat(document.getElementById('sliderRotate').value)||0;document.getElementById('valRotate').innerText=deg+"°";cropper.rotateTo(baseRotation+deg);}
+    function rotateCrop(deg){if(!cropper)return;baseRotation+=deg;cropper.rotateTo(baseRotation+(parseFloat(document.getElementById('sliderRotate').value)||0));}
+    function updateLiveSharpnessMatrix(sharpVal){const m=document.getElementById('liveSharpMatrix');if(!m)return;const a=parseFloat(sharpVal)*0.22;m.setAttribute('kernelMatrix',`0 ${(-a).toFixed(3)} 0 ${(-a).toFixed(3)} ${(1+4*a).toFixed(3)} ${(-a).toFixed(3)} 0 ${(-a).toFixed(3)} 0`);}
+    function getLiveFilterCss(){
+      const b=document.getElementById('sliderBright').value,c=document.getElementById('sliderContrast').value,s=parseFloat(document.getElementById('sliderSharp').value)||0,laser=document.getElementById('chkLaserClean').checked;
+      if(b==100&&c==100&&s===0&&!laser)return"none";
+      let f=`brightness(${b}%) contrast(${c}%)`;if(laser)f+=` grayscale(100%) contrast(125%) brightness(108%)`;if(s>0)f+=` url(#liveSharpFilter)`;return f;
     }
-
-    function rotateCrop(deg) {
-      if (!cropper) return;
-      baseRotation += deg;
-      const fineDeg = parseFloat(document.getElementById('sliderRotate').value) || 0;
-      cropper.rotateTo(baseRotation + fineDeg);
-    }
-
-    function updateLiveSharpnessMatrix(sharpVal) {
-      const matrixEl = document.getElementById('liveSharpMatrix');
-      if (!matrixEl) return;
-      const amt = parseFloat(sharpVal) * 0.22;
-      const center = (1 + 4 * amt).toFixed(3);
-      const side = (-amt).toFixed(3);
-      matrixEl.setAttribute('kernelMatrix', `0 ${side} 0 ${side} ${center} ${side} 0 ${side} 0`);
-    }
-
-    function getLiveFilterCss() {
-      const b = document.getElementById('sliderBright').value;
-      const c = document.getElementById('sliderContrast').value;
-      const s = parseFloat(document.getElementById('sliderSharp').value) || 0;
-      const laser = document.getElementById('chkLaserClean').checked;
-      if (b == 100 && c == 100 && s === 0 && !laser) return "none";
-      let filter = `brightness(${b}%) contrast(${c}%)`;
-      if (laser) {
-        filter += ` grayscale(100%) contrast(125%) brightness(108%)`;
-      }
-      if (s > 0) {
-        filter += ` url(#liveSharpFilter)`;
-      }
-      return filter;
-    }
-
-    function applyLiveFilter() {
-      const b = document.getElementById('sliderBright').value;
-      const c = document.getElementById('sliderContrast').value;
-      const s = parseFloat(document.getElementById('sliderSharp').value) || 0;
-      document.getElementById('valBright').innerText = b + "%";
-      document.getElementById('valContrast').innerText = c + "%";
-      document.getElementById('valSharp').innerText = s;
-
+    function applyLiveFilter(){
+      const b=document.getElementById('sliderBright').value,c=document.getElementById('sliderContrast').value,s=parseFloat(document.getElementById('sliderSharp').value)||0;
+      document.getElementById('valBright').innerText=b+"%";document.getElementById('valContrast').innerText=c+"%";document.getElementById('valSharp').innerText=s;
       updateLiveSharpnessMatrix(s);
-
-      const container = document.querySelector('.cropper-container');
-      if (container) {
-        const cropperImg = container.querySelector('.cropper-view-box img');
-        const cropperCanvas = container.querySelector('.cropper-canvas img');
-        const filterVal = getLiveFilterCss();
-        if (cropperImg) cropperImg.style.filter = filterVal;
-        if (cropperCanvas) cropperCanvas.style.filter = filterVal;
-      }
+      const cont=document.querySelector('.cropper-container');
+      if(cont){const i1=cont.querySelector('.cropper-view-box img'),i2=cont.querySelector('.cropper-canvas img'),fv=getLiveFilterCss();if(i1)i1.style.filter=fv;if(i2)i2.style.filter=fv;}
     }
 
-    /* PIXEL ENGINE: SHARP / HD CRISP RESTORE + POINT 6 B&W LASER TONER SAVER */
-    function restoreCrispDocumentPixels(ctx, width, height, sharpLevel, hdRestoreEnabled, laserCleanEnabled) {
-      const imgData = ctx.getImageData(0, 0, width, height);
-      const src = imgData.data;
-      const out = ctx.createImageData(width, height);
-      const dst = out.data;
-
-      const amount = sharpLevel * 0.22;
-      const centerWeight = 1 + 4 * amount;
-      const sideWeight = -amount;
-
-      for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-          const idx = (y * width + x) * 4;
-
-          let r = src[idx], g = src[idx + 1], b = src[idx + 2];
-
-          if (sharpLevel > 0 && x > 0 && y > 0 && x < width - 1 && y < height - 1) {
-            const up = ((y - 1) * width + x) * 4;
-            const down = ((y + 1) * width + x) * 4;
-            const left = (y * width + (x - 1)) * 4;
-            const right = (y * width + (x + 1)) * 4;
-
-            r = src[idx] * centerWeight + (src[up] + src[down] + src[left] + src[right]) * sideWeight;
-            g = src[idx + 1] * centerWeight + (src[up + 1] + src[down + 1] + src[left + 1] + src[right + 1]) * sideWeight;
-            b = src[idx + 2] * centerWeight + (src[up + 2] + src[down + 2] + src[left + 2] + src[right + 2]) * sideWeight;
+    function restoreCrispDocumentPixels(ctx,width,height,sharpLevel,hdRestoreEnabled,laserCleanEnabled){
+      const imgData=ctx.getImageData(0,0,width,height),src=imgData.data,out=ctx.createImageData(width,height),dst=out.data;
+      const amt=sharpLevel*0.22,cW=1+4*amt,sW=-amt;
+      for(let y=0;y<height;y++){for(let x=0;x<width;x++){
+        const idx=(y*width+x)*4;let r=src[idx],g=src[idx+1],b=src[idx+2];
+        if(sharpLevel>0&&x>0&&y>0&&x<width-1&&y<height-1){
+          const up=((y-1)*width+x)*4,dn=((y+1)*width+x)*4,lt=(y*width+(x-1))*4,rt=(y*width+(x+1))*4;
+          r=src[idx]*cW+(src[up]+src[dn]+src[lt]+src[rt])*sW;g=src[idx+1]*cW+(src[up+1]+src[dn+1]+src[lt+1]+src[rt+1])*sW;b=src[idx+2]*cW+(src[up+2]+src[dn+2]+src[lt+2]+src[rt+2])*sW;
+        }
+        if(laserCleanEnabled){
+          let lum=0.299*r+0.587*g+0.114*b;
+          if(lum>188)lum=255;else if(lum<85)lum=Math.max(0,lum*0.72);else lum=61+Math.pow((lum-85)/103,1.2)*194;
+          r=g=b=lum;
+        }else if(hdRestoreEnabled){
+          const chroma=Math.max(r,g,b)-Math.min(r,g,b),lum=0.299*r+0.587*g+0.114*b;
+          if(chroma<24){
+            if(lum<95){const ratio=lum>1?(Math.pow(Math.max(0,(lum-20)/75),1.35)*85/lum):0;r*=ratio;g*=ratio;b*=ratio;}
+            else if(lum>235){r=255;g=255;b=255;}
           }
-
-          if (laserCleanEnabled) {
-            // Convert to crisp monochrome & blow out light gray/blue security watermark backgrounds to pure #FFFFFF
-            let lum = 0.299 * r + 0.587 * g + 0.114 * b;
-            if (lum > 188) {
-              lum = 255;
-            } else if (lum < 85) {
-              lum = Math.max(0, lum * 0.72);
-            } else {
-              // Smooth mid-tone curve for portraits & QR codes
-              const norm = (lum - 85) / 103;
-              lum = 61 + Math.pow(norm, 1.2) * 194;
-            }
-            r = g = b = lum;
-          } else if (hdRestoreEnabled) {
-            const maxC = Math.max(r, g, b);
-            const minC = Math.min(r, g, b);
-            const chroma = maxC - minC;
-            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-
-            if (chroma < 24) {
-              if (lum < 95) {
-                const blackFactor = Math.max(0, (lum - 20) / 75);
-                const newLum = Math.pow(blackFactor, 1.35) * 85;
-                const ratio = lum > 1 ? (newLum / lum) : 0;
-                r *= ratio;
-                g *= ratio;
-                b *= ratio;
-              } else if (lum > 235) {
-                r = 255;
-                g = 255;
-                b = 255;
-              }
-            }
-          }
-
-          dst[idx] = r < 0 ? 0 : (r > 255 ? 255 : r);
-          dst[idx + 1] = g < 0 ? 0 : (g > 255 ? 255 : g);
-          dst[idx + 2] = b < 0 ? 0 : (b > 255 ? 255 : b);
-          dst[idx + 3] = 255;
         }
-      }
-      ctx.putImageData(out, 0, 0);
+        dst[idx]=r<0?0:(r>255?255:r);dst[idx+1]=g<0?0:(g>255?255:g);dst[idx+2]=b<0?0:(b>255?255:b);dst[idx+3]=255;
+      }}
+      ctx.putImageData(out,0,0);
     }
 
-    function closeCropper() {
-      document.getElementById('cropModal').style.display = 'none';
-      document.body.style.overflow = '';
-      if (cropper) cropper.destroy();
-      window.scrollTo(0, savedScrollY);
-    }
-
-    function confirmCrop() {
-      if (!cropper) return;
-
-      const b = parseFloat(document.getElementById('sliderBright').value) || 100;
-      const c = parseFloat(document.getElementById('sliderContrast').value) || 100;
-      const sharpVal = parseFloat(document.getElementById('sliderSharp').value) || 0;
-      const hdRestore = document.getElementById('chkHdRestore').checked;
-      const laserClean = document.getElementById('chkLaserClean').checked;
-
-      const rawCanvas = cropper.getCroppedCanvas({
-        imageSmoothingEnabled: true,
-        imageSmoothingQuality: 'high'
-      });
-
-      let crispData = '';
-      if (b === 100 && c === 100 && sharpVal === 0 && !hdRestore && !laserClean) {
-        crispData = rawCanvas.toDataURL('image/png');
-      } else {
-        const filterCanvas = document.createElement('canvas');
-        filterCanvas.width = rawCanvas.width;
-        filterCanvas.height = rawCanvas.height;
-        const ctx = filterCanvas.getContext('2d');
-
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, filterCanvas.width, filterCanvas.height);
-
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        if (b !== 100 || c !== 100) {
-          ctx.filter = `brightness(${b}%) contrast(${c}%)`;
-        }
-        ctx.drawImage(rawCanvas, 0, 0, filterCanvas.width, filterCanvas.height);
-        ctx.filter = 'none';
-
-        if (sharpVal > 0 || hdRestore || laserClean) {
-          restoreCrispDocumentPixels(ctx, filterCanvas.width, filterCanvas.height, sharpVal, hdRestore, laserClean);
-        }
-        crispData = filterCanvas.toDataURL('image/png');
+    function closeCropper(){document.getElementById('cropModal').style.display='none';document.body.style.overflow='';if(cropper)cropper.destroy();window.scrollTo(0,savedScrollY);}
+    function confirmCrop(){
+      if(!cropper)return;
+      const b=parseFloat(document.getElementById('sliderBright').value)||100,c=parseFloat(document.getElementById('sliderContrast').value)||100,s=parseFloat(document.getElementById('sliderSharp').value)||0;
+      const hd=document.getElementById('chkHdRestore').checked,laser=document.getElementById('chkLaserClean').checked;
+      const raw=cropper.getCroppedCanvas({imageSmoothingEnabled:true,imageSmoothingQuality:'high'});
+      let crispData='';
+      if(b===100&&c===100&&s===0&&!hd&&!laser){crispData=raw.toDataURL('image/png');}
+      else{
+        const fc=document.createElement('canvas');fc.width=raw.width;fc.height=raw.height;const ctx=fc.getContext('2d');
+        ctx.fillStyle='#fff';ctx.fillRect(0,0,fc.width,fc.height);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+        if(b!==100||c!==100)ctx.filter=`brightness(${b}%) contrast(${c}%)`;
+        ctx.drawImage(raw,0,0,fc.width,fc.height);ctx.filter='none';
+        if(s>0||hd||laser)restoreCrispDocumentPixels(ctx,fc.width,fc.height,s,hd,laser);
+        crispData=fc.toDataURL('image/png');
       }
-
-      docs[currentTarget] = crispData;
-
-      const prev = document.getElementById('prev_' + currentTarget);
-      prev.src = crispData;
-      prev.style.display = 'block';
-
-      const format = document.getElementById('docFormat').value;
-      const isFold = document.getElementById('chkLaminationFold').checked;
-      if (isCardSizeOutputMode() && isFold) renderLaminationQueue();
-      if (format === 'full-a4') renderFullA4Queue();
-
+      docs[currentTarget]=crispData;
+      const prev=document.getElementById('prev_'+currentTarget);prev.src=crispData;prev.style.display='block';
+      if(isCardSizeOutputMode()&&document.getElementById('chkLaminationFold').checked)renderLaminationQueue();
+      if(document.getElementById('docFormat').value==='full-a4')renderFullA4Queue();
       closeCropper();
     }
 
-    /* RESET FORM & PDF SHELF AFTER FINAL PRINT SUBMISSION OR EXPORT RED CROSS */
-    function resetPortalAfterPrint() {
-      docs.front = '';
-      docs.back = '';
-      laminationQueue = [];
-      fullA4PagesQueue = [];
-      document.getElementById('prev_front').style.display = 'none';
-      document.getElementById('prev_front').src = '';
-      document.getElementById('prev_back').style.display = 'none';
-      document.getElementById('prev_back').src = '';
-      document.getElementById('fFront').value = '';
-      document.getElementById('fBack').value = '';
-      renderLaminationQueue();
-      renderFullA4Queue();
-      clearLoadedPdf();
+    function resetPortalAfterPrint(){
+      docs.front='';docs.back='';laminationQueue=[];fullA4PagesQueue=[];
+      document.getElementById('prev_front').style.display='none';document.getElementById('prev_front').src='';
+      document.getElementById('prev_back').style.display='none';document.getElementById('prev_back').src='';
+      document.getElementById('fFront').value='';document.getElementById('fBack').value='';
+      renderLaminationQueue();renderFullA4Queue();clearLoadedPdf();
     }
 
-    /* HELPER: DRAW ROUNDED RECTANGLE CARD WITH 2MM RADIUS (POINT 3) */
-    function drawRoundedCardOnCanvas(ctx, img, x, y, w, h, radiusPx) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(x + radiusPx, y);
-      ctx.lineTo(x + w - radiusPx, y);
-      ctx.quadraticCurveTo(x + w, y, x + w, y + radiusPx);
-      ctx.lineTo(x + w, y + h - radiusPx);
-      ctx.quadraticCurveTo(x + w, y + h, x + w - radiusPx, y + h);
-      ctx.lineTo(x + radiusPx, y + h);
-      ctx.quadraticCurveTo(x, y + h, x, y + h - radiusPx);
-      ctx.lineTo(x, y + radiusPx);
-      ctx.quadraticCurveTo(x, y, x + radiusPx, y);
-      ctx.closePath();
-      ctx.clip();
-      ctx.drawImage(img, x, y, w, h);
-      ctx.restore();
-
-      ctx.save();
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x + radiusPx, y);
-      ctx.lineTo(x + w - radiusPx, y);
-      ctx.quadraticCurveTo(x + w, y, x + w, y + radiusPx);
-      ctx.lineTo(x + w, y + h - radiusPx);
-      ctx.quadraticCurveTo(x + w, y + h, x + w - radiusPx, y + h);
-      ctx.lineTo(x + radiusPx, y + h);
-      ctx.quadraticCurveTo(x, y + h, x, y + h - radiusPx);
-      ctx.lineTo(x, y + radiusPx);
-      ctx.quadraticCurveTo(x, y, x + radiusPx, y);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.restore();
+    function drawRoundedCardOnCanvas(ctx,img,x,y,w,h,r){
+      const path=()=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();};
+      ctx.save();path();ctx.clip();ctx.drawImage(img,x,y,w,h);ctx.restore();
+      ctx.save();ctx.strokeStyle='#64748b';ctx.lineWidth=2;path();ctx.stroke();ctx.restore();
     }
 
-    /* BUILD HIGH-RES A4 SHEET CANVASES FOR ALL MODES */
-    async function buildExportCanvases() {
-      const format = document.getElementById('docFormat').value;
-      const isFold = document.getElementById('chkLaminationFold').checked;
-
-      // 300 DPI A4 dimensions: 2480 x 3508 px
-      const a4W = 2480, a4H = 3508;
-      const mmToPx = a4W / 210;
-
-      const loadImg = (src) => new Promise((res) => {
-        const img = new Image();
-        img.onload = () => res(img);
-        img.src = src;
-      });
-
-      const pages = [];
-
-      if (isCardSizeOutputMode()) {
-        const allCards = isFold ? [...laminationQueue] : [];
-        if (docs.front) allCards.push({ front: docs.front, back: docs.back || '' });
-        if (allCards.length === 0) return [];
-
-        const sheet = document.createElement('canvas');
-        sheet.width = a4W;
-        sheet.height = a4H;
-        const ctx = sheet.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, a4W, a4H);
-
-        const cardW = Math.round(86 * mmToPx);
-        const cardH = Math.round(54 * mmToPx);
-        const radiusPx = Math.round(2 * mmToPx);
-        const gapX = Math.round((isFold ? 2.5 : 10) * mmToPx);
-        const gapY = Math.round((isFold ? 3.5 : 8) * mmToPx);
-        let curY = Math.round((isFold ? 5 : 32) * mmToPx);
-
-        for (let i = 0; i < Math.min(5, allCards.length); i++) {
-          const item = allCards[i];
-          const totalRowW = item.back ? (cardW * 2 + gapX) : cardW;
-          const startX = Math.round((a4W - totalRowW) / 2);
-
-          const fImg = await loadImg(item.front);
-          drawRoundedCardOnCanvas(ctx, fImg, startX, curY, cardW, cardH, radiusPx);
-
-          if (item.back) {
-            const bImg = await loadImg(item.back);
-            drawRoundedCardOnCanvas(ctx, bImg, startX + cardW + gapX, curY, cardW, cardH, radiusPx);
-
-            // POINT 5: CENTER FOLD GUIDE LINE & TRIM TICKS IN LAMINATION MODE
-            if (isFold) {
-              const foldX = Math.round(startX + cardW + gapX / 2);
-              ctx.save();
-              ctx.strokeStyle = '#64748b';
-              ctx.lineWidth = 2;
-              ctx.setLineDash([10, 8]);
-              ctx.beginPath();
-              ctx.moveTo(foldX, curY - 8);
-              ctx.lineTo(foldX, curY + cardH + 8);
-              ctx.stroke();
-              ctx.restore();
+    async function buildExportCanvases(){
+      const format=document.getElementById('docFormat').value,isFold=document.getElementById('chkLaminationFold').checked;
+      const a4W=2480,a4H=3508,mmToPx=a4W/210;
+      const loadImg=(src)=>new Promise((res)=>{const img=new Image();img.onload=()=>res(img);img.src=src;});
+      const pages=[];
+      if(isCardSizeOutputMode()){
+        const allCards=isFold?[...laminationQueue]:[];if(docs.front)allCards.push({front:docs.front,back:docs.back||''});
+        if(allCards.length===0)return[];
+        const sheet=document.createElement('canvas');sheet.width=a4W;sheet.height=a4H;const ctx=sheet.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,a4W,a4H);
+        const cardW=Math.round(86*mmToPx),cardH=Math.round(54*mmToPx),radiusPx=Math.round(2*mmToPx);
+        const gapX=Math.round((isFold?2.5:10)*mmToPx),gapY=Math.round((isFold?3.5:8)*mmToPx);
+        let curY=Math.round((isFold?5:32)*mmToPx);
+        for(let i=0;i<Math.min(5,allCards.length);i++){
+          const item=allCards[i],totalRowW=item.back?(cardW*2+gapX):cardW,startX=Math.round((a4W-totalRowW)/2);
+          drawRoundedCardOnCanvas(ctx,await loadImg(item.front),startX,curY,cardW,cardH,radiusPx);
+          if(item.back){
+            drawRoundedCardOnCanvas(ctx,await loadImg(item.back),startX+cardW+gapX,curY,cardW,cardH,radiusPx);
+            if(isFold){
+              const foldX=Math.round(startX+cardW+gapX/2);
+              ctx.save();ctx.strokeStyle='#64748b';ctx.lineWidth=2;ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(foldX,curY-8);ctx.lineTo(foldX,curY+cardH+8);ctx.stroke();ctx.restore();
             }
           }
-          curY += cardH + gapY;
+          curY+=cardH+gapY;
         }
         pages.push(sheet);
-      } else if (format === 'full-a4') {
-        const allPages = [...fullA4PagesQueue];
-        if (docs.front) allPages.push(docs.front);
-        if (allPages.length === 0) return [];
-
-        for (let i = 0; i < allPages.length; i++) {
-          const img = await loadImg(allPages[i]);
-          const sheet = document.createElement('canvas');
-          sheet.width = a4W;
-          sheet.height = a4H;
-          const ctx = sheet.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, a4W, a4H);
-
-          const pad = Math.round(6 * mmToPx);
-          const availW = a4W - pad * 2;
-          const availH = a4H - pad * 2;
-          const ratio = Math.min(availW / img.width, availH / img.height);
-          const drawW = Math.round(img.width * ratio);
-          const drawH = Math.round(img.height * ratio);
-          const dx = Math.round((a4W - drawW) / 2);
-          const dy = Math.round((a4H - drawH) / 2);
-          ctx.drawImage(img, dx, dy, drawW, drawH);
-          pages.push(sheet);
+      }else if(format==='full-a4'){
+        const allPages=[...fullA4PagesQueue];if(docs.front)allPages.push(docs.front);if(allPages.length===0)return[];
+        for(let i=0;i<allPages.length;i++){
+          const img=await loadImg(allPages[i]),sheet=document.createElement('canvas');sheet.width=a4W;sheet.height=a4H;const ctx=sheet.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,a4W,a4H);
+          const pad=Math.round(6*mmToPx),ratio=Math.min((a4W-pad*2)/img.width,(a4H-pad*2)/img.height);
+          const drawW=Math.round(img.width*ratio),drawH=Math.round(img.height*ratio);
+          ctx.drawImage(img,Math.round((a4W-drawW)/2),Math.round((a4H-drawH)/2),drawW,drawH);pages.push(sheet);
         }
-      } else {
-        // Half-A4 (Ration/Passbook)
-        if (!docs.front) return [];
-        const sheet = document.createElement('canvas');
-        sheet.width = a4W;
-        sheet.height = a4H;
-        const ctx = sheet.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, a4W, a4H);
-
-        const maxW = Math.round(195 * mmToPx);
-        const maxH = Math.round(130 * mmToPx);
-        let curY = Math.round(12 * mmToPx);
-        const gapY = Math.round(8 * mmToPx);
-
-        const items = [docs.front];
-        if (docs.back) items.push(docs.back);
-
-        for (let i = 0; i < items.length; i++) {
-          const img = await loadImg(items[i]);
-          const ratio = Math.min(maxW / img.width, maxH / img.height);
-          const drawW = Math.round(img.width * ratio);
-          const drawH = Math.round(img.height * ratio);
-          const dx = Math.round((a4W - drawW) / 2);
-          ctx.drawImage(img, dx, curY, drawW, drawH);
-          curY += drawH + gapY;
+      }else{
+        if(!docs.front)return[];
+        const sheet=document.createElement('canvas');sheet.width=a4W;sheet.height=a4H;const ctx=sheet.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,a4W,a4H);
+        const maxW=Math.round(195*mmToPx),maxH=Math.round(130*mmToPx);let curY=Math.round(12*mmToPx);
+        const items=[docs.front];if(docs.back)items.push(docs.back);
+        for(let i=0;i<items.length;i++){
+          const img=await loadImg(items[i]),ratio=Math.min(maxW/img.width,maxH/img.height),drawW=Math.round(img.width*ratio),drawH=Math.round(img.height*ratio);
+          ctx.drawImage(img,Math.round((a4W-drawW)/2),curY,drawW,drawH);curY+=drawH+Math.round(8*mmToPx);
         }
         pages.push(sheet);
       }
-
       return pages;
     }
 
-    function formatBytesHuman(bytes) {
-      if (bytes < 1024) return bytes + ' B';
-      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    function formatBytesHuman(b){if(b<1024)return b+' B';if(b<1048576)return(b/1024).toFixed(1)+' KB';return(b/1048576).toFixed(2)+' MB';}
+    async function openExportDownloadModal(){
+      cachedExportCanvases=await buildExportCanvases();
+      if(!cachedExportCanvases||cachedExportCanvases.length===0){alert("कृपया पहले कम से कम एक दस्तावेज सेट करें!");return;}
+      document.getElementById('exportModal').style.display='flex';recalculateExportBlobAndSize();
     }
-
-    async function openExportDownloadModal() {
-      cachedExportCanvases = await buildExportCanvases();
-      if (!cachedExportCanvases || cachedExportCanvases.length === 0) {
-        alert("कृपया पहले कम से कम एक दस्तावेज सेट करें!");
-        return;
+    function closeExportModalAndClearAll(){document.getElementById('exportModal').style.display='none';currentExportBlob=null;cachedExportCanvases=[];resetPortalAfterPrint();}
+    function selectExportFormat(fmt){selectedExportFormat=fmt;['pdf','jpg','png','webp'].forEach(f=>document.getElementById('fmtBtn_'+f).classList.toggle('active',f===fmt));recalculateExportBlobAndSize();}
+    function onExportSliderChange(){document.getElementById('exportQualityPct').innerText='Quality: '+document.getElementById('exportSizeSlider').value+'%';document.getElementById('exportSizeBadge').innerText='Calculating...';clearTimeout(exportCalcTimer);exportCalcTimer=setTimeout(recalculateExportBlobAndSize,90);}
+    function scaleCanvasForExport(srcCanvas,sliderVal){
+      const sf=sliderVal<50?(0.30+(sliderVal/50)*0.70):1.0;if(sf>=0.999)return srcCanvas;
+      const out=document.createElement('canvas');out.width=Math.max(200,Math.round(srcCanvas.width*sf));out.height=Math.max(200,Math.round(srcCanvas.height*sf));
+      const ctx=out.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,out.width,out.height);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(srcCanvas,0,0,out.width,out.height);return out;
+    }
+    async function recalculateExportBlobAndSize(){
+      if(!cachedExportCanvases||cachedExportCanvases.length===0)return;
+      const sv=parseInt(document.getElementById('exportSizeSlider').value,10)||85;document.getElementById('exportQualityPct').innerText='Quality: '+sv+'%';
+      const q=Math.max(0.08,Math.min(1.0,sv/100)),ts=Date.now();
+      if(selectedExportFormat==='pdf'){
+        if(!window.jspdf||!window.jspdf.jsPDF){document.getElementById('exportSizeBadge').innerText='PDF Ready';return;}
+        const{jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+        for(let i=0;i<cachedExportCanvases.length;i++){if(i>0)pdf.addPage('a4','portrait');pdf.addImage(scaleCanvasForExport(cachedExportCanvases[i],sv).toDataURL('image/jpeg',q),'JPEG',0,0,210,297,undefined,'FAST');}
+        const blob=pdf.output('blob');currentExportBlob=blob;currentExportFileName=`Vasudha_A4_Document_${ts}.pdf`;document.getElementById('exportSizeBadge').innerText=formatBytesHuman(blob.size);
+      }else{
+        const mime={jpg:'image/jpeg',png:'image/png',webp:'image/webp'}[selectedExportFormat]||'image/jpeg';
+        const scaled=scaleCanvasForExport(cachedExportCanvases[0],sv);
+        const blob=await new Promise(res=>selectedExportFormat==='png'?scaled.toBlob(res,'image/png'):scaled.toBlob(res,mime,q));
+        currentExportBlob=blob;currentExportFileName=`Vasudha_A4_Document_${ts}.${selectedExportFormat}`;document.getElementById('exportSizeBadge').innerText=formatBytesHuman(blob.size);
       }
-      document.getElementById('exportModal').style.display = 'flex';
-      recalculateExportBlobAndSize();
+    }
+    async function executeExportAction(actionType){
+      if(!currentExportBlob)await recalculateExportBlobAndSize();if(!currentExportBlob)return;
+      if(actionType==='share'){
+        const file=new File([currentExportBlob],currentExportFileName,{type:currentExportBlob.type});
+        if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:currentExportFileName});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+      }
+      const url=URL.createObjectURL(currentExportBlob),a=document.createElement('a');a.href=url;a.download=currentExportFileName;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(url),2000);
     }
 
-    /* POINT 2: RED CROSS CLOSES MODAL AND CLEARS ALL DOCUMENTS FOR NEXT SCAN */
-    function closeExportModalAndClearAll() {
-      document.getElementById('exportModal').style.display = 'none';
-      currentExportBlob = null;
-      cachedExportCanvases = [];
-      resetPortalAfterPrint();
-    }
-
-    function selectExportFormat(fmt) {
-      selectedExportFormat = fmt;
-      ['pdf', 'jpg', 'png', 'webp'].forEach(f => {
-        document.getElementById('fmtBtn_' + f).classList.toggle('active', f === fmt);
-      });
-      recalculateExportBlobAndSize();
-    }
-
-    function onExportSliderChange() {
-      const val = document.getElementById('exportSizeSlider').value;
-      document.getElementById('exportQualityPct').innerText = 'Quality: ' + val + '%';
-      document.getElementById('exportSizeBadge').innerText = 'Calculating...';
-      clearTimeout(exportCalcTimer);
-      exportCalcTimer = setTimeout(recalculateExportBlobAndSize, 90);
-    }
-
-    function scaleCanvasForExport(srcCanvas, sliderVal) {
-      const scaleFactor = sliderVal < 50 ? (0.30 + (sliderVal / 50) * 0.70) : 1.0;
-      if (scaleFactor >= 0.999) return srcCanvas;
-
-      const out = document.createElement('canvas');
-      out.width = Math.max(200, Math.round(srcCanvas.width * scaleFactor));
-      out.height = Math.max(200, Math.round(srcCanvas.height * scaleFactor));
-      const ctx = out.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, out.width, out.height);
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(srcCanvas, 0, 0, out.width, out.height);
-      return out;
-    }
-
-    async function recalculateExportBlobAndSize() {
-      if (!cachedExportCanvases || cachedExportCanvases.length === 0) return;
-
-      const sliderVal = parseInt(document.getElementById('exportSizeSlider').value, 10) || 85;
-      document.getElementById('exportQualityPct').innerText = 'Quality: ' + sliderVal + '%';
-      const jpegQuality = Math.max(0.08, Math.min(1.0, sliderVal / 100));
-      const ts = Date.now();
-
-      if (selectedExportFormat === 'pdf') {
-        if (!window.jspdf || !window.jspdf.jsPDF) {
-          document.getElementById('exportSizeBadge').innerText = 'PDF Ready';
-          return;
-        }
-        const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
-
-        for (let i = 0; i < cachedExportCanvases.length; i++) {
-          if (i > 0) pdf.addPage('a4', 'portrait');
-          const scaled = scaleCanvasForExport(cachedExportCanvases[i], sliderVal);
-          const dataUrl = scaled.toDataURL('image/jpeg', jpegQuality);
-          pdf.addImage(dataUrl, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
-        }
-        const blob = pdf.output('blob');
-        currentExportBlob = blob;
-        currentExportFileName = `Vasudha_A4_Document_${ts}.pdf`;
-        document.getElementById('exportSizeBadge').innerText = formatBytesHuman(blob.size);
-      } else {
-        const mimeMap = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
-        const mime = mimeMap[selectedExportFormat] || 'image/jpeg';
-        const scaled = scaleCanvasForExport(cachedExportCanvases[0], sliderVal);
-
-        const blob = await new Promise((res) => {
-          if (selectedExportFormat === 'png') {
-            scaled.toBlob(res, 'image/png');
-          } else {
-            scaled.toBlob(res, mime, jpegQuality);
-          }
+    function submitAndPrint(){
+      const format=document.getElementById('docFormat').value,isFold=document.getElementById('chkLaminationFold').checked,printArea=document.getElementById('printArea');
+      printArea.innerHTML='';applyBodyPrintClasses();
+      if(isCardSizeOutputMode()&&isFold){
+        const allCards=[...laminationQueue];if(docs.front)allCards.push({front:docs.front,back:docs.back||''});
+        if(allCards.length===0){alert("कृपया कम से कम एक कार्ड का फ्रंट दस्तावेज सेट करें!");return;}
+        allCards.slice(0,5).forEach(item=>{
+          const row=document.createElement('div');row.className='card-pair-row';
+          const fImg=document.createElement('img');fImg.className='card-item';fImg.src=item.front;row.appendChild(fImg);
+          if(item.back){const g=document.createElement('span');g.className='fold-guide-line';row.appendChild(g);const bImg=document.createElement('img');bImg.className='card-item';bImg.src=item.back;row.appendChild(bImg);}
+          printArea.appendChild(row);
         });
-        currentExportBlob = blob;
-        currentExportFileName = `Vasudha_A4_Document_${ts}.${selectedExportFormat}`;
-        document.getElementById('exportSizeBadge').innerText = formatBytesHuman(blob.size);
+      }else if(format==='full-a4'){
+        const allPages=[...fullA4PagesQueue];if(docs.front)allPages.push(docs.front);
+        if(allPages.length===0){alert("कृपया कम से कम एक A4 पेज सेट करें!");return;}
+        allPages.forEach(src=>{const s=document.createElement('div');s.className='full-a4-sheet';const img=document.createElement('img');img.className='card-item';img.src=src;s.appendChild(img);printArea.appendChild(s);});
+      }else{
+        if(!docs.front){alert("कृपया कम से कम फ्रंट दस्तावेज सेट करें!");return;}
+        if(isCardSizeOutputMode()){
+          const row=document.createElement('div');row.className='card-pair-row';
+          const fImg=document.createElement('img');fImg.className='card-item';fImg.src=docs.front;row.appendChild(fImg);
+          if(docs.back){const bImg=document.createElement('img');bImg.className='card-item';bImg.src=docs.back;row.appendChild(bImg);}
+          printArea.appendChild(row);
+        }else{
+          const fImg=document.createElement('img');fImg.className='card-item';fImg.src=docs.front;printArea.appendChild(fImg);
+          if(docs.back){const bImg=document.createElement('img');bImg.className='card-item';bImg.src=docs.back;printArea.appendChild(bImg);}
+        }
       }
+      setTimeout(()=>{window.print();setTimeout(resetPortalAfterPrint,500);},150);
     }
 
-    async function executeExportAction(actionType) {
-      if (!currentExportBlob) {
-        await recalculateExportBlobAndSize();
-      }
-      if (!currentExportBlob) return;
-
-      if (actionType === 'share') {
-        const file = new File([currentExportBlob], currentExportFileName, { type: currentExportBlob.type });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          try {
-            await navigator.share({ files: [file], title: currentExportFileName });
-            return;
-          } catch (e) {
-            if (e && e.name === 'AbortError') return;
-          }
-        }
-      }
-
-      const url = URL.createObjectURL(currentExportBlob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = currentExportFileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-    }
-
-    function submitAndPrint() {
-      const format = document.getElementById('docFormat').value;
-      const isFold = document.getElementById('chkLaminationFold').checked;
-      const printArea = document.getElementById('printArea');
-      printArea.innerHTML = '';
-
-      applyBodyPrintClasses();
-
-      if (isCardSizeOutputMode() && isFold) {
-        const allCards = [...laminationQueue];
-        if (docs.front) {
-          allCards.push({ front: docs.front, back: docs.back || '' });
-        }
-        if (allCards.length === 0) {
-          alert("कृपया कम से कम एक कार्ड का फ्रंट दस्तावेज सेट करें!");
-          return;
-        }
-
-        allCards.slice(0, 5).forEach((item) => {
-          const rowDiv = document.createElement('div');
-          rowDiv.className = 'card-pair-row';
-
-          const fImg = document.createElement('img');
-          fImg.className = 'card-item';
-          fImg.src = item.front;
-          rowDiv.appendChild(fImg);
-
-          if (item.back) {
-            // POINT 5: VERTICAL FOLD GUIDE LINE BETWEEN FRONT & BACK
-            const guide = document.createElement('span');
-            guide.className = 'fold-guide-line';
-            rowDiv.appendChild(guide);
-
-            const bImg = document.createElement('img');
-            bImg.className = 'card-item';
-            bImg.src = item.back;
-            rowDiv.appendChild(bImg);
-          }
-          printArea.appendChild(rowDiv);
-        });
-      } else if (format === 'full-a4') {
-        const allPages = [...fullA4PagesQueue];
-        if (docs.front) {
-          allPages.push(docs.front);
-        }
-        if (allPages.length === 0) {
-          alert("कृपया कम से कम एक A4 पेज सेट करें!");
-          return;
-        }
-
-        allPages.forEach((pageSrc) => {
-          const sheetDiv = document.createElement('div');
-          sheetDiv.className = 'full-a4-sheet';
-
-          const pImg = document.createElement('img');
-          pImg.className = 'card-item';
-          pImg.src = pageSrc;
-          sheetDiv.appendChild(pImg);
-
-          printArea.appendChild(sheetDiv);
-        });
-      } else {
-        if (!docs.front) {
-          alert("कृपया कम से कम फ्रंट दस्तावेज सेट करें!");
-          return;
-        }
-
-        if (isCardSizeOutputMode()) {
-          const rowDiv = document.createElement('div');
-          rowDiv.className = 'card-pair-row';
-
-          const fImg = document.createElement('img');
-          fImg.className = 'card-item';
-          fImg.src = docs.front;
-          rowDiv.appendChild(fImg);
-
-          if (docs.back) {
-            const bImg = document.createElement('img');
-            bImg.className = 'card-item';
-            bImg.src = docs.back;
-            rowDiv.appendChild(bImg);
-          }
-          printArea.appendChild(rowDiv);
-        } else {
-          const fImg = document.createElement('img');
-          fImg.className = 'card-item';
-          fImg.src = docs.front;
-          printArea.appendChild(fImg);
-
-          if (docs.back) {
-            const bImg = document.createElement('img');
-            bImg.className = 'card-item';
-            bImg.src = docs.back;
-            printArea.appendChild(bImg);
-          }
-        }
-      }
-
-      setTimeout(function() {
-        window.print();
-        setTimeout(resetPortalAfterPrint, 500);
-      }, 150);
-    }
-
-    // Direct WhatsApp Drag & Drop & Paste Listeners
-    ['dropFront', 'dropBack'].forEach(id => {
-      const zone = document.getElementById(id);
-      const target = id === 'dropFront' ? 'front' : 'back';
-
-      zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('dragover'); });
-      zone.addEventListener('dragleave', () => { zone.classList.remove('dragover'); });
-      zone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        zone.classList.remove('dragover');
-        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-          processFile(e.dataTransfer.files[0], target);
-        } else {
-          const html = e.dataTransfer.getData('text/html');
-          const match = html && html.match(/src="?([^"\s]+)"?/);
-          if (match && match[1]) {
-            const format = document.getElementById('docFormat').value;
-            if (format === 'full-a4' && docs.front) {
-              addCurrentPageToFullA4Queue();
-            }
-            savedScrollY = window.scrollY || window.pageYOffset || 0;
-            currentTarget = (format === 'full-a4') ? 'front' : target;
-            startCropper(match[1], currentTarget);
-          }
+    ['dropFront','dropBack'].forEach(id=>{
+      const zone=document.getElementById(id),target=id==='dropFront'?'front':'back';
+      zone.addEventListener('dragover',(e)=>{e.preventDefault();zone.classList.add('dragover');});
+      zone.addEventListener('dragleave',()=>{zone.classList.remove('dragover');});
+      zone.addEventListener('drop',(e)=>{
+        e.preventDefault();zone.classList.remove('dragover');
+        if(e.dataTransfer.files&&e.dataTransfer.files.length>0)processFile(e.dataTransfer.files[0],target);
+        else{
+          const html=e.dataTransfer.getData('text/html'),match=html&&html.match(/src="?([^"\s]+)"?/);
+          if(match&&match[1]){const f=document.getElementById('docFormat').value;if(f==='full-a4'&&docs.front)addCurrentPageToFullA4Queue();savedScrollY=window.scrollY||window.pageYOffset||0;currentTarget=(f==='full-a4')?'front':target;startCropper(match[1],currentTarget);}
         }
       });
     });
-
-    window.addEventListener('paste', (e) => {
-      const items = (e.clipboardData || e.originalEvent.clipboardData).items;
-      for (let item of items) {
-        if (item.type.indexOf('image') !== -1) {
-          const blob = item.getAsFile();
-          const format = document.getElementById('docFormat').value;
-          const target = (format === 'full-a4' || !docs.front) ? 'front' : 'back';
-          processFile(blob, target);
-          break;
-        }
-      }
+    window.addEventListener('paste',(e)=>{
+      const items=(e.clipboardData||e.originalEvent.clipboardData).items;
+      for(let item of items)if(item.type.indexOf('image')!==-1){const f=document.getElementById('docFormat').value;processFile(item.getAsFile(),(f==='full-a4'||!docs.front)?'front':'back');break;}
     });
   </script>
 </body>
