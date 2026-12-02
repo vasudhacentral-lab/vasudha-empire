@@ -244,9 +244,110 @@
       display: none; 
       background: #fff; 
     }
-    
+
+    /* BATCH QUEUE FOR LAMINATION MULTI-CARD & MULTI-PAGE FULL A4 */
+    .queue-box {
+      display: none;
+      background: #f0fdf4;
+      border: 1.5px solid #86efac;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .queue-box.full-a4-theme {
+      background: #f5f3ff;
+      border-color: #c4b5fd;
+    }
+    .queue-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .queue-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #166534;
+    }
+    .queue-box.full-a4-theme .queue-title {
+      color: #5b21b6;
+    }
+    .btn-add-queue {
+      background: #0d6efd;
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-add-queue:active { opacity: 0.9; }
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .queue-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 8px;
+      gap: 8px;
+    }
+    .queue-thumbs {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .queue-thumbs img {
+      height: 36px;
+      width: auto;
+      max-width: 58px;
+      object-fit: contain;
+      border: 1px solid #94a3b8;
+      border-radius: 3px;
+      background: #fff;
+    }
+    .queue-meta {
+      flex: 1;
+      font-size: 12px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .queue-meta small {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: #64748b;
+    }
+    .queue-actions {
+      display: flex;
+      gap: 4px;
+    }
+    .q-btn {
+      border: none;
+      border-radius: 5px;
+      padding: 5px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .action-buttons-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
     .btn-submit { 
-      width: 100%; 
+      flex: 1.5;
+      min-width: 190px;
       background: #10b981; 
       color: #ffffff; 
       padding: 14px; 
@@ -255,10 +356,22 @@
       border: none; 
       border-radius: 10px; 
       cursor: pointer; 
-      margin-top: 8px; 
       box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25); 
     }
     .btn-submit:active { opacity: 0.92; }
+    .btn-share-sheet {
+      flex: 1;
+      min-width: 140px;
+      background: #0284c7;
+      color: #ffffff;
+      padding: 14px 10px;
+      font-size: 13.5px;
+      font-weight: 800;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .btn-share-sheet:active { opacity: 0.92; }
 
     /* FULL SCREEN ZERO DEAD-AREA MODAL */
     #cropModal {
@@ -296,6 +409,7 @@
       border-bottom: 1px solid #1e293b;
       padding-bottom: 6px;
       flex-shrink: 0;
+      gap: 8px;
     }
 
     /* SIDE-BY-SIDE SPLIT VIEW */
@@ -477,6 +591,11 @@
         size: A4 portrait;
         margin: 0;
       }
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+      }
       body * { visibility: hidden; }
       #printArea, #printArea * { visibility: visible; }
       
@@ -493,20 +612,33 @@
         left: 0;
         top: 0;
         width: 210mm;
-        height: 297mm;
+        min-height: 297mm;
         background: #fff;
         margin: 0;
         padding-top: 32mm;
         padding-left: 12mm;
         padding-right: 12mm;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+        align-items: center !important;
+        gap: 8mm !important;
+      }
+
+      .card-pair-row {
+        display: flex !important;
         flex-direction: row !important;
         justify-content: center !important;
         align-items: flex-start !important;
         gap: 10mm !important;
+        page-break-inside: avoid;
       }
 
-      /* Minimum Gap Mode for Easy Folding & Lamination */
+      /* Minimum Gap Mode for Easy Folding & Lamination (Reduced Upper Gap + Card Gap) */
       body.mode-card.fold-lamination #printArea {
+        padding-top: 5mm !important;
+        gap: 3mm !important;
+      }
+      body.mode-card.fold-lamination .card-pair-row {
         gap: 1.5mm !important;
       }
 
@@ -542,20 +674,31 @@
         background: #fff;
       }
 
-      /* 3. Full Page Print (Single Full A4 Page) */
+      /* 3. Full Page Print (Single or Multi-Page Page-by-Page A4) */
       body.mode-full-a4 #printArea {
-        display: flex !important;
+        display: block !important;
         position: absolute;
         left: 0;
         top: 0;
         width: 210mm;
-        height: 297mm;
         background: #fff;
         margin: 0;
+        padding: 0 !important;
+      }
+      .full-a4-sheet {
+        width: 210mm !important;
+        height: 297mm !important;
         padding: 6mm !important;
-        flex-direction: column !important;
+        display: flex !important;
         justify-content: center !important;
         align-items: center !important;
+        box-sizing: border-box !important;
+        page-break-after: always !important;
+        break-after: page !important;
+      }
+      .full-a4-sheet:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
       }
       body.mode-full-a4 .card-item {
         width: 198mm !important;
@@ -600,7 +743,7 @@
     </div>
 
     <h2>🆔 आधार, पैन एवं राशन/पासबुक A4 प्रिंटिंग</h2>
-    <p>धुंधले स्क्रीनशॉट या PDF को भी HD Crisp Text में बदलकर A4 पर बिल्कुल ओरिजिनल जैसा प्रिंट निकालें।</p>
+    <p>ऑटो-क्रॉप + मैन्युअल कंट्रोल के साथ धुंधले स्क्रीनशॉट या PDF को HD Crisp Text में बदलकर A4 पर प्रिंट निकालें।</p>
 
     <!-- DOCUMENT PRINT TYPE -->
     <div class="doc-type-box">
@@ -608,15 +751,15 @@
       <select id="docFormat" class="doc-select" onchange="updateDocFormat()">
         <option value="card" selected>1. Standard ID Card (Aadhaar / PAN - 86 × 54 mm Proportional)</option>
         <option value="half-a4">2. Ration Card / Passbook (Free Crop & Half A4 Sheet - No Stretch)</option>
-        <option value="full-a4">3. Full Page Print (Single Full A4 Sheet)</option>
+        <option value="full-a4">3. Full Page Print (Single / Multi-Page A4 Sheet)</option>
         <option value="free">4. Custom Free Crop (Any Document Proportion)</option>
       </select>
 
       <!-- LAMINATION FOLD TOGGLE BELOW CARD OPTION -->
       <div class="toggle-row-box" id="laminationToggleBox">
         <div class="toggle-info">
-          ✂️ Lamination Fold Mode (Minimum Gap)
-          <span class="toggle-sub">ON करने पर फ्रंट और बैक कार्ड के बीच कम से कम गैप रहेगा (मोड़कर लैमिनेट करने हेतु)</span>
+          ✂️ Lamination Fold Mode (Minimum Gap + Multi-Card)
+          <span class="toggle-sub">ON करने पर ऊपर का गैप व कार्ड गैप कम होगा और एक A4 में 5 लोगों तक के कार्ड प्रिंट कर सकते हैं</span>
         </div>
         <label class="switch">
           <input type="checkbox" id="chkLaminationFold" onchange="toggleLaminationGap()">
@@ -631,7 +774,7 @@
         <span>📑 अपलोड की गई PDF के पेज (किसी भी पेज पर क्लिक करके डेटा निकालें):</span>
         <button type="button" onclick="clearLoadedPdf()" style="background:#ef4444; color:#fff; border:none; border-radius:4px; padding:2px 7px; font-size:11px; cursor:pointer;">✕ हटाएं</button>
       </div>
-      <div class="pdf-target-switch">
+      <div class="pdf-target-switch" id="pdfTargetSwitchRow">
         <button type="button" id="pillFront" class="target-pill active" onclick="setPdfExtractTarget('front')">1. फ्रंट (Front) के लिए निकालें</button>
         <button type="button" id="pillBack" class="target-pill" onclick="setPdfExtractTarget('back')">2. बैक (Back) के लिए निकालें</button>
       </div>
@@ -654,9 +797,38 @@
       <img id="prev_back" class="preview-box" alt="Back Preview">
     </div>
 
-    <button type="button" id="btnPrintSubmit" class="btn-submit" onclick="submitAndPrint()">
-      🖨️ A4 शीट पर प्रिंट निकालें
-    </button>
+    <!-- MULTI-CARD LAMINATION BATCH QUEUE (ONLY VISIBLE WHEN LAMINATION FOLD MODE IS ON) -->
+    <div class="queue-box" id="laminationBatchBox">
+      <div class="queue-header">
+        <span class="queue-title" id="laminationQueueTitle">🗂️ Lamination बैच लिस्ट (0/5 कार्ड तैयार)</span>
+        <button type="button" class="btn-add-queue" onclick="addCurrentCardToLaminationQueue()">➕ इस कार्ड को लिस्ट में जोड़ें</button>
+      </div>
+      <div style="font-size:11px; color:#15803d; margin-bottom:6px;">
+        एक A4 शीट पर अधिकतम 5 व्यक्तियों के कार्ड (Front + Back) एक साथ फिट होते हैं। जोड़ने के बाद अगला आधार अपलोड करें।
+      </div>
+      <div class="queue-list" id="laminationQueueList"></div>
+    </div>
+
+    <!-- MULTI-PAGE FULL A4 QUEUE (ONLY VISIBLE IN FULL PAGE PRINT MODE) -->
+    <div class="queue-box full-a4-theme" id="fullA4BatchBox">
+      <div class="queue-header">
+        <span class="queue-title" id="fullA4QueueTitle">📚 Full A4 पेज लिस्ट (Page-by-Page Print)</span>
+        <button type="button" class="btn-add-queue" style="background:#7c3aed;" onclick="addCurrentPageToFullA4Queue()">➕ पेज लिस्ट में जोड़ें (अगला पेज)</button>
+      </div>
+      <div style="font-size:11px; color:#5b21b6; margin-bottom:6px;">
+        पहला पेज सेट करके लिस्ट में जोड़ें, फिर दूसरा या तीसरा फोटो/PDF डालें — प्रिंट करने पर हर दस्तावेज अलग A4 पेज पर निकलेगा।
+      </div>
+      <div class="queue-list" id="fullA4QueueList"></div>
+    </div>
+
+    <div class="action-buttons-row">
+      <button type="button" id="btnPrintSubmit" class="btn-submit" onclick="submitAndPrint()">
+        🖨️ A4 शीट पर प्रिंट निकालें
+      </button>
+      <button type="button" id="btnShareSheet" class="btn-share-sheet" style="display:none;" onclick="shareCompositeA4Sheet()">
+        📤 A4 इमेज शेयर / सेव
+      </button>
+    </div>
   </div>
 
   <!-- Adaptive Full Modal -->
@@ -664,7 +836,11 @@
     <div class="crop-modal-content">
       <div class="modal-header-bar">
         <span id="cropTitle">दस्तावेज क्रॉप एवं एडजस्ट करें</span>
-        <button type="button" onclick="closeCropper()" style="background:none; border:none; color:#ef4444; font-size:18px; cursor:pointer; font-weight:bold;">✕</button>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button type="button" onclick="runSmartAutoCrop()" style="background:#0284c7; color:#fff; border:none; border-radius:6px; padding:4px 9px; font-size:11.5px; font-weight:700; cursor:pointer;" title="दस्तावेज की सीमा स्वतः पहचानें">✨ Auto Crop</button>
+          <button type="button" onclick="resetToFullCropBox()" style="background:#334155; color:#e2e8f0; border:none; border-radius:6px; padding:4px 8px; font-size:11.5px; font-weight:700; cursor:pointer;" title="पूरा क्षेत्र चुनें">⬜ Full</button>
+          <button type="button" onclick="closeCropper()" style="background:none; border:none; color:#ef4444; font-size:18px; cursor:pointer; font-weight:bold;">✕</button>
+        </div>
       </div>
       
       <div class="crop-split-body">
@@ -721,8 +897,8 @@
             </div>
 
             <div style="font-size:11px; color:#94a3b8; background:#0b1329; padding:7px 9px; border-radius:6px; border:1px solid #1e293b; line-height:1.45;">
-              🖱️ <b>Alt + Left-Click & Drag:</b> कैनवास/शीट को कहीं भी मूव करें (Alt छोड़ते ही नॉर्मल क्रॉप मोड)।<br>
-              ⌨️ <b>Arrow Keys:</b> बॉक्स खिसकाएं; किनारे पर शीट मूव होगी।
+              🤖 <b>Auto-Crop सक्रिय:</b> फोटो खुलते ही कार्ड/दस्तावेज की सीमा अपने आप सेट होती है; जरूरत हो तो कोनों से मैन्युअल एडजस्ट करें।<br>
+              🖱️ <b>Alt + Left-Click & Drag:</b> कैनवास को मूव करें | ⌨️ <b>Arrow Keys:</b> बॉक्स खिसकाएं।
             </div>
           </div>
 
@@ -737,11 +913,8 @@
     </div>
   </div>
 
-  <!-- Print Sheet -->
-  <div id="printArea">
-    <img id="printImgFront" class="card-item" src="" alt="Front Page">
-    <img id="printImgBack" class="card-item" src="" alt="Back Page">
-  </div>
+  <!-- Dynamic Print Sheet -->
+  <div id="printArea"></div>
 
   <script>
     let cropper = null;
@@ -751,6 +924,11 @@
     let loadedPdfDoc = null;
     let pdfExtractTarget = 'front';
     const docs = { front: '', back: '' };
+
+    // Batch queues for Lamination Multi-Card (max 5 pairs on A4) and Full-A4 Multi-Page
+    let laminationQueue = [];
+    let fullA4PagesQueue = [];
+    let editingQueueIndex = -1; // -1 means normal slot, >=0 means re-editing item in queue
 
     // POINT 2: ALT + LEFT-CLICK DRAG TO MOVE CANVAS / SHEET
     let isAltKeyDown = false;
@@ -834,23 +1012,52 @@
 
     function toggleLaminationGap() {
       applyBodyPrintClasses();
+      const format = document.getElementById('docFormat').value;
+      const isFold = document.getElementById('chkLaminationFold').checked;
+      const batchBox = document.getElementById('laminationBatchBox');
+      const shareBtn = document.getElementById('btnShareSheet');
+
+      if (format === 'card' && isFold) {
+        batchBox.style.display = 'block';
+        shareBtn.style.display = 'inline-block';
+        renderLaminationQueue();
+      } else {
+        batchBox.style.display = 'none';
+        shareBtn.style.display = (format === 'full-a4') ? 'inline-block' : 'none';
+      }
     }
 
     function updateDocFormat() {
       const format = document.getElementById('docFormat').value;
+      const isFold = document.getElementById('chkLaminationFold').checked;
       applyBodyPrintClasses();
 
       document.getElementById('laminationToggleBox').style.display = (format === 'card') ? 'flex' : 'none';
+      document.getElementById('laminationBatchBox').style.display = (format === 'card' && isFold) ? 'block' : 'none';
+      document.getElementById('fullA4BatchBox').style.display = (format === 'full-a4') ? 'block' : 'none';
+      document.getElementById('btnShareSheet').style.display = ((format === 'card' && isFold) || format === 'full-a4') ? 'inline-block' : 'none';
+
+      // In Full A4 mode, second document goes as Page 2 instead of Back side
+      const dropBack = document.getElementById('dropBack');
+      const pillBack = document.getElementById('pillBack');
 
       if (format === 'half-a4') {
+        dropBack.style.display = 'block';
+        pillBack.style.display = 'inline-block';
         document.getElementById('lblFront').innerHTML = '1. राशन / पासबुक पेज 1 (Main Page) * <span style="color:#ef4444; font-size:11px;">(अनिवार्य)</span>';
         document.getElementById('lblBack').innerHTML = '2. राशन / पासबुक पेज 2 (Secondary Page) <span style="color:#64748b; font-size:11px; font-weight:normal;">(ऐच्छिक)</span>';
       } else if (format === 'full-a4') {
-        document.getElementById('lblFront').innerHTML = '1. फुल A4 पेज दस्तावेज (Full Page) * <span style="color:#ef4444; font-size:11px;">(अनिवार्य)</span>';
-        document.getElementById('lblBack').innerHTML = '2. अतिरिक्त पेज (Optional) <span style="color:#64748b; font-size:11px; font-weight:normal;">(ऐच्छिक)</span>';
+        dropBack.style.display = 'none';
+        pillBack.style.display = 'none';
+        setPdfExtractTarget('front');
+        document.getElementById('lblFront').innerHTML = '📄 वर्तमान A4 पेज (Photo / PDF चुनें या पेज-दर-पेज जोड़ें) *';
+        renderFullA4Queue();
       } else {
+        dropBack.style.display = 'block';
+        pillBack.style.display = 'inline-block';
         document.getElementById('lblFront').innerHTML = '1. फ्रंट दस्तावेज (Photo / PDF) * <span style="color:#ef4444; font-size:11px;">(अनिवार्य)</span>';
         document.getElementById('lblBack').innerHTML = '2. बैक दस्तावेज (Photo / PDF) <span style="color:#64748b; font-size:11px; font-weight:normal;">(ऐच्छिक / Optional)</span>';
+        if (format === 'card' && isFold) renderLaminationQueue();
       }
 
       if (cropper) {
@@ -863,6 +1070,144 @@
       if (format === 'card') return 86 / 54;
       if (format === 'full-a4') return 210 / 297;
       return NaN;
+    }
+
+    /* LAMINATION MULTI-CARD BATCH FUNCTIONS (MAX 5 CARDS ON ONE A4 SHEET) */
+    function addCurrentCardToLaminationQueue() {
+      if (!docs.front) {
+        alert("कृपया पहले फ्रंट दस्तावेज सेट करें!");
+        return;
+      }
+      if (laminationQueue.length >= 5) {
+        alert("एक A4 शीट पर अधिकतम 5 कार्ड ही फिट हो सकते हैं। कृपया पहले प्रिंट करें या कोई कार्ड हटाएं।");
+        return;
+      }
+      laminationQueue.push({ front: docs.front, back: docs.back || '' });
+      docs.front = '';
+      docs.back = '';
+      document.getElementById('prev_front').style.display = 'none';
+      document.getElementById('prev_front').src = '';
+      document.getElementById('prev_back').style.display = 'none';
+      document.getElementById('prev_back').src = '';
+      setPdfExtractTarget('front');
+      renderLaminationQueue();
+    }
+
+    function removeLaminationQueueItem(idx) {
+      laminationQueue.splice(idx, 1);
+      renderLaminationQueue();
+    }
+
+    function editLaminationQueueItem(idx) {
+      const item = laminationQueue[idx];
+      if (!item) return;
+      docs.front = item.front;
+      docs.back = item.back;
+      laminationQueue.splice(idx, 1);
+
+      const pf = document.getElementById('prev_front');
+      pf.src = docs.front;
+      pf.style.display = docs.front ? 'block' : 'none';
+
+      const pb = document.getElementById('prev_back');
+      pb.src = docs.back;
+      pb.style.display = docs.back ? 'block' : 'none';
+
+      renderLaminationQueue();
+    }
+
+    function renderLaminationQueue() {
+      const listEl = document.getElementById('laminationQueueList');
+      const titleEl = document.getElementById('laminationQueueTitle');
+      const totalReady = laminationQueue.length + (docs.front ? 1 : 0);
+      titleEl.innerText = `🗂️ Lamination बैच लिस्ट (${laminationQueue.length} सेव + ${docs.front ? 1 : 0} वर्तमान = ${Math.min(5, totalReady)}/5 कार्ड)`;
+
+      listEl.innerHTML = '';
+      laminationQueue.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'queue-item';
+        row.innerHTML = `
+          <div class="queue-thumbs">
+            <img src="${item.front}" alt="Front">
+            ${item.back ? `<img src="${item.back}" alt="Back">` : ''}
+          </div>
+          <div class="queue-meta">
+            कार्ड #${idx + 1} (${item.back ? 'Front + Back' : 'Front Only'})
+            <small>86×54mm Lamination Ready</small>
+          </div>
+          <div class="queue-actions">
+            <button type="button" class="q-btn" style="background:#e0f2fe; color:#0369a1;" onclick="editLaminationQueueItem(${idx})">✏️ Edit</button>
+            <button type="button" class="q-btn" style="background:#fee2e2; color:#b91c1c;" onclick="removeLaminationQueueItem(${idx})">✕</button>
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+    }
+
+    /* FULL A4 MULTI-PAGE QUEUE FUNCTIONS (PAGE-BY-PAGE PRINT) */
+    function addCurrentPageToFullA4Queue() {
+      if (!docs.front) {
+        alert("कृपया पहले वर्तमान पेज के लिए फोटो या PDF सेट करें!");
+        return;
+      }
+      fullA4PagesQueue.push(docs.front);
+      docs.front = '';
+      document.getElementById('prev_front').style.display = 'none';
+      document.getElementById('prev_front').src = '';
+      renderFullA4Queue();
+    }
+
+    function removeFullA4PageItem(idx) {
+      fullA4PagesQueue.splice(idx, 1);
+      renderFullA4Queue();
+    }
+
+    function moveFullA4PageItem(idx, dir) {
+      const targetIdx = idx + dir;
+      if (targetIdx < 0 || targetIdx >= fullA4PagesQueue.length) return;
+      const temp = fullA4PagesQueue[idx];
+      fullA4PagesQueue[idx] = fullA4PagesQueue[targetIdx];
+      fullA4PagesQueue[targetIdx] = temp;
+      renderFullA4Queue();
+    }
+
+    function editFullA4PageItem(idx) {
+      const imgData = fullA4PagesQueue[idx];
+      if (!imgData) return;
+      fullA4PagesQueue.splice(idx, 1);
+      renderFullA4Queue();
+      savedScrollY = window.scrollY || window.pageYOffset || 0;
+      currentTarget = 'front';
+      startCropper(imgData, 'front');
+    }
+
+    function renderFullA4Queue() {
+      const listEl = document.getElementById('fullA4QueueList');
+      const titleEl = document.getElementById('fullA4QueueTitle');
+      const totalPages = fullA4PagesQueue.length + (docs.front ? 1 : 0);
+      titleEl.innerText = `📚 Full A4 पेज लिस्ट (${totalPages} पेज तैयार)`;
+
+      listEl.innerHTML = '';
+      fullA4PagesQueue.forEach((imgSrc, idx) => {
+        const row = document.createElement('div');
+        row.className = 'queue-item';
+        row.innerHTML = `
+          <div class="queue-thumbs">
+            <img src="${imgSrc}" alt="Page ${idx + 1}">
+          </div>
+          <div class="queue-meta">
+            A4 पेज #${idx + 1}
+            <small>अलग फुल A4 शीट पर प्रिंट होगा</small>
+          </div>
+          <div class="queue-actions">
+            <button type="button" class="q-btn" style="background:#f1f5f9; color:#334155;" onclick="moveFullA4PageItem(${idx}, -1)" title="ऊपर ले जाएं">↑</button>
+            <button type="button" class="q-btn" style="background:#f1f5f9; color:#334155;" onclick="moveFullA4PageItem(${idx}, 1)" title="नीचे ले जाएं">↓</button>
+            <button type="button" class="q-btn" style="background:#ede9fe; color:#5b21b6;" onclick="editFullA4PageItem(${idx})">✏️ Edit</button>
+            <button type="button" class="q-btn" style="background:#fee2e2; color:#b91c1c;" onclick="removeFullA4PageItem(${idx})">✕</button>
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
     }
 
     function setPdfExtractTarget(target) {
@@ -883,7 +1228,8 @@
         return;
       }
 
-      setPdfExtractTarget(initialTarget);
+      const format = document.getElementById('docFormat').value;
+      setPdfExtractTarget(format === 'full-a4' ? 'front' : initialTarget);
 
       const openTask = async (password) => {
         const params = { data: arrayBuffer.slice(0) };
@@ -949,6 +1295,12 @@
     async function extractPdfPageForCrop(pageNum) {
       if (!loadedPdfDoc) return;
       try {
+        const format = document.getElementById('docFormat').value;
+        // In Full A4 mode, if a page is already set in docs.front, auto-save it to the multi-page list
+        if (format === 'full-a4' && docs.front) {
+          addCurrentPageToFullA4Queue();
+        }
+
         const page = await loadedPdfDoc.getPage(pageNum);
         const viewport = page.getViewport({ scale: 4.0 });
         const canvas = document.createElement('canvas');
@@ -961,10 +1313,10 @@
         await page.render({ canvasContext: ctx, viewport: viewport }).promise;
 
         savedScrollY = window.scrollY || window.pageYOffset || 0;
-        currentTarget = pdfExtractTarget;
-        startCropper(canvas.toDataURL('image/png'), pdfExtractTarget);
+        currentTarget = (format === 'full-a4') ? 'front' : pdfExtractTarget;
+        startCropper(canvas.toDataURL('image/png'), currentTarget);
 
-        if (pdfExtractTarget === 'front') {
+        if (format !== 'full-a4' && pdfExtractTarget === 'front') {
           setPdfExtractTarget('back');
         }
       } catch (err) {
@@ -979,20 +1331,27 @@
     }
 
     function processFile(file, target) {
+      const format = document.getElementById('docFormat').value;
+      // In Full A4 mode, adding a second photo/PDF automatically moves existing page into Page-by-Page queue
+      if (format === 'full-a4' && docs.front) {
+        addCurrentPageToFullA4Queue();
+      }
+      const effectiveTarget = (format === 'full-a4') ? 'front' : target;
+
       if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
         const reader = new FileReader();
         reader.onload = function(e) {
-          loadPdfWithPasswordSupport(e.target.result, target);
+          loadPdfWithPasswordSupport(e.target.result, effectiveTarget);
         };
         reader.readAsArrayBuffer(file);
         return;
       }
 
       savedScrollY = window.scrollY || window.pageYOffset || 0;
-      currentTarget = target;
+      currentTarget = effectiveTarget;
       const reader = new FileReader();
       reader.onload = function(e) {
-        startCropper(e.target.result, target);
+        startCropper(e.target.result, effectiveTarget);
       };
       reader.readAsDataURL(file);
     }
@@ -1013,7 +1372,10 @@
         'free': 'कस्टम फ्री क्रॉप'
       };
       const formatName = formatMap[format] || 'कस्टम क्रॉप';
-      document.getElementById('cropTitle').innerText = (target === 'front' ? "1. फ्रंट पेज सेट करें" : "2. बैक पेज सेट करें") + " [" + formatName + "]";
+      const labelPrefix = (format === 'full-a4')
+        ? `A4 पेज #${fullA4PagesQueue.length + 1} सेट करें`
+        : (target === 'front' ? "1. फ्रंट पेज सेट करें" : "2. बैक पेज सेट करें");
+      document.getElementById('cropTitle').innerText = labelPrefix + " [" + formatName + "]";
 
       document.body.style.overflow = 'hidden';
       document.getElementById('cropModal').style.display = 'flex';
@@ -1023,7 +1385,7 @@
       cropper = new Cropper(image, {
         aspectRatio: getTargetAspectRatio(),
         viewMode: 1,
-        autoCropArea: 0.98,
+        autoCropArea: 0.96,
         background: false,
         movable: true,
         zoomable: true,
@@ -1032,7 +1394,107 @@
         restore: true,
         ready: function() {
           applyLiveFilter();
+          // Automatically detect document/card bounds (manual adjustment always remains available)
+          runSmartAutoCrop();
         }
+      });
+    }
+
+    /* SMART AUTO-CROP ENGINE (DETECTS DOCUMENT / CARD BOUNDARY WHILE KEEPING FULL MANUAL OVERRIDE) */
+    function runSmartAutoCrop() {
+      if (!cropper) return;
+      const imgEl = document.getElementById('cropImageEl');
+      if (!imgEl || !imgEl.naturalWidth || !imgEl.naturalHeight) return;
+
+      const natW = imgEl.naturalWidth;
+      const natH = imgEl.naturalHeight;
+      const maxSample = 320;
+      const scale = Math.min(1, maxSample / Math.max(natW, natH));
+      const sw = Math.max(20, Math.round(natW * scale));
+      const sh = Math.max(20, Math.round(natH * scale));
+
+      const sampleCanvas = document.createElement('canvas');
+      sampleCanvas.width = sw;
+      sampleCanvas.height = sh;
+      const sCtx = sampleCanvas.getContext('2d');
+      sCtx.drawImage(imgEl, 0, 0, sw, sh);
+
+      let data;
+      try {
+        data = sCtx.getImageData(0, 0, sw, sh).data;
+      } catch (e) {
+        return;
+      }
+
+      // Estimate background color from outer border pixels
+      let bgR = 0, bgG = 0, bgB = 0, bgCount = 0;
+      for (let x = 0; x < sw; x++) {
+        [0, sh - 1].forEach(y => {
+          const i = (y * sw + x) * 4;
+          bgR += data[i]; bgG += data[i + 1]; bgB += data[i + 2]; bgCount++;
+        });
+      }
+      for (let y = 1; y < sh - 1; y++) {
+        [0, sw - 1].forEach(x => {
+          const i = (y * sw + x) * 4;
+          bgR += data[i]; bgG += data[i + 1]; bgB += data[i + 2]; bgCount++;
+        });
+      }
+      bgR /= bgCount; bgG /= bgCount; bgB /= bgCount;
+
+      const diffThreshold = 26;
+      const rowCounts = new Int32Array(sh);
+      const colCounts = new Int32Array(sw);
+
+      for (let y = 0; y < sh; y++) {
+        for (let x = 0; x < sw; x++) {
+          const i = (y * sw + x) * 4;
+          const dist = Math.abs(data[i] - bgR) + Math.abs(data[i + 1] - bgG) + Math.abs(data[i + 2] - bgB);
+          if (dist > diffThreshold) {
+            rowCounts[y]++;
+            colCounts[x]++;
+          }
+        }
+      }
+
+      const minRowPixels = Math.max(3, Math.floor(sw * 0.04));
+      const minColPixels = Math.max(3, Math.floor(sh * 0.04));
+
+      let top = 0, bottom = sh - 1, left = 0, right = sw - 1;
+      while (top < sh - 1 && rowCounts[top] < minRowPixels) top++;
+      while (bottom > top && rowCounts[bottom] < minRowPixels) bottom--;
+      while (left < sw - 1 && colCounts[left] < minColPixels) left++;
+      while (right > left && colCounts[right] < minColPixels) right--;
+
+      const detW = right - left + 1;
+      const detH = bottom - top + 1;
+
+      // Only apply detected bounds if a meaningful inner document region (>15% and <97%) was found
+      if (detW > sw * 0.15 && detH > sh * 0.15 && (detW < sw * 0.97 || detH < sh * 0.97)) {
+        const padX = Math.max(2, Math.round(detW * 0.015));
+        const padY = Math.max(2, Math.round(detH * 0.015));
+        const rx = Math.max(0, (left - padX) / scale);
+        const ry = Math.max(0, (top - padY) / scale);
+        const rw = Math.min(natW - rx, (detW + padX * 2) / scale);
+        const rh = Math.min(natH - ry, (detH + padY * 2) / scale);
+
+        cropper.setData({
+          x: rx,
+          y: ry,
+          width: rw,
+          height: rh
+        });
+      }
+    }
+
+    function resetToFullCropBox() {
+      if (!cropper) return;
+      const imgData = cropper.getImageData();
+      cropper.setData({
+        x: 0,
+        y: 0,
+        width: imgData.naturalWidth,
+        height: imgData.naturalHeight
       });
     }
 
@@ -1214,7 +1676,7 @@
       }
     }
 
-    /* POINT 1: BLURRED / FADED SCREENSHOT TO CRISP ORIGINAL RESTORATION ENGINE */
+    /* BLURRED / FADED SCREENSHOT TO CRISP ORIGINAL RESTORATION ENGINE */
     function restoreCrispDocumentPixels(ctx, width, height, sharpLevel, hdRestoreEnabled) {
       const imgData = ctx.getImageData(0, 0, width, height);
       const src = imgData.data;
@@ -1243,16 +1705,13 @@
           }
 
           if (hdRestoreEnabled) {
-            // Detect neutral monochrome/text pixels (low saturation) vs colored photo/logo pixels
             const maxC = Math.max(r, g, b);
             const minC = Math.min(r, g, b);
             const chroma = maxC - minC;
             const lum = 0.299 * r + 0.587 * g + 0.114 * b;
 
             if (chroma < 28) {
-              // Crisp Black-Point & White-Point restoration for faded/blurred text & dotted lines
               if (lum < 115) {
-                // Deepen washed-out dark gray ink into crisp jet-black
                 const blackFactor = Math.max(0, (lum - 25) / 90);
                 const newLum = Math.pow(blackFactor, 1.55) * 95;
                 const ratio = lum > 1 ? (newLum / lum) : 0;
@@ -1260,7 +1719,6 @@
                 g *= ratio;
                 b *= ratio;
               } else if (lum > 228) {
-                // Clean faint compression haze around text into pure crisp white
                 r = 255;
                 g = 255;
                 b = 255;
@@ -1292,13 +1750,11 @@
       const sharpVal = parseFloat(document.getElementById('sliderSharp').value) || 0;
       const hdRestore = document.getElementById('chkHdRestore').checked;
 
-      // Get raw cropped pixels first
       const rawCanvas = cropper.getCroppedCanvas({
         imageSmoothingEnabled: true,
         imageSmoothingQuality: 'high'
       });
 
-      // If source screenshot is small/low-res (< 1200px wide), super-sample 2x cleanly before sharpening
       const scaleFactor = rawCanvas.width < 1100 ? 2 : 1;
       const filterCanvas = document.createElement('canvas');
       filterCanvas.width = rawCanvas.width * scaleFactor;
@@ -1316,7 +1772,6 @@
       ctx.drawImage(rawCanvas, 0, 0, filterCanvas.width, filterCanvas.height);
       ctx.filter = 'none';
 
-      // Apply Blur-to-Crisp Restoration & Unsharp Convolution
       if (sharpVal > 0 || hdRestore) {
         restoreCrispDocumentPixels(ctx, filterCanvas.width, filterCanvas.height, sharpVal, hdRestore);
       }
@@ -1328,6 +1783,11 @@
       prev.src = crispData;
       prev.style.display = 'block';
 
+      const format = document.getElementById('docFormat').value;
+      const isFold = document.getElementById('chkLaminationFold').checked;
+      if (format === 'card' && isFold) renderLaminationQueue();
+      if (format === 'full-a4') renderFullA4Queue();
+
       closeCropper();
     }
 
@@ -1335,33 +1795,205 @@
     function resetPortalAfterPrint() {
       docs.front = '';
       docs.back = '';
+      laminationQueue = [];
+      fullA4PagesQueue = [];
       document.getElementById('prev_front').style.display = 'none';
       document.getElementById('prev_front').src = '';
       document.getElementById('prev_back').style.display = 'none';
       document.getElementById('prev_back').src = '';
       document.getElementById('fFront').value = '';
       document.getElementById('fBack').value = '';
+      renderLaminationQueue();
+      renderFullA4Queue();
       clearLoadedPdf();
     }
 
-    function submitAndPrint() {
-      if (!docs.front) {
-        alert("कृपया कम से कम फ्रंट दस्तावेज सेट करें!");
-        return;
+    /* BUILD HIGH-RES A4 COMPOSITE FOR SHARE / DOWNLOAD OPTION */
+    async function shareCompositeA4Sheet() {
+      const format = document.getElementById('docFormat').value;
+      const isFold = document.getElementById('chkLaminationFold').checked;
+
+      // 300 DPI A4 dimensions: 2480 x 3508 px
+      const a4W = 2480, a4H = 3508;
+      const mmToPx = a4W / 210;
+
+      const loadImg = (src) => new Promise((res) => {
+        const img = new Image();
+        img.onload = () => res(img);
+        img.src = src;
+      });
+
+      if (format === 'card' && isFold) {
+        const allCards = [...laminationQueue];
+        if (docs.front) allCards.push({ front: docs.front, back: docs.back || '' });
+        if (allCards.length === 0) {
+          alert("कृपया कम से कम एक कार्ड जोड़ें!");
+          return;
+        }
+
+        const sheet = document.createElement('canvas');
+        sheet.width = a4W;
+        sheet.height = a4H;
+        const ctx = sheet.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, a4W, a4H);
+
+        const cardW = Math.round(86 * mmToPx);
+        const cardH = Math.round(54 * mmToPx);
+        const gapX = Math.round(1.5 * mmToPx);
+        const gapY = Math.round(3 * mmToPx);
+        let curY = Math.round(5 * mmToPx);
+
+        for (let i = 0; i < Math.min(5, allCards.length); i++) {
+          const item = allCards[i];
+          const totalRowW = item.back ? (cardW * 2 + gapX) : cardW;
+          const startX = Math.round((a4W - totalRowW) / 2);
+
+          const fImg = await loadImg(item.front);
+          ctx.drawImage(fImg, startX, curY, cardW, cardH);
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(startX, curY, cardW, cardH);
+
+          if (item.back) {
+            const bImg = await loadImg(item.back);
+            ctx.drawImage(bImg, startX + cardW + gapX, curY, cardW, cardH);
+            ctx.strokeRect(startX + cardW + gapX, curY, cardW, cardH);
+          }
+          curY += cardH + gapY;
+        }
+
+        sheet.toBlob(async (blob) => {
+          const file = new File([blob], `Aadhaar_Lamination_Batch_${Date.now()}.png`, { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: 'A4 Lamination Print Sheet' });
+          } else {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = file.name;
+            a.click();
+          }
+        }, 'image/png');
+      } else if (format === 'full-a4') {
+        const pages = [...fullA4PagesQueue];
+        if (docs.front) pages.push(docs.front);
+        if (pages.length === 0) {
+          alert("कृपया कम से कम एक पेज जोड़ें!");
+          return;
+        }
+        const files = [];
+        for (let i = 0; i < pages.length; i++) {
+          const res = await fetch(pages[i]);
+          const blob = await res.blob();
+          files.push(new File([blob], `A4_Page_${i + 1}_${Date.now()}.png`, { type: 'image/png' }));
+        }
+        if (navigator.canShare && navigator.canShare({ files: files })) {
+          await navigator.share({ files: files, title: 'A4 Full Documents' });
+        } else {
+          files.forEach(f => {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(f);
+            a.download = f.name;
+            a.click();
+          });
+        }
       }
+    }
+
+    function submitAndPrint() {
+      const format = document.getElementById('docFormat').value;
+      const isFold = document.getElementById('chkLaminationFold').checked;
+      const printArea = document.getElementById('printArea');
+      printArea.innerHTML = '';
 
       applyBodyPrintClasses();
 
-      document.getElementById('printImgFront').src = docs.front;
+      if (format === 'card' && isFold) {
+        // Collect all queued cards + current active card (max 5 rows on one A4 sheet)
+        const allCards = [...laminationQueue];
+        if (docs.front) {
+          allCards.push({ front: docs.front, back: docs.back || '' });
+        }
+        if (allCards.length === 0) {
+          alert("कृपया कम से कम एक कार्ड का फ्रंट दस्तावेज सेट करें!");
+          return;
+        }
 
-      const backImg = document.getElementById('printImgBack');
-      const format = document.getElementById('docFormat').value;
-      if (docs.back && format !== 'full-a4') {
-        backImg.src = docs.back;
-        backImg.style.display = 'block';
+        allCards.slice(0, 5).forEach((item) => {
+          const rowDiv = document.createElement('div');
+          rowDiv.className = 'card-pair-row';
+
+          const fImg = document.createElement('img');
+          fImg.className = 'card-item';
+          fImg.src = item.front;
+          rowDiv.appendChild(fImg);
+
+          if (item.back) {
+            const bImg = document.createElement('img');
+            bImg.className = 'card-item';
+            bImg.src = item.back;
+            rowDiv.appendChild(bImg);
+          }
+          printArea.appendChild(rowDiv);
+        });
+      } else if (format === 'full-a4') {
+        // Collect all queued pages + current page for Page-by-Page A4 printing
+        const allPages = [...fullA4PagesQueue];
+        if (docs.front) {
+          allPages.push(docs.front);
+        }
+        if (allPages.length === 0) {
+          alert("कृपया कम से कम एक A4 पेज सेट करें!");
+          return;
+        }
+
+        allPages.forEach((pageSrc) => {
+          const sheetDiv = document.createElement('div');
+          sheetDiv.className = 'full-a4-sheet';
+
+          const pImg = document.createElement('img');
+          pImg.className = 'card-item';
+          pImg.src = pageSrc;
+          sheetDiv.appendChild(pImg);
+
+          printArea.appendChild(sheetDiv);
+        });
       } else {
-        backImg.removeAttribute('src');
-        backImg.style.display = 'none';
+        // Normal Card Mode (Original Upper Gap), Half-A4 Ration/Passbook, or Custom Free Crop
+        if (!docs.front) {
+          alert("कृपया कम से कम फ्रंट दस्तावेज सेट करें!");
+          return;
+        }
+
+        if (format === 'card') {
+          const rowDiv = document.createElement('div');
+          rowDiv.className = 'card-pair-row';
+
+          const fImg = document.createElement('img');
+          fImg.className = 'card-item';
+          fImg.src = docs.front;
+          rowDiv.appendChild(fImg);
+
+          if (docs.back) {
+            const bImg = document.createElement('img');
+            bImg.className = 'card-item';
+            bImg.src = docs.back;
+            rowDiv.appendChild(bImg);
+          }
+          printArea.appendChild(rowDiv);
+        } else {
+          const fImg = document.createElement('img');
+          fImg.className = 'card-item';
+          fImg.src = docs.front;
+          printArea.appendChild(fImg);
+
+          if (docs.back) {
+            const bImg = document.createElement('img');
+            bImg.className = 'card-item';
+            bImg.src = docs.back;
+            printArea.appendChild(bImg);
+          }
+        }
       }
 
       setTimeout(function() {
@@ -1386,9 +2018,13 @@
           const html = e.dataTransfer.getData('text/html');
           const match = html && html.match(/src="?([^"\s]+)"?/);
           if (match && match[1]) {
+            const format = document.getElementById('docFormat').value;
+            if (format === 'full-a4' && docs.front) {
+              addCurrentPageToFullA4Queue();
+            }
             savedScrollY = window.scrollY || window.pageYOffset || 0;
-            currentTarget = target;
-            startCropper(match[1], target);
+            currentTarget = (format === 'full-a4') ? 'front' : target;
+            startCropper(match[1], currentTarget);
           }
         }
       });
@@ -1399,7 +2035,8 @@
       for (let item of items) {
         if (item.type.indexOf('image') !== -1) {
           const blob = item.getAsFile();
-          const target = !docs.front ? 'front' : 'back';
+          const format = document.getElementById('docFormat').value;
+          const target = (format === 'full-a4' || !docs.front) ? 'front' : 'back';
           processFile(blob, target);
           break;
         }
