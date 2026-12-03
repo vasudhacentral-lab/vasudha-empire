@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Vasudha Kendra — Real-Time Order & Receipt Desk</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0d6efd">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;}
+    body{margin:0;background:#f1f5f9;color:#0f172a;padding:10px;display:flex;justify-content:center;}
+    .app-shell{width:100%;max-width:680px;background:#fff;border-radius:14px;border:1px solid #e2e8f0;box-shadow:0 4px 18px rgba(0,0,0,0.06);overflow:hidden;}
+    .top-bar{background:#0d6efd;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
+    .top-bar h1{margin:0;font-size:17px;font-weight:800;}
+    .status-pill{font-size:11px;font-weight:700;padding:4px 9px;border-radius:20px;background:rgba(255,255,255,0.2);}
+    .status-pill.offline{background:#ef4444;}
+    .role-tabs{display:flex;background:#eff6ff;border-bottom:1.5px solid #bfdbfe;}
+    .role-tab{flex:1;padding:11px;text-align:center;font-size:13.5px;font-weight:800;border:none;background:none;color:#475569;cursor:pointer;}
+    .role-tab.active{background:#fff;color:#0d6efd;border-bottom:3px solid #0d6efd;}
+    .panel{padding:15px;}
+    .field-label{display:block;font-size:12.5px;font-weight:800;color:#1e3a8a;margin-bottom:5px;}
+    select,input[type="text"],textarea{width:100%;padding:11px;border:1.5px solid #93c5fd;border-radius:9px;font-size:14px;font-weight:600;background:#fff;color:#0f172a;outline:none;margin-bottom:12px;}
+    .doc-slots-box{background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:12px;margin-bottom:12px;}
+    .slot-item{background:#fff;border:1.5px dashed #3b82f6;border-radius:8px;padding:10px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+    .slot-item.has-file{border-style:solid;border-color:#10b981;background:#f0fdf4;}
+    .slot-info{flex:1;}
+    .slot-title{font-size:13px;font-weight:700;color:#1e293b;display:block;}
+    .slot-sub{font-size:11px;color:#64748b;}
+    .slot-actions{display:flex;gap:6px;align-items:center;}
+    .btn-cam{background:#0d6efd;color:#fff;border:none;border-radius:7px;padding:8px 11px;font-size:12px;font-weight:700;cursor:pointer;}
+    .btn-add-more{width:100%;background:#eff6ff;color:#0d6efd;border:1.5px dashed #0d6efd;border-radius:8px;padding:10px;font-size:13px;font-weight:800;cursor:pointer;margin-top:4px;}
+    .ocr-banner{display:none;background:#fef3c7;color:#92400e;font-size:12px;font-weight:700;padding:8px 10px;border-radius:8px;margin-bottom:10px;border:1px solid #fcd34d;}
+    .btn-send{width:100%;background:#10b981;color:#fff;border:none;border-radius:10px;padding:14px;font-size:15.5px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(16,185,129,0.25);}
+    .btn-send:active{opacity:0.9;}
+    .queue-alert{display:none;background:#fff7ed;border:1.5px solid #fdba74;color:#9a3412;padding:9px 12px;border-radius:9px;font-size:12px;font-weight:700;margin-bottom:12px;}
+    .order-card{background:#fff;border:1.5px solid #cbd5e1;border-radius:11px;padding:12px;margin-bottom:10px;box-shadow:0 2px 6px rgba(0,0,0,0.03);}
+    .order-card.completed{border-color:#86efac;background:#f0fdf4;}
+    .order-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;}
+    .token-badge{font-size:14px;font-weight:800;color:#0f172a;}
+    .svc-tag{display:inline-block;background:#e0f2fe;color:#0369a1;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;margin-top:3px;}
+    .state-badge{font-size:11px;font-weight:800;padding:4px 8px;border-radius:20px;background:#fef3c7;color:#b45309;white-space:nowrap;}
+    .state-badge.done{background:#dcfce7;color:#15803d;}
+    .files-strip{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+    .file-chip{display:inline-flex;align-items:center;gap:5px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:6px;padding:5px 9px;font-size:11.5px;font-weight:700;color:#1e293b;text-decoration:none;}
+    .file-chip.receipt{background:#dcfce7;border-color:#86efac;color:#166534;}
+    .admin-controls{margin-top:10px;padding-top:10px;border-top:1px dashed #cbd5e1;display:flex;flex-direction:column;gap:8px;}
+    .receipt-queue-chips{display:flex;flex-wrap:wrap;gap:6px;}
+    .r-chip{background:#eff6ff;border:1px solid #93c5fd;color:#1e40af;font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;display:inline-flex;align-items:center;gap:5px;}
+    .admin-btn-row{display:flex;gap:8px;flex-wrap:wrap;}
+    .btn-attach-r{flex:1;background:#0284c7;color:#fff;border:none;border-radius:8px;padding:10px;font-size:12.5px;font-weight:800;cursor:pointer;}
+    .btn-complete{flex:1.2;background:#10b981;color:#fff;border:none;border-radius:8px;padding:10px;font-size:13px;font-weight:800;cursor:pointer;}
+    .thumb-mini{width:38px;height:38px;object-fit:cover;border-radius:5px;border:1px solid #94a3b8;}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="top-bar">
+      <h1>🏢 Vasudha Desk (Live)</h1>
+      <span id="netStatus" class="status-pill">🟢 Online • Real-Time</span>
+    </div>
+
+    <div class="role-tabs">
+      <button type="button" class="role-tab active" id="tabOperator" onclick="switchRole('operator')">📤 Operator (Send Work)</button>
+      <button type="button" class="role-tab" id="tabAdmin" onclick="switchRole('admin')">📥 Admin (My Desk) <span id="pendingBadge" style="background:#ef4444;color:#fff;border-radius:10px;padding:1px 6px;font-size:11px;display:none;">0</span></button>
+    </div>
+
+    <!-- OPERATOR VIEW -->
+    <div id="viewOperator" class="panel">
+      <div id="offlineQueueBanner" class="queue-alert"></div>
+
+      <label class="field-label">1. कार्य का प्रकार चुनें (Select Work):</label>
+      <select id="serviceSelect" onchange="renderSuggestedSlots()">
+        <option value="जाति आय निवास प्रमाण पत्र (Caste, Income, Resi. Certificate)">जाति आय निवास प्रमाण पत्र (Caste, Income, Resi. Certificate)</option>
+        <option value="पैन कार्ड (PAN Card Apply / Correction)">पैन कार्ड (PAN Card Apply / Correction)</option>
+        <option value="अन्य ऑनलाइन सेवा">अन्य ऑनलाइन सेवा</option>
+      </select>
+
+      <label class="field-label">2. दस्तावेज जोड़ें (सभी वैकल्पिक हैं / All Optional):</label>
+      <div class="doc-slots-box" id="slotsContainer"></div>
+
+      <div id="ocrStatus" class="ocr-banner">🔍 दस्तावेज से नाम पढ़ा जा रहा है (Auto-Extracting Name)...</div>
+
+      <label class="field-label">3. आवेदक का नाम (Auto-Filled / Optional):</label>
+      <input type="text" id="custName" placeholder="दस्तावेज से अपने आप भरेगा या यहाँ लिखें (अनिवार्य नहीं)">
+
+      <input type="text" id="custNote" placeholder="कोई विशेष निर्देश (Optional - जैसे: Urgent / Tatkal)">
+
+      <button type="button" class="btn-send" onclick="submitOrderFast()">⚡ तुरंत भेजें (Instant Send)</button>
+
+      <h3 style="margin:18px 0 8px;font-size:14px;color:#334155;">📋 हाल के ऑर्डर एवं रसीद (Live Status & Receipts)</h3>
+      <div id="operatorOrdersList"></div>
+    </div>
+
+    <!-- ADMIN VIEW -->
+    <div id="viewAdmin" class="panel" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
+        <span style="font-size:13px;font-weight:800;color:#1e3a8a;">🔔 लाइव कार्य सूची (7 दिन पुरानी रसीद स्वतः साफ़)</span>
+        <button type="button" onclick="enableDesktopNotifications()" style="background:#eff6ff;color:#0d6efd;border:1px solid #93c5fd;border-radius:6px;padding:5px 9px;font-size:11.5px;font-weight:700;cursor:pointer;">🔔 Enable Alerts</button>
+      </div>
+      <div id="adminOrdersList"></div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://zfsegjoguhwklzteaxfx.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_T8m7JqYY8evUeHq9ILo4lQ_tu_RmT7-';
+
+    const sb = (SUPABASE_URL.startsWith('http')) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.addEventListener('message', e => {
+        if (e.data && e.data.type === 'FLUSH_QUEUE') flushOfflineQueue();
+      });
+    }
+
+    const SERVICE_TEMPLATES = {
+      'जाति आय निवास प्रमाण पत्र (Caste, Income, Resi. Certificate)': [
+        'फोटो (Applicant Photo)',
+        'पहचान पत्र / आधार (ID Front & Back)',
+        'स्व-घोषणा पत्र / अन्य (Self Declaration)'
+      ],
+      'पैन कार्ड (PAN Card Apply / Correction)': [
+        'पासपोर्ट फोटो (Photo)',
+        'हस्ताक्षर (Signature)',
+        'पहचान पत्र फ्रंट (ID Front)',
+        'पहचान पत्र बैक (ID Back)'
+      ],
+      'अन्य ऑनलाइन सेवा': [
+        'मुख्य दस्तावेज 1 (Document 1)',
+        'दस्तावेज 2 (Document 2)'
+      ]
+    };
+
+    let currentSlots = [];
+    let adminStagedReceipts = {};
+    let liveOrders = [];
+    let isFlushing = false;
+
+    function openQueueDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('VasudhaOfflineVault', 1);
+        req.onupgradeneeded = e => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('outbox')) {
+            db.createObjectStore('outbox', { keyPath: 'localId' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveToOutbox(record) {
+      const db = await openQueueDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction('outbox', 'readwrite');
+        tx.objectStore('outbox').put(record);
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+      });
+    }
+
+    async function getAllOutbox() {
+      const db = await openQueueDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction('outbox', 'readonly');
+        const req = tx.objectStore('outbox').getAll();
+        req.onsuccess = () => res(req.result || []);
+        req.onerror = () => rej(req.error);
+      });
+    }
+
+    async function removeFromOutbox(localId) {
+      const db = await openQueueDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction('outbox', 'readwrite');
+        tx.objectStore('outbox').delete(localId);
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+      });
+    }
+
+    async function compressFileForFastUpload(file) {
+      if (!file.type.startsWith('image/')) return file;
+      return new Promise((resolve) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const maxDim = 1600;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+            else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+          }
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          c.toBlob(blob => resolve(blob || file), 'image/jpeg', 0.82);
+        };
+        img.onerror = () => resolve(file);
+        img.src = url;
+      });
+    }
+
+    async function tryAutoExtractName(file) {
+      const nameInput = document.getElementById('custName');
+      if (!file || !file.type.startsWith('image/') || nameInput.value.trim() !== '') return;
+      if (!window.Tesseract) return;
+
+      const banner = document.getElementById('ocrStatus');
+      banner.style.display = 'block';
+      try {
+        const res = await Tesseract.recognize(file, 'eng', { logger: () => {} });
+        const lines = (res.data.text || '').split('\n').map(l => l.trim()).filter(Boolean);
+        const ignoreWords = /(government|india|unique|identification|authority|income|tax|department|permanent|account|number|father|dob|date|birth|male|female|address|aadhaar|card|republic)/i;
+
+        for (let line of lines) {
+          const cleaned = line.replace(/[^a-zA-Z\s]/g, '').trim();
+          const words = cleaned.split(/\s+/).filter(w => w.length >= 2);
+          if (words.length >= 2 && words.length <= 4 && !ignoreWords.test(cleaned)) {
+            if (!nameInput.value.trim()) {
+              nameInput.value = words.map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+            }
+            break;
+          }
+        }
+      } catch (e) {
+      } finally {
+        banner.style.display = 'none';
+      }
+    }
+
+    function renderSuggestedSlots() {
+      const svc = document.getElementById('serviceSelect').value;
+      const labels = SERVICE_TEMPLATES[svc] || ['दस्तावेज 1'];
+      currentSlots = labels.map((lbl, idx) => ({
+        id: 'slot_' + Date.now() + '_' + idx,
+        label: lbl,
+        fileBlob: null,
+        fileName: '',
+        previewUrl: ''
+      }));
+      paintSlotsUI();
+    }
+
+    function addExtraDocumentSlot() {
+      const nextNum = currentSlots.length + 1;
+      currentSlots.push({
+        id: 'slot_' + Date.now() + '_' + nextNum,
+        label: 'अतिरिक्त दस्तावेज #' + nextNum + ' (Extra Doc)',
+        fileBlob: null,
+        fileName: '',
+        previewUrl: ''
+      });
+      paintSlotsUI();
+    }
+
+    function paintSlotsUI() {
+      const box = document.getElementById('slotsContainer');
+      box.innerHTML = '';
+      currentSlots.forEach((slot, idx) => {
+        const row = document.createElement('div');
+        row.className = 'slot-item' + (slot.fileBlob ? ' has-file' : '');
+        row.innerHTML = `
+          <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
+            ${slot.previewUrl ? `<img src="${slot.previewUrl}" class="thumb-mini">` : ''}
+            <div class="slot-info">
+              <span class="slot-title">${slot.label}</span>
+              <span class="slot-sub">${slot.fileBlob ? '✅ ' + slot.fileName : 'वैकल्पिक (Optional) • फोटो लें या फाइल चुनें'}</span>
+            </div>
+          </div>
+          <div class="slot-actions">
+            <input type="file" id="inp_${slot.id}" accept="image/*,application/pdf" style="display:none;" onchange="onSlotFilePicked(${idx}, this)">
+            <button type="button" class="btn-cam" onclick="document.getElementById('inp_${slot.id}').click()">📷 / 📁 चुनें</button>
+            ${slot.fileBlob ? `<button type="button" onclick="clearSlotFile(${idx})" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:6px;padding:7px 8px;font-weight:bold;cursor:pointer;">✕</button>` : ''}
+          </div>
+        `;
+        box.appendChild(row);
+      });
+
+      const plusBtn = document.createElement('button');
+      plusBtn.type = 'button';
+      plusBtn.className = 'btn-add-more';
+      plusBtn.innerText = '➕ और दस्तावेज जोड़ें (Add More Document)';
+      plusBtn.onclick = addExtraDocumentSlot;
+      box.appendChild(plusBtn);
+    }
+
+    async function onSlotFilePicked(idx, input) {
+      if (!input.files || !input.files[0]) return;
+      const rawFile = input.files[0];
+      const compressed = await compressFileForFastUpload(rawFile);
+      currentSlots[idx].fileBlob = compressed;
+      currentSlots[idx].fileName = rawFile.name;
+      currentSlots[idx].previewUrl = rawFile.type.startsWith('image/') ? URL.createObjectURL(compressed) : '';
+      paintSlotsUI();
+      tryAutoExtractName(rawFile);
+    }
+
+    function clearSlotFile(idx) {
+      currentSlots[idx].fileBlob = null;
+      currentSlots[idx].fileName = '';
+      currentSlots[idx].previewUrl = '';
+      paintSlotsUI();
+    }
+
+    async function submitOrderFast() {
+      const svc = document.getElementById('serviceSelect').value;
+      const name = document.getElementById('custName').value.trim();
+      const note = document.getElementById('custNote').value.trim();
+      const attached = currentSlots.filter(s => s.fileBlob !== null).map(s => ({
+        label: s.label,
+        fileName: s.fileName,
+        blob: s.fileBlob
+      }));
+
+      const localOrder = {
+        localId: 'loc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        service_type: svc,
+        customer_name: name,
+        notes: note,
+        files: attached,
+        created_at: new Date().toISOString()
+      };
+
+      await saveToOutbox(localOrder);
+
+      document.getElementById('custName').value = '';
+      document.getElementById('custNote').value = '';
+      renderSuggestedSlots();
+      renderAllLists();
+
+      if ('serviceWorker' in navigator && 'SyncManager' in window) {
+        navigator.serviceWorker.ready.then(reg => reg.sync.register('vasudha-bg-sync')).catch(() => {});
+      }
+      flushOfflineQueue();
+    }
+
+    async function flushOfflineQueue() {
+      if (isFlushing || !sb || !navigator.onLine) {
+        updateOutboxBanner();
+        return;
+      }
+      isFlushing = true;
+      try {
+        const queued = await getAllOutbox();
+        updateOutboxBanner(queued.length);
+
+        for (const item of queued) {
+          const uploadedDocs = [];
+          for (let i = 0; i < item.files.length; i++) {
+            const f = item.files[i];
+            const ext = (f.fileName.split('.').pop() || 'jpg').toLowerCase();
+            const path = `orders/${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}.${ext}`;
+            const { error: upErr } = await sb.storage.from('vasudha-files').upload(path, f.blob, { upsert: true });
+            if (upErr) throw upErr;
+            const { data: pub } = sb.storage.from('vasudha-files').getPublicUrl(path);
+            uploadedDocs.push({ label: f.label, name: f.fileName, url: pub.publicUrl, path: path });
+          }
+
+          const { error: insErr } = await sb.from('vasudha_orders').insert({
+            service_type: item.service_type,
+            customer_name: item.customer_name || null,
+            notes: item.notes || null,
+            customer_docs: uploadedDocs,
+            status: 'pending'
+          });
+          if (insErr) throw insErr;
+
+          await removeFromOutbox(item.localId);
+        }
+      } catch (e) {
+      } finally {
+        isFlushing = false;
+        updateOutboxBanner();
+        fetchLiveOrders();
+      }
+    }
+
+    async function updateOutboxBanner(countOverride) {
+      const queued = countOverride !== undefined ? countOverride : (await getAllOutbox()).length;
+      const el = document.getElementById('offlineQueueBanner');
+      if (queued > 0) {
+        el.style.display = 'block';
+        el.innerText = `⏳ ${queued} ऑर्डर ऑफलाइन सेव हैं — इंटरनेट आते ही बिना अनुमति अपने आप अपलोड हो जाएंगे...`;
+      } else {
+        el.style.display = 'none';
+      }
+    }
+
+    async function runSevenDayAutoCleanup() {
+      if (!sb) return;
+      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+      const { data: oldRows } = await sb
+        .from('vasudha_orders')
+        .select('id, customer_docs, receipt_docs')
+        .eq('status', 'completed')
+        .lt('completed_at', sevenDaysAgo);
+
+      if (oldRows && oldRows.length > 0) {
+        const pathsToDelete = [];
+        oldRows.forEach(r => {
+          (r.customer_docs || []).forEach(d => { if (d.path) pathsToDelete.push(d.path); });
+          (r.receipt_docs || []).forEach(d => { if (d.path) pathsToDelete.push(d.path); });
+        });
+        if (pathsToDelete.length > 0) {
+          await sb.storage.from('vasudha-files').remove(pathsToDelete);
+        }
+        const ids = oldRows.map(r => r.id);
+        await sb.from('vasudha_orders').delete().in('id', ids);
+      }
+    }
+
+    async function fetchLiveOrders() {
+      if (!sb) return;
+      const { data } = await sb
+        .from('vasudha_orders')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(40);
+      if (data) {
+        liveOrders = data;
+        renderAllLists();
+      }
+    }
+
+    function onAdminPickReceipts(orderId, input) {
+      if (!input.files || input.files.length === 0) return;
+      if (!adminStagedReceipts[orderId]) adminStagedReceipts[orderId] = [];
+      for (const f of input.files) {
+        adminStagedReceipts[orderId].push(f);
+      }
+      input.value = '';
+      renderAllLists();
+    }
+
+    function removeAdminStagedReceipt(orderId, idx) {
+      if (!adminStagedReceipts[orderId]) return;
+      adminStagedReceipts[orderId].splice(idx, 1);
+      renderAllLists();
+    }
+
+    async function completeOrderWithOptionalReceipts(orderId) {
+      if (!sb) return;
+      const files = adminStagedReceipts[orderId] || [];
+      const uploadedReceipts = [];
+
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        const compressed = await compressFileForFastUpload(f);
+        const ext = (f.name.split('.').pop() || 'pdf').toLowerCase();
+        const path = `receipts/${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}.${ext}`;
+        const { error: upErr } = await sb.storage.from('vasudha-files').upload(path, compressed, { upsert: true });
+        if (upErr) { alert('Upload Error: ' + upErr.message); return; }
+        const { data: pub } = sb.storage.from('vasudha-files').getPublicUrl(path);
+        uploadedReceipts.push({ name: f.name, url: pub.publicUrl, path: path });
+      }
+
+      const { error } = await sb.from('vasudha_orders').update({
+        status: 'completed',
+        receipt_docs: uploadedReceipts,
+        completed_at: new Date().toISOString()
+      }).eq('id', orderId);
+
+      if (error) { alert('Error: ' + error.message); return; }
+      delete adminStagedReceipts[orderId];
+      fetchLiveOrders();
+    }
+
+    async function renderAllLists() {
+      const queued = await getAllOutbox();
+      const opBox = document.getElementById('operatorOrdersList');
+      const adBox = document.getElementById('adminOrdersList');
+      opBox.innerHTML = '';
+      adBox.innerHTML = '';
+
+      queued.forEach(q => {
+        const label = q.customer_name ? `Vasudha (Syncing...) - ${q.customer_name}` : 'Vasudha (Syncing...)';
+        const div = document.createElement('div');
+        div.className = 'order-card';
+        div.innerHTML = `
+          <div class="order-top">
+            <div><div class="token-badge">${label}</div><span class="svc-tag">${q.service_type}</span></div>
+            <span class="state-badge">⏳ Auto-Uploading (${q.files.length} files)</span>
+          </div>
+        `;
+        opBox.appendChild(div);
+      });
+
+      let pendingCount = 0;
+      liveOrders.forEach(o => {
+        if (o.status === 'pending') pendingCount++;
+        const isDone = o.status === 'completed';
+
+        const custChips = (o.customer_docs || []).map(d =>
+          `<a class="file-chip" href="${d.url}" target="_blank" download>📄 ${d.label || d.name}</a>`
+        ).join('');
+
+        const recChips = (o.receipt_docs || []).map(r =>
+          `<a class="file-chip receipt" href="${r.url}" target="_blank" download>✅ Receipt: ${r.name}</a>`
+        ).join('');
+
+        const opCard = document.createElement('div');
+        opCard.className = 'order-card' + (isDone ? ' completed' : '');
+        opCard.innerHTML = `
+          <div class="order-top">
+            <div>
+              <div class="token-badge">${o.token_label}</div>
+              <span class="svc-tag">${o.service_type}</span>
+              ${o.notes ? `<div style="font-size:11.5px;color:#475569;margin-top:4px;">📝 ${o.notes}</div>` : ''}
+            </div>
+            <span class="state-badge ${isDone ? 'done' : ''}">${isDone ? '✅ Completed' : '🕒 Processing'}</span>
+          </div>
+          <div class="files-strip">${custChips}${recChips}</div>
+        `;
+        opBox.appendChild(opCard);
+
+        const staged = adminStagedReceipts[o.id] || [];
+        const stagedHtml = staged.map((f, idx) =>
+          `<span class="r-chip">📎 ${f.name} <button type="button" onclick="removeAdminStagedReceipt('${o.id}',${idx})" style="border:none;background:none;color:#ef4444;font-weight:bold;cursor:pointer;">✕</button></span>`
+        ).join('');
+
+        const adCard = document.createElement('div');
+        adCard.className = 'order-card' + (isDone ? ' completed' : '');
+        adCard.innerHTML = `
+          <div class="order-top">
+            <div>
+              <div class="token-badge">${o.token_label}</div>
+              <span class="svc-tag">${o.service_type}</span>
+              ${o.notes ? `<div style="font-size:11.5px;color:#475569;margin-top:4px;">📝 ${o.notes}</div>` : ''}
+            </div>
+            <span class="state-badge ${isDone ? 'done' : ''}">${isDone ? '✅ Done' : '🔔 New'}</span>
+          </div>
+          <div class="files-strip">${custChips}${recChips}</div>
+          ${!isDone ? `
+            <div class="admin-controls">
+              ${stagedHtml ? `<div class="receipt-queue-chips">${stagedHtml}</div>` : ''}
+              <div class="admin-btn-row">
+                <input type="file" id="rec_${o.id}" multiple accept="image/*,application/pdf" style="display:none;" onchange="onAdminPickReceipts('${o.id}', this)">
+                <button type="button" class="btn-attach-r" onclick="document.getElementById('rec_${o.id}').click()">
+                  ${staged.length > 0 ? '➕ और रसीद जोड़ें (Add More)' : '📎 रसीद अपलोड (Optional)'}
+                </button>
+                <button type="button" class="btn-complete" onclick="completeOrderWithOptionalReceipts('${o.id}')">
+                  ✅ Mark as Complete
+                </button>
+              </div>
+            </div>
+          ` : ''}
+        `;
+        adBox.appendChild(adCard);
+      });
+
+      const badge = document.getElementById('pendingBadge');
+      badge.innerText = pendingCount;
+      badge.style.display = pendingCount > 0 ? 'inline-block' : 'none';
+    }
+
+    function switchRole(role) {
+      document.getElementById('tabOperator').classList.toggle('active', role === 'operator');
+      document.getElementById('tabAdmin').classList.toggle('active', role === 'admin');
+      document.getElementById('viewOperator').style.display = role === 'operator' ? 'block' : 'none';
+      document.getElementById('viewAdmin').style.display = role === 'admin' ? 'block' : 'none';
+      if (role === 'admin') runSevenDayAutoCleanup();
+    }
+
+    function enableDesktopNotifications() {
+      if ('Notification' in window) Notification.requestPermission();
+    }
+
+    function playAlertChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.35);
+        osc.stop(ctx.currentTime + 0.35);
+      } catch (e) {}
+    }
+
+    function updateOnlineStatus() {
+      const el = document.getElementById('netStatus');
+      if (navigator.onLine) {
+        el.innerText = '🟢 Online • Real-Time';
+        el.classList.remove('offline');
+        flushOfflineQueue();
+      } else {
+        el.innerText = '🔴 Offline • Auto-Queue Active';
+        el.classList.add('offline');
+      }
+    }
+
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+
+    renderSuggestedSlots();
+    updateOnlineStatus();
+
+    if (sb) {
+      fetchLiveOrders();
+      runSevenDayAutoCleanup();
+      sb.channel('vasudha-live-channel')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'vasudha_orders' }, (payload) => {
+          fetchLiveOrders();
+          if (payload.eventType === 'INSERT') {
+            playAlertChime();
+            if ('Notification' in window && Notification.permission === 'granted') {
+              new Notification('🆕 नया कार्य: ' + (payload.new.token_label || 'Vasudha Order'), {
+                body: payload.new.service_type
+              });
+            }
+          } else if (payload.eventType === 'UPDATE' && payload.new.status === 'completed') {
+            playAlertChime();
+          }
+        })
+        .subscribe();
+    }
+  </script>
+</body>
+</html>
