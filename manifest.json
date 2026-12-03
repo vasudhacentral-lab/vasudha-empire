@@ -1,20 +1,18 @@
 {
-  "name": "Vasudha Kendra",
-  "short_name": "Vasudha",
-  "start_url": "/",
+  "id": "/index.html",
+  "name": "Vasudha Kendra Tools Portal",
+  "short_name": "Vasudha Tools",
+  "start_url": "/index.html",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#0d6efd",
+  "background_color": "#f1f5f9",
   "theme_color": "#0d6efd",
   "icons": [
     {
-      "src": "https://lh3.googleusercontent.com/d/1_HuK6cSbUY8NRMBwvvO7feSnNOowD42v",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "https://lh3.googleusercontent.com/d/1_HuK6cSbUY8NRMBwvvO7feSnNOowD42v",
+      "src": "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
