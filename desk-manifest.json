@@ -1,0 +1,17 @@
+{
+  "id": "/desk.html",
+  "name": "Vasudha Desk (Live Orders)",
+  "short_name": "Vasudha Desk",
+  "start_url": "/desk.html",
+  "scope": "/desk.html",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#0d6efd",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2991/2991112.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
