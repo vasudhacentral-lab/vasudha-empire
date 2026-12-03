@@ -1,5 +1,22 @@
 {
   "id": "/index.html",
+  "name": "वसुधा केंद्र ऐप एवं बिलिंग",
+  "short_name": "वसुधा केंद्र",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#eef2f6",
+  "theme_color": "#0d6efd",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}{
+  "id": "/index.html",
   "name": "Vasudha Kendra Tools Portal",
   "short_name": "Vasudha Tools",
   "start_url": "/index.html",
