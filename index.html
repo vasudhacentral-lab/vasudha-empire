@@ -103,7 +103,7 @@
     .opt-tag { font-size: 11px; font-weight: 500; color: #64748b; background: #f1f5f9; padding: 1px 6px; border-radius: 4px; }
     .req-tag { font-size: 11px; font-weight: 600; color: #dc2626; background: #fee2e2; padding: 1px 6px; border-radius: 4px; }
     
-    input[type="text"], input[type="tel"], input[type="number"], select { 
+    input[type="text"], input[type="tel"], input[type="number"], input[type="password"], select { 
       width: 100%; 
       padding: 11px 12px; 
       border: 1.5px solid #e2e8f0; 
@@ -122,6 +122,23 @@
     .touch-upload-btn.uploaded-btn { border-style: solid; border-color: #10b981; background: #f0fdf4; color: #065f46; }
     .preview-box { width: 100%; max-height: 150px; object-fit: contain; border-radius: 8px; margin-top: 8px; display: none; border: 1.5px solid #cbd5e1; background: #f8fafc; cursor: pointer; }
 
+    .aadhar-section-box {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .aadhar-section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #1e3a8a;
+      margin-bottom: 8px;
+    }
+
     .btn-add-extra-doc {
       width: 100%;
       background: #eff6ff;
@@ -136,7 +153,7 @@
       margin-bottom: 8px;
     }
     .extra-slot-card {
-      background: #f8fafc;
+      background: #ffffff;
       border: 1.5px solid #cbd5e1;
       border-radius: 10px;
       padding: 10px;
@@ -180,6 +197,14 @@
       box-shadow: 0 2px 6px rgba(0,0,0,0.06);
     }
 
+    .admin-login-box {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+
     .order-card { background: #fff; border: 1.5px solid #cbd5e1; border-radius: 11px; padding: 12px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
     .order-card.completed { border-color: #86efac; background: #f0fdf4; }
     .order-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
@@ -187,9 +212,40 @@
     .svc-tag { display: inline-block; background: #e0f2fe; color: #0369a1; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; margin-top: 3px; }
     .state-badge { font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 20px; background: #fef3c7; color: #b45309; white-space: nowrap; }
     .state-badge.done { background: #dcfce7; color: #15803d; }
+    .btn-card-delete {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+      border-radius: 6px;
+      width: 26px;
+      height: 26px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
     .files-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .file-chip { display: inline-flex; align-items: center; gap: 5px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 9px; font-size: 11.5px; font-weight: 700; color: #1e293b; text-decoration: none; }
-    .file-chip.receipt { background: #dcfce7; border-color: #86efac; color: #166534; }
+    .file-chip.collage-chip { background: #e0e7ff; border-color: #818cf8; color: #1e1b4b; }
+    .btn-download-receipt-op {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      margin-top: 8px;
+      background: #10b981;
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-decoration: none;
+      box-shadow: 0 2px 6px rgba(16,185,129,0.25);
+    }
     .admin-controls { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1; display: flex; flex-direction: column; gap: 8px; }
     .receipt-queue-chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .r-chip { background: #eff6ff; border: 1px solid #93c5fd; color: #1e40af; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 5px; }
@@ -359,11 +415,11 @@
   
   <div class="app-body">
     
-    <!-- 1. Naya Avedan (Integrated Real-Time Vasudha Desk + Crop/Rotate/Preview) -->
+    <!-- 1. Naya Avedan -->
     <div class="app-card" id="applyView">
       <div class="desk-mode-bar">
         <button type="button" class="desk-sub-btn active" id="subTabOperator" onclick="switchDeskSubView('operator')">📤 आवेदन भेजें (Operator)</button>
-        <button type="button" class="desk-sub-btn" id="subTabAdmin" onclick="switchDeskSubView('admin')">📥 प्राप्त कार्य / रसीद <span id="adminPendingPill" style="background:#ef4444;color:#fff;border-radius:10px;padding:1px 6px;font-size:10.5px;display:none;">0</span></button>
+        <button type="button" class="desk-sub-btn" id="subTabAdmin" onclick="switchDeskSubView('admin')">🔒 Admin Desk <span id="adminPendingPill" style="background:#ef4444;color:#fff;border-radius:10px;padding:1px 6px;font-size:10.5px;display:none;">0</span></button>
       </div>
 
       <!-- OPERATOR SUBMIT & LIVE FEED -->
@@ -403,6 +459,17 @@
             <img id="prev_photo" class="preview-box" title="दोबारा क्रॉप/रोटेट करने के लिए क्लिक करें" onclick="reEditStoredImage('photo')">
           </div>
 
+          <!-- PAN SIGN SLOT (Compulsory ONLY when PAN Card is selected) -->
+          <div class="input-group" id="panSignGroup" style="display:none;">
+            <label class="input-label">
+              <span>हस्ताक्षर (Sign) *</span>
+              <span class="req-tag">अनिवार्य</span>
+            </label>
+            <div class="touch-upload-btn req-btn" id="btnPanSign" onclick="triggerFileSelect('fPanSign')">✍️ हस्ताक्षर (Sign) अपलोड करें *</div>
+            <input type="file" id="fPanSign" accept="image/*" style="display:none;" onchange="openCropper(this, 'panSign')">
+            <img id="prev_panSign" class="preview-box" title="दोबारा क्रॉप/रोटेट करने के लिए क्लिक करें" onclick="reEditStoredImage('panSign')">
+          </div>
+
           <!-- SLOT 2: PARCHI (Compulsory for Jati/Aay/Niwas) -->
           <div class="input-group">
             <label class="input-label">
@@ -414,11 +481,63 @@
             <img id="prev_parchi" class="preview-box" title="दोबारा क्रॉप/रोटेट करने के लिए क्लिक करें" onclick="reEditStoredImage('parchi')">
           </div>
 
+          <!-- AADHAAR AUTO-COLLAGE SECTION (Below Parchi: Front + Back + Plus Button) -->
+          <div class="aadhar-section-box">
+            <div class="aadhar-section-title">
+              <span>🪪 आधार कार्ड (Auto-Collage बनेगा)</span>
+              <span class="opt-tag">Front + Back + ➕</span>
+            </div>
+
+            <div class="input-group" style="margin-bottom:8px;">
+              <label class="input-label"><span>आधार आगे का भाग (Aadhar Front)</span><span class="opt-tag">Optional</span></label>
+              <div class="touch-upload-btn" id="btnAadharFront" onclick="triggerFileSelect('fAadharFront')">📷 आधार Front चुनें</div>
+              <input type="file" id="fAadharFront" accept="image/*" style="display:none;" onchange="openCropper(this, 'aadharFront')">
+              <img id="prev_aadharFront" class="preview-box" onclick="reEditStoredImage('aadharFront')">
+            </div>
+
+            <div class="input-group" style="margin-bottom:8px;">
+              <label class="input-label"><span>आधार पीछे का भाग (Aadhar Back)</span><span class="opt-tag">Optional</span></label>
+              <div class="touch-upload-btn" id="btnAadharBack" onclick="triggerFileSelect('fAadharBack')">📷 आधार Back चुनें</div>
+              <input type="file" id="fAadharBack" accept="image/*" style="display:none;" onchange="openCropper(this, 'aadharBack')">
+              <img id="prev_aadharBack" class="preview-box" onclick="reEditStoredImage('aadharBack')">
+            </div>
+
+            <div id="extraAadharContainer"></div>
+
+            <button type="button" class="btn-add-extra-doc" style="margin-bottom:0;" onclick="addExtraAadharRow()">
+              ➕ और आधार पेज जोड़ें (Add More Aadhar to Collage)
+            </button>
+          </div>
+
+          <!-- AUTOMATIC SUPPORTIVE SLOTS FOR JATI / AAY / NIWAS (Non-Mandatory) -->
+          <div id="jatiAayNiwasSupportiveGroup">
+            <div class="input-group">
+              <label class="input-label"><span>निवास सहायक दस्तावेज (Nivas Supportive)</span><span class="opt-tag">अनिवार्य नहीं</span></label>
+              <div class="touch-upload-btn" id="btnNivasSup" onclick="triggerFileSelect('fNivasSup')">📄 Nivas Supportive चुनें</div>
+              <input type="file" id="fNivasSup" accept="image/*" style="display:none;" onchange="openCropper(this, 'nivasSup')">
+              <img id="prev_nivasSup" class="preview-box" onclick="reEditStoredImage('nivasSup')">
+            </div>
+
+            <div class="input-group">
+              <label class="input-label"><span>आय सहायक दस्तावेज (Aay Supportive)</span><span class="opt-tag">अनिवार्य नहीं</span></label>
+              <div class="touch-upload-btn" id="btnAaySup" onclick="triggerFileSelect('fAaySup')">📄 Aay Supportive चुनें</div>
+              <input type="file" id="fAaySup" accept="image/*" style="display:none;" onchange="openCropper(this, 'aaySup')">
+              <img id="prev_aaySup" class="preview-box" onclick="reEditStoredImage('aaySup')">
+            </div>
+
+            <div class="input-group">
+              <label class="input-label"><span>जाति सहायक दस्तावेज (Caste Supportive)</span><span class="opt-tag">अनिवार्य नहीं</span></label>
+              <div class="touch-upload-btn" id="btnCasteSup" onclick="triggerFileSelect('fCasteSup')">📄 Caste Supportive चुनें</div>
+              <input type="file" id="fCasteSup" accept="image/*" style="display:none;" onchange="openCropper(this, 'casteSup')">
+              <img id="prev_casteSup" class="preview-box" onclick="reEditStoredImage('casteSup')">
+            </div>
+          </div>
+
           <!-- EXTRA DOCUMENTS ADDED VIA PLUS (+) BUTTON -->
           <div id="extraDocsContainer"></div>
 
           <button type="button" class="btn-add-extra-doc" onclick="addExtraDocumentRow()">
-            ➕ और दस्तावेज जोड़ें (Add Extra Document / ID / Form)
+            ➕ और दस्तावेज जोड़ें (Add Extra Document)
           </button>
 
           <button type="submit" id="subBtn" class="btn-submit-main">⚡ आवेदन जमा करें और टोकन नंबर पाएं</button>
@@ -430,16 +549,29 @@
         <div id="operatorLiveOrdersList"></div>
       </div>
 
-      <!-- ADMIN DESK PANEL (Multi-File Receipt Upload + 1-Tap Complete + 7-Day Auto-Cleanup) -->
+      <!-- ADMIN DESK PANEL (Password Protected: Vasudha / 12345) -->
       <div id="deskAdminPanel" style="display:none;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:6px; flex-wrap:wrap;">
-          <span style="font-size:12px; font-weight:800; color:#1e3a8a;">🔔 लाइव कार्य (7 दिन पुरानी रसीद स्वतः साफ़)</span>
-          <div style="display:flex; gap:6px;">
-            <button type="button" onclick="fetchLiveDeskOrders()" style="background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; border-radius:6px; padding:5px 8px; font-size:11px; font-weight:700; cursor:pointer;">🔄 Refresh</button>
-            <button type="button" onclick="enableDesktopNotifications()" style="background:#eff6ff; color:#0d6efd; border:1px solid #93c5fd; border-radius:6px; padding:5px 8px; font-size:11px; font-weight:700; cursor:pointer;">🔔 Alerts</button>
-          </div>
+        <!-- Login Gate -->
+        <div id="adminLoginGate" class="admin-login-box">
+          <h4 style="margin:0 0 6px; font-size:15px; color:#0f172a;">🔐 Admin Login Required</h4>
+          <p style="margin:0 0 12px; font-size:12px; color:#64748b;">डेटा देखने और रसीद अपलोड करने के लिए लॉगिन करें</p>
+          <input type="text" id="adminLoginUser" placeholder="User ID" autocomplete="off" style="margin-bottom:8px;">
+          <input type="password" id="adminLoginPass" placeholder="Password" autocomplete="off" style="margin-bottom:10px;" onkeydown="if(event.key==='Enter') verifyAdminLogin()">
+          <button type="button" class="btn-submit-main" style="margin-top:0; background:#0d6efd;" onclick="verifyAdminLogin()">🔓 Login to Admin Desk</button>
         </div>
-        <div id="adminLiveOrdersList"></div>
+
+        <!-- Unlocked Admin Content -->
+        <div id="adminUnlockedContent" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:6px; flex-wrap:wrap;">
+            <span style="font-size:12px; font-weight:800; color:#1e3a8a;">🔔 लाइव कार्य सूची</span>
+            <div style="display:flex; gap:6px;">
+              <button type="button" onclick="fetchLiveDeskOrders()" style="background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; border-radius:6px; padding:5px 8px; font-size:11px; font-weight:700; cursor:pointer;">🔄 Refresh</button>
+              <button type="button" onclick="enableDesktopNotifications()" style="background:#eff6ff; color:#0d6efd; border:1px solid #93c5fd; border-radius:6px; padding:5px 8px; font-size:11px; font-weight:700; cursor:pointer;">🔔 Alerts</button>
+              <button type="button" onclick="logoutAdminDesk()" style="background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; border-radius:6px; padding:5px 8px; font-size:11px; font-weight:700; cursor:pointer;">🔒 Lock</button>
+            </div>
+          </div>
+          <div id="adminLiveOrdersList"></div>
+        </div>
       </div>
     </div>
 
@@ -567,7 +699,7 @@
     </div>
   </div>
 
-  <!-- Appropriate Sized Crop Modal (Same Photo/Document Editing Tools Preserved) -->
+  <!-- Appropriate Sized Crop Modal -->
   <div id="cropModal">
     <div class="crop-modal-inner">
       <div id="cropContainer"><img id="cropImg" src=""></div>
@@ -690,12 +822,40 @@
     var webcamStream = null;
     var webcamModeType = '';
 
-    var imagesStore = { photo: '', parchi: '', productImg: '' };
-    var extraDocSlots = []; // [{ id, label, dataUrl }]
+    var imagesStore = {
+      photo: '',
+      panSign: '',
+      parchi: '',
+      aadharFront: '',
+      aadharBack: '',
+      nivasSup: '',
+      aaySup: '',
+      casteSup: '',
+      productImg: ''
+    };
+    var extraAadharSlots = [];
+    var extraDocSlots = [];
     var adminStagedReceipts = {};
     var liveOrders = [];
     var isFlushing = false;
     var lastSyncError = '';
+    var isAdminLoggedIn = (sessionStorage.getItem('vasudha_admin_auth') === '1');
+
+    function getAdminHiddenIds() {
+      try {
+        return JSON.parse(localStorage.getItem('vasudha_admin_hidden_ids') || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function addAdminHiddenId(orderId) {
+      var list = getAdminHiddenIds();
+      if (list.indexOf(orderId) === -1) {
+        list.push(orderId);
+        localStorage.setItem('vasudha_admin_hidden_ids', JSON.stringify(list));
+      }
+    }
 
     function triggerFileSelect(id) {
       var inp = document.getElementById(id);
@@ -718,20 +878,49 @@
       document.getElementById('deskOperatorPanel').style.display = (mode === 'operator' ? 'block' : 'none');
       document.getElementById('deskAdminPanel').style.display = (mode === 'admin' ? 'block' : 'none');
       if (mode === 'admin') {
-        fetchLiveDeskOrders();
-        runSevenDayAutoCleanup();
+        updateAdminAuthUI();
+        if (isAdminLoggedIn) fetchLiveDeskOrders();
       }
     }
 
-    // Service Selection: Compulsory Photo + Parchi ONLY for Jati/Aay/Niwas
+    function updateAdminAuthUI() {
+      document.getElementById('adminLoginGate').style.display = isAdminLoggedIn ? 'none' : 'block';
+      document.getElementById('adminUnlockedContent').style.display = isAdminLoggedIn ? 'block' : 'none';
+    }
+
+    function verifyAdminLogin() {
+      var u = document.getElementById('adminLoginUser').value.trim();
+      var p = document.getElementById('adminLoginPass').value.trim();
+      if (u === 'Vasudha' && p === '12345') {
+        isAdminLoggedIn = true;
+        sessionStorage.setItem('vasudha_admin_auth', '1');
+        document.getElementById('adminLoginUser').value = '';
+        document.getElementById('adminLoginPass').value = '';
+        updateAdminAuthUI();
+        fetchLiveDeskOrders();
+      } else {
+        alert('गलत User ID या Password! कृपया सही विवरण डालें।');
+      }
+    }
+
+    function logoutAdminDesk() {
+      isAdminLoggedIn = false;
+      sessionStorage.removeItem('vasudha_admin_auth');
+      updateAdminAuthUI();
+    }
+
     function onServiceTypeChanged() {
       var svc = document.getElementById('cService').value;
       var isJatiAayNiwas = (svc === 'JATI AAY NIWAS PRAMAN PATRA');
+      var isPanCard = (svc === 'PAN CARD');
 
       var tagPhoto = document.getElementById('tagPhoto');
       var tagParchi = document.getElementById('tagParchi');
       var btnPhoto = document.getElementById('btnPhoto');
       var btnParchi = document.getElementById('btnParchi');
+
+      document.getElementById('panSignGroup').style.display = isPanCard ? 'block' : 'none';
+      document.getElementById('jatiAayNiwasSupportiveGroup').style.display = isJatiAayNiwas ? 'block' : 'none';
 
       if (isJatiAayNiwas) {
         tagPhoto.className = 'req-tag';
@@ -762,13 +951,44 @@
       }
     }
 
-    // Extra Document Slots via Plus (+) Button (Uses the same Crop/Rotate/Preview modal)
+    function addExtraAadharRow() {
+      var idx = extraAadharSlots.length + 3;
+      var slotId = 'aadharExtra_' + Date.now() + '_' + idx;
+      extraAadharSlots.push({ id: slotId, dataUrl: '' });
+      renderExtraAadharRows();
+    }
+
+    function removeExtraAadharRow(slotId) {
+      extraAadharSlots = extraAadharSlots.filter(function(s) { return s.id !== slotId; });
+      renderExtraAadharRows();
+    }
+
+    function renderExtraAadharRows() {
+      var container = document.getElementById('extraAadharContainer');
+      container.innerHTML = '';
+      extraAadharSlots.forEach(function(slot, i) {
+        var card = document.createElement('div');
+        card.className = 'extra-slot-card';
+        card.innerHTML =
+          '<div class="extra-slot-top">' +
+            '<span>🪪 आधार पेज #' + (i + 3) + ' (Collage में जुड़ेगा)</span>' +
+            '<button type="button" onclick="removeExtraAadharRow(\'' + slot.id + '\')" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:5px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer;">✕ हटाएं</button>' +
+          '</div>' +
+          '<div class="touch-upload-btn ' + (slot.dataUrl ? 'uploaded-btn' : '') + '" onclick="triggerFileSelect(\'file_' + slot.id + '\')">' +
+            (slot.dataUrl ? '✅ आधार पेज तैयार (दोबारा क्रॉप हेतु क्लिक करें)' : '📷 आधार पेज चुनें / क्रॉप करें') +
+          '</div>' +
+          '<input type="file" id="file_' + slot.id + '" accept="image/*" style="display:none;" onchange="openCropper(this, \'' + slot.id + '\')">' +
+          '<img id="prev_' + slot.id + '" class="preview-box" src="' + (slot.dataUrl || '') + '" style="display:' + (slot.dataUrl ? 'block' : 'none') + ';" onclick="reEditStoredImage(\'' + slot.id + '\')">';
+        container.appendChild(card);
+      });
+    }
+
     function addExtraDocumentRow() {
       var idx = extraDocSlots.length + 1;
       var slotId = 'extra_' + Date.now() + '_' + idx;
       extraDocSlots.push({
         id: slotId,
-        label: 'अतिरिक्त दस्तावेज #' + idx + ' (ID / Form / Other)',
+        label: 'अतिरिक्त दस्तावेज #' + idx + ' (Extra Doc)',
         dataUrl: ''
       });
       renderExtraDocumentRows();
@@ -801,11 +1021,14 @@
 
     function reEditStoredImage(key) {
       var existingSrc = '';
-      if (key === 'photo' || key === 'parchi') {
+      if (imagesStore.hasOwnProperty(key)) {
         existingSrc = imagesStore[key];
+      } else if (key.startsWith('aadharExtra_')) {
+        var aSlot = extraAadharSlots.find(function(s) { return s.id === key; });
+        if (aSlot) existingSrc = aSlot.dataUrl;
       } else {
-        var found = extraDocSlots.find(function(s) { return s.id === key; });
-        if (found) existingSrc = found.dataUrl;
+        var dSlot = extraDocSlots.find(function(s) { return s.id === key; });
+        if (dSlot) existingSrc = dSlot.dataUrl;
       }
       if (!existingSrc) return;
 
@@ -820,7 +1043,44 @@
       cropperInstance = new Cropper(imgEl, { viewMode: 1, autoCropArea: 0.95, aspectRatio: NaN });
     }
 
-    // Auto-OCR Name Extraction
+    async function buildMultiAadharCollage(dataUrls) {
+      if (!dataUrls || dataUrls.length === 0) return '';
+      var loadedImgs = await Promise.all(dataUrls.map(function(src) {
+        return new Promise(function(resolve) {
+          var im = new Image();
+          im.onload = function() { resolve(im); };
+          im.onerror = function() { resolve(null); };
+          im.src = src;
+        });
+      }));
+      loadedImgs = loadedImgs.filter(Boolean);
+      if (loadedImgs.length === 0) return '';
+
+      var maxW = 0;
+      var totalH = 0;
+      var gap = 24;
+      loadedImgs.forEach(function(im, idx) {
+        if (im.width > maxW) maxW = im.width;
+        totalH += im.height + (idx > 0 ? gap : 0);
+      });
+
+      var canvas = document.createElement('canvas');
+      canvas.width = maxW;
+      canvas.height = totalH;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      var y = 0;
+      loadedImgs.forEach(function(im) {
+        var x = Math.round((maxW - im.width) / 2);
+        ctx.drawImage(im, x, y);
+        y += im.height + gap;
+      });
+
+      return canvas.toDataURL('image/jpeg', 0.80);
+    }
+
     async function tryAutoExtractNameFromDataUrl(dataUrl) {
       var nameInput = document.getElementById('cName');
       if (!dataUrl || nameInput.value.trim() !== '' || !window.Tesseract) return;
@@ -866,7 +1126,6 @@
       } catch(e) {}
     }
 
-    // --- Webcam Handling ---
     async function openWebcamModal(mode, fieldId, btnId) {
       webcamModeType = mode;
       activeBarcodeField = fieldId || '';
@@ -1230,7 +1489,6 @@
       document.body.appendChild(script);
     }
 
-    // --- Same Photo/Document Cropper & Preview Modal ---
     function openCropper(inp, key) {
       if (!inp.files || !inp.files[0]) return;
       isBarcodeCropMode = false;
@@ -1270,20 +1528,39 @@
 
       var maxDim = 1200;
       var quality = 0.78;
-      if (targetKey === 'photo') { maxDim = 550; quality = 0.72; }
+      if (targetKey === 'photo' || targetKey === 'panSign') { maxDim = 550; quality = 0.72; }
       
       var canvas = cropperInstance.getCroppedCanvas({ maxWidth: maxDim, maxHeight: maxDim });
       var compressedData = canvas.toDataURL('image/jpeg', quality);
 
-      if (targetKey === 'photo' || targetKey === 'parchi') {
+      var btnMap = {
+        photo: { btn: 'btnPhoto', text: '✅ फोटो सेव (दोबारा क्रॉप हेतु फोटो पर क्लिक करें)' },
+        panSign: { btn: 'btnPanSign', text: '✅ हस्ताक्षर (Sign) सेव' },
+        parchi: { btn: 'btnParchi', text: '✅ पर्ची सेव (दोबारा क्रॉप हेतु फोटो पर क्लिक करें)' },
+        aadharFront: { btn: 'btnAadharFront', text: '✅ आधार Front सेव' },
+        aadharBack: { btn: 'btnAadharBack', text: '✅ आधार Back सेव' },
+        nivasSup: { btn: 'btnNivasSup', text: '✅ Nivas Supportive सेव' },
+        aaySup: { btn: 'btnAaySup', text: '✅ Aay Supportive सेव' },
+        casteSup: { btn: 'btnCasteSup', text: '✅ Caste Supportive सेव' }
+      };
+
+      if (btnMap[targetKey]) {
         imagesStore[targetKey] = compressedData;
         var p = document.getElementById('prev_' + targetKey);
-        p.src = compressedData;
-        p.style.display = 'block';
-        var btn = document.getElementById(targetKey === 'photo' ? 'btnPhoto' : 'btnParchi');
+        if (p) {
+          p.src = compressedData;
+          p.style.display = 'block';
+        }
+        var btn = document.getElementById(btnMap[targetKey].btn);
         if (btn) {
           btn.className = 'touch-upload-btn uploaded-btn';
-          btn.innerText = targetKey === 'photo' ? '✅ फोटो सेव (दोबारा क्रॉप हेतु फोटो पर क्लिक करें)' : '✅ पर्ची सेव (दोबारा क्रॉप हेतु फोटो पर क्लिक करें)';
+          btn.innerText = btnMap[targetKey].text;
+        }
+      } else if (targetKey.startsWith('aadharExtra_')) {
+        var aSlot = extraAadharSlots.find(function(s) { return s.id === targetKey; });
+        if (aSlot) {
+          aSlot.dataUrl = compressedData;
+          renderExtraAadharRows();
         }
       } else {
         var slot = extraDocSlots.find(function(s) { return s.id === targetKey; });
@@ -1297,7 +1574,6 @@
       closeCropper();
     }
 
-    // --- IndexedDB Offline Vault for Instant Upload & Silent Background Sync ---
     function openQueueDB() {
       return new Promise(function(resolve, reject) {
         var req = indexedDB.open('VasudhaOfflineVault', 1);
@@ -1361,7 +1637,6 @@
       return new Blob([arr], { type: mime });
     }
 
-    // Submit Application (Validates Compulsory Photo+Parchi for Jati/Aay/Niwas, Then Instant Queue + Live Sync)
     async function submitData(e) {
       e.preventDefault();
       var svcSelect = document.getElementById('cService');
@@ -1379,13 +1654,53 @@
         }
       }
 
+      if (svcCode === 'PAN CARD') {
+        if (!imagesStore.panSign) {
+          alert("पैन कार्ड (PAN Card) के लिए हस्ताक्षर (Sign) अनिवार्य है!");
+          return;
+        }
+      }
+
       var filesToUpload = [];
       if (imagesStore.photo) {
         filesToUpload.push({ label: 'ग्राहक फोटो (Photo)', fileName: 'photo.jpg', dataUrl: imagesStore.photo });
       }
+      if (imagesStore.panSign) {
+        filesToUpload.push({ label: 'हस्ताक्षर (Sign)', fileName: 'sign.jpg', dataUrl: imagesStore.panSign });
+      }
       if (imagesStore.parchi) {
         filesToUpload.push({ label: 'पर्ची (Parchi)', fileName: 'parchi.jpg', dataUrl: imagesStore.parchi });
       }
+
+      var allAadharPages = [];
+      if (imagesStore.aadharFront) allAadharPages.push(imagesStore.aadharFront);
+      if (imagesStore.aadharBack) allAadharPages.push(imagesStore.aadharBack);
+      extraAadharSlots.forEach(function(s) {
+        if (s.dataUrl) allAadharPages.push(s.dataUrl);
+      });
+
+      if (allAadharPages.length > 0) {
+        var collagedAadhar = await buildMultiAadharCollage(allAadharPages);
+        if (collagedAadhar) {
+          filesToUpload.push({
+            label: 'Collage Aadhar (' + allAadharPages.length + ' Pages)',
+            fileName: 'Collage_Aadhar.jpg',
+            dataUrl: collagedAadhar,
+            isCollage: true
+          });
+        }
+      }
+
+      if (imagesStore.nivasSup) {
+        filesToUpload.push({ label: 'Nivas Supportive', fileName: 'nivas_supportive.jpg', dataUrl: imagesStore.nivasSup });
+      }
+      if (imagesStore.aaySup) {
+        filesToUpload.push({ label: 'Aay Supportive', fileName: 'aay_supportive.jpg', dataUrl: imagesStore.aaySup });
+      }
+      if (imagesStore.casteSup) {
+        filesToUpload.push({ label: 'Caste Supportive', fileName: 'caste_supportive.jpg', dataUrl: imagesStore.casteSup });
+      }
+
       extraDocSlots.forEach(function(slot, idx) {
         if (slot.dataUrl) {
           filesToUpload.push({ label: 'अतिरिक्त दस्तावेज #' + (idx + 1), fileName: 'extra_' + (idx + 1) + '.jpg', dataUrl: slot.dataUrl });
@@ -1403,17 +1718,40 @@
 
       await saveToOutbox(localOrder);
 
-      // Reset form immediately for next customer
       document.getElementById('cName').value = '';
       document.getElementById('cMob').value = '';
       imagesStore.photo = '';
+      imagesStore.panSign = '';
       imagesStore.parchi = '';
+      imagesStore.aadharFront = '';
+      imagesStore.aadharBack = '';
+      imagesStore.nivasSup = '';
+      imagesStore.aaySup = '';
+      imagesStore.casteSup = '';
+      extraAadharSlots = [];
       extraDocSlots = [];
+      renderExtraAadharRows();
       renderExtraDocumentRows();
-      document.getElementById('prev_photo').style.display = 'none';
-      document.getElementById('prev_parchi').style.display = 'none';
-      onServiceTypeChanged();
 
+      ['prev_photo', 'prev_panSign', 'prev_parchi', 'prev_aadharFront', 'prev_aadharBack', 'prev_nivasSup', 'prev_aaySup', 'prev_casteSup'].forEach(function(pid) {
+        var el = document.getElementById(pid);
+        if (el) el.style.display = 'none';
+      });
+
+      document.getElementById('btnPanSign').className = 'touch-upload-btn req-btn';
+      document.getElementById('btnPanSign').innerText = '✍️ हस्ताक्षर (Sign) अपलोड करें *';
+      document.getElementById('btnAadharFront').className = 'touch-upload-btn';
+      document.getElementById('btnAadharFront').innerText = '📷 आधार Front चुनें';
+      document.getElementById('btnAadharBack').className = 'touch-upload-btn';
+      document.getElementById('btnAadharBack').innerText = '📷 आधार Back चुनें';
+      document.getElementById('btnNivasSup').className = 'touch-upload-btn';
+      document.getElementById('btnNivasSup').innerText = '📄 Nivas Supportive चुनें';
+      document.getElementById('btnAaySup').className = 'touch-upload-btn';
+      document.getElementById('btnAaySup').innerText = '📄 Aay Supportive चुनें';
+      document.getElementById('btnCasteSup').className = 'touch-upload-btn';
+      document.getElementById('btnCasteSup').innerText = '📄 Caste Supportive चुनें';
+
+      onServiceTypeChanged();
       renderLiveDeskLists();
       flushOfflineQueue();
     }
@@ -1442,7 +1780,13 @@
             });
             if (upRes.error) throw upRes.error;
             var pubRes = sb.storage.from('vasudha-files').getPublicUrl(path);
-            uploadedDocs.push({ label: f.label, name: f.fileName, url: pubRes.data.publicUrl, path: path });
+            uploadedDocs.push({
+              label: f.label,
+              name: f.fileName,
+              url: pubRes.data.publicUrl,
+              path: path,
+              isCollage: !!f.isCollage
+            });
           }
 
           var insRes = await sb.from('vasudha_orders').insert({
@@ -1482,27 +1826,51 @@
       }
     }
 
-    async function runSevenDayAutoCleanup() {
-      if (!sb) return;
-      var sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-      var res = await sb
-        .from('vasudha_orders')
-        .select('id, customer_docs, receipt_docs')
-        .eq('status', 'completed')
-        .lt('completed_at', sevenDaysAgo);
-
-      if (res.data && res.data.length > 0) {
-        var pathsToDelete = [];
-        res.data.forEach(function(r) {
-          (r.customer_docs || []).forEach(function(d) { if (d.path) pathsToDelete.push(d.path); });
-          (r.receipt_docs || []).forEach(function(d) { if (d.path) pathsToDelete.push(d.path); });
-        });
-        if (pathsToDelete.length > 0) {
-          await sb.storage.from('vasudha-files').remove(pathsToDelete);
-        }
-        var ids = res.data.map(function(r) { return r.id; });
-        await sb.from('vasudha_orders').delete().in('id', ids);
+    async function triggerDirectFileDownload(url, filename) {
+      try {
+        var resp = await fetch(url);
+        var blob = await resp.blob();
+        var blobUrl = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = filename || 'download';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function() { URL.revokeObjectURL(blobUrl); }, 2000);
+      } catch (e) {
+        window.open(url, '_blank');
       }
+    }
+
+    async function deleteOrderByOperator(orderId, tokenLabel) {
+      if (!sb) return;
+      if (!confirm('क्या आप "' + tokenLabel + '" को पूरी तरह हटाना चाहते हैं?\n\nयह Operator और Admin दोनों डैशबोर्ड से हमेशा के लिए हट जाएगा।')) {
+        return;
+      }
+      var target = liveOrders.find(function(o) { return o.id === orderId; });
+      if (target) {
+        var paths = [];
+        (target.customer_docs || []).forEach(function(d) { if (d.path) paths.push(d.path); });
+        (target.receipt_docs || []).forEach(function(d) { if (d.path) paths.push(d.path); });
+        if (paths.length > 0) {
+          await sb.storage.from('vasudha-files').remove(paths);
+        }
+      }
+      var delRes = await sb.from('vasudha_orders').delete().eq('id', orderId);
+      if (delRes.error) {
+        alert('Error: ' + delRes.error.message);
+        return;
+      }
+      fetchLiveDeskOrders();
+    }
+
+    function hideOrderFromAdminOnly(orderId, tokenLabel) {
+      if (!confirm('"' + tokenLabel + '" को केवल Admin डैशबोर्ड से हटाएं?\n\n(Operator साइड पर यह रिकॉर्ड सुरक्षित रहेगा)')) {
+        return;
+      }
+      addAdminHiddenId(orderId);
+      renderLiveDeskLists();
     }
 
     async function fetchLiveDeskOrders() {
@@ -1511,7 +1879,7 @@
         .from('vasudha_orders')
         .select('*')
         .order('created_at', { ascending: false })
-        .limit(40);
+        .limit(80);
       if (res.data) {
         liveOrders = res.data;
         renderLiveDeskLists();
@@ -1584,17 +1952,27 @@
         opBox.appendChild(div);
       });
 
+      var hiddenAdminIds = getAdminHiddenIds();
       var pendingCount = 0;
+
       liveOrders.forEach(function(o) {
-        if (o.status === 'pending') pendingCount++;
+        var isHiddenOnAdmin = (hiddenAdminIds.indexOf(o.id) !== -1);
+        if (o.status === 'pending' && !isHiddenOnAdmin) pendingCount++;
         var isDone = (o.status === 'completed');
 
         var custChips = (o.customer_docs || []).map(function(d) {
-          return '<a class="file-chip" href="' + d.url + '" target="_blank" download>📄 ' + (d.label || d.name) + '</a>';
+          var isCol = d.isCollage || (d.label && d.label.indexOf('Collage Aadhar') !== -1);
+          var safeName = (d.name || 'document.jpg').replace(/'/g, '');
+          return '<button type="button" class="file-chip ' + (isCol ? 'collage-chip' : '') + '" style="cursor:pointer;" onclick="triggerDirectFileDownload(\'' + d.url + '\', \'' + safeName + '\')">' +
+            (isCol ? '🪪 Download ' + d.label : '📄 ' + (d.label || d.name)) +
+          '</button>';
         }).join('');
 
-        var recChips = (o.receipt_docs || []).map(function(r) {
-          return '<a class="file-chip receipt" href="' + r.url + '" target="_blank" download>✅ Receipt: ' + r.name + '</a>';
+        var opReceiptButtons = (o.receipt_docs || []).map(function(r) {
+          var safeRecName = (r.name || 'receipt.pdf').replace(/'/g, '');
+          return '<button type="button" class="btn-download-receipt-op" style="border:none;cursor:pointer;" onclick="triggerDirectFileDownload(\'' + r.url + '\', \'' + safeRecName + '\')">' +
+            '⬇️ रसीद डाउनलोड करें: ' + r.name +
+          '</button>';
         }).join('');
 
         var opCard = document.createElement('div');
@@ -1606,42 +1984,56 @@
               '<span class="svc-tag">' + o.service_type + '</span>' +
               (o.notes ? '<div style="font-size:11.5px;color:#475569;margin-top:4px;">📝 ' + o.notes + '</div>' : '') +
             '</div>' +
-            '<span class="state-badge ' + (isDone ? 'done' : '') + '">' + (isDone ? '✅ Completed' : '🕒 Processing') + '</span>' +
+            '<div style="display:flex;align-items:center;gap:6px;">' +
+              '<span class="state-badge ' + (isDone ? 'done' : '') + '">' + (isDone ? '✅ Completed' : '🕒 Processing') + '</span>' +
+              '<button type="button" class="btn-card-delete" title="गलत एंट्री हटाएं (दोनों तरफ से हटेगा)" onclick="deleteOrderByOperator(\'' + o.id + '\', \'' + (o.token_label || '').replace(/'/g, '') + '\')">✕</button>' +
+            '</div>' +
           '</div>' +
-          '<div class="files-strip">' + custChips + recChips + '</div>';
+          '<div class="files-strip">' + custChips + '</div>' +
+          opReceiptButtons;
         opBox.appendChild(opCard);
 
-        var staged = adminStagedReceipts[o.id] || [];
-        var stagedHtml = staged.map(function(f, idx) {
-          return '<span class="r-chip">📎 ' + f.name + ' <button type="button" onclick="removeAdminStagedReceipt(\'' + o.id + '\',' + idx + ')" style="border:none;background:none;color:#ef4444;font-weight:bold;cursor:pointer;">✕</button></span>';
-        }).join('');
+        if (!isHiddenOnAdmin) {
+          var adRecChips = (o.receipt_docs || []).map(function(r) {
+            var safeRecName = (r.name || 'receipt.pdf').replace(/'/g, '');
+            return '<button type="button" class="file-chip" style="background:#dcfce7;border-color:#86efac;color:#166534;cursor:pointer;" onclick="triggerDirectFileDownload(\'' + r.url + '\', \'' + safeRecName + '\')">✅ Receipt: ' + r.name + '</button>';
+          }).join('');
 
-        var adCard = document.createElement('div');
-        adCard.className = 'order-card' + (isDone ? ' completed' : '');
-        adCard.innerHTML =
-          '<div class="order-top">' +
-            '<div>' +
-              '<div class="token-badge">' + o.token_label + '</div>' +
-              '<span class="svc-tag">' + o.service_type + '</span>' +
-              (o.notes ? '<div style="font-size:11.5px;color:#475569;margin-top:4px;">📝 ' + o.notes + '</div>' : '') +
-            '</div>' +
-            '<span class="state-badge ' + (isDone ? 'done' : '') + '">' + (isDone ? '✅ Done' : '🔔 New') + '</span>' +
-          '</div>' +
-          '<div class="files-strip">' + custChips + recChips + '</div>' +
-          (!isDone ?
-            '<div class="admin-controls">' +
-              (stagedHtml ? '<div class="receipt-queue-chips">' + stagedHtml + '</div>' : '') +
-              '<div class="admin-btn-row">' +
-                '<input type="file" id="rec_' + o.id + '" multiple accept="image/*,application/pdf" style="display:none;" onchange="onAdminPickReceipts(\'' + o.id + '\', this)">' +
-                '<button type="button" class="btn-attach-r" onclick="document.getElementById(\'rec_' + o.id + '\').click()">' +
-                  (staged.length > 0 ? '➕ और रसीद जोड़ें' : '📎 रसीद अपलोड (Optional)') +
-                '</button>' +
-                '<button type="button" class="btn-complete" onclick="completeOrderWithOptionalReceipts(\'' + o.id + '\')">' +
-                  '✅ Mark as Complete' +
-                '</button>' +
+          var staged = adminStagedReceipts[o.id] || [];
+          var stagedHtml = staged.map(function(f, idx) {
+            return '<span class="r-chip">📎 ' + f.name + ' <button type="button" onclick="removeAdminStagedReceipt(\'' + o.id + '\',' + idx + ')" style="border:none;background:none;color:#ef4444;font-weight:bold;cursor:pointer;">✕</button></span>';
+          }).join('');
+
+          var adCard = document.createElement('div');
+          adCard.className = 'order-card' + (isDone ? ' completed' : '');
+          adCard.innerHTML =
+            '<div class="order-top">' +
+              '<div>' +
+                '<div class="token-badge">' + o.token_label + '</div>' +
+                '<span class="svc-tag">' + o.service_type + '</span>' +
+                (o.notes ? '<div style="font-size:11.5px;color:#475569;margin-top:4px;">📝 ' + o.notes + '</div>' : '') +
               '</div>' +
-            '</div>' : '');
-        adBox.appendChild(adCard);
+              '<div style="display:flex;align-items:center;gap:6px;">' +
+                '<span class="state-badge ' + (isDone ? 'done' : '') + '">' + (isDone ? '✅ Done' : '🔔 New') + '</span>' +
+                '<button type="button" class="btn-card-delete" title="केवल Admin डैशबोर्ड से हटाएं" onclick="hideOrderFromAdminOnly(\'' + o.id + '\', \'' + (o.token_label || '').replace(/'/g, '') + '\')">✕</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="files-strip">' + custChips + adRecChips + '</div>' +
+            (!isDone ?
+              '<div class="admin-controls">' +
+                (stagedHtml ? '<div class="receipt-queue-chips">' + stagedHtml + '</div>' : '') +
+                '<div class="admin-btn-row">' +
+                  '<input type="file" id="rec_' + o.id + '" multiple accept="image/*,application/pdf" style="display:none;" onchange="onAdminPickReceipts(\'' + o.id + '\', this)">' +
+                  '<button type="button" class="btn-attach-r" onclick="document.getElementById(\'rec_' + o.id + '\').click()">' +
+                    (staged.length > 0 ? '➕ और रसीद जोड़ें' : '📎 रसीद अपलोड (Optional)') +
+                  '</button>' +
+                  '<button type="button" class="btn-complete" onclick="completeOrderWithOptionalReceipts(\'' + o.id + '\')">' +
+                    '✅ Mark as Complete' +
+                  '</button>' +
+                '</div>' +
+              '</div>' : '');
+          adBox.appendChild(adCard);
+        }
       });
 
       var pill = document.getElementById('adminPendingPill');
@@ -1686,7 +2078,6 @@
     window.addEventListener('online', updateOnlineStatus);
     window.addEventListener('offline', updateOnlineStatus);
 
-    // Search both Live Supabase Desk Orders (Vasudha 101...) AND Legacy Billing/Orders
     function fetchStatus() {
       var q = document.getElementById('trackQuery').value.trim();
       if (!q) return;
@@ -1703,7 +2094,8 @@
         b.innerHTML = matchedLive.map(function(o) {
           var isDone = (o.status === 'completed');
           var recLinks = (o.receipt_docs || []).map(function(r) {
-            return '<div style="margin-top:8px;"><a href="' + r.url + '" target="_blank" download style="display:inline-block;width:100%;text-align:center;background:#10b981;color:#fff;padding:10px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:13px;">📄 रसीद डाउनलोड करें: ' + r.name + '</a></div>';
+            var safeRecName = (r.name || 'receipt.pdf').replace(/'/g, '');
+            return '<div style="margin-top:8px;"><button type="button" onclick="triggerDirectFileDownload(\'' + r.url + '\', \'' + safeRecName + '\')" style="display:inline-block;width:100%;text-align:center;background:#10b981;color:#fff;padding:10px;border:none;border-radius:8px;font-weight:bold;font-size:13px;cursor:pointer;">⬇️ रसीद डाउनलोड करें: ' + r.name + '</button></div>';
           }).join('');
           return '<div style="background:#f8fafc;border:1.5px solid #93c5fd;padding:12px;border-radius:10px;margin-bottom:10px;">' +
             '<h4 style="margin:0 0 4px;">' + o.token_label + '</h4>' +
@@ -1773,13 +2165,11 @@
       });
     }
 
-    // Initialize Real-Time Sync on Load
     onServiceTypeChanged();
     updateOnlineStatus();
 
     if (sb) {
       fetchLiveDeskOrders();
-      runSevenDayAutoCleanup();
       setInterval(function() {
         if (navigator.onLine) flushOfflineQueue();
       }, 6000);
