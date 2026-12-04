@@ -201,6 +201,26 @@
     .bill-stamp-wrap { display: flex; justify-content: flex-end; margin-top: 6px; margin-right: 15px; position: relative; z-index: 2; }
     .bill-stamp-img { width: 140px; height: 140px; object-fit: contain; mix-blend-mode: multiply; transform: rotate(-6deg); opacity: 0.95; }
   
+
+    .jaruri-top-btn {
+      width: 100%; background: linear-gradient(135deg, #dc2626, #b91c1c); color: #fff; border: none;
+      border-radius: 11px; padding: 10px 12px; font-size: 13.5px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
+      box-shadow: 0 3px 10px rgba(220, 38, 38, 0.22);
+    }
+    #todoFullScreenModal {
+      display: none; position: fixed; inset: 0; background: #eef2f6; z-index: 99998;
+      flex-direction: column; overflow-y: auto;
+    }
+    .todo-fs-header {
+      background: linear-gradient(135deg, #0d6efd, #0b5ed7); color: #fff; padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      position: sticky; top: 0; z-index: 10; box-shadow: 0 3px 10px rgba(13, 110, 253, 0.25);
+    }
+    .todo-fs-body {
+      width: 100%; max-width: 640px; margin: 0 auto; padding: 16px 14px 32px; flex: 1;
+    }
+
     .todo-box { margin-top: 14px; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 11px 12px; }
     .todo-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; }
     .todo-title { font-size: 13px; font-weight: 800; color: #0f172a; }
@@ -256,6 +276,10 @@
 
   <div class="app-body">
     <div class="app-card" id="applyView">
+      <button type="button" class="jaruri-top-btn" onclick="openFullScreenTodo()">
+        <span>📌 ज़रूरी काम (For Today)</span>
+        <span id="jaruriPendingBadge" style="background:#fff;color:#b91c1c;border-radius:20px;padding:2px 9px;font-size:11.5px;font-weight:800;">0</span>
+      </button>
       <div class="desk-mode-bar">
         <button type="button" class="desk-sub-btn active" id="subTabOperator" onclick="switchDeskSubView('operator')">📤 आवेदन भेजें (Operator)</button>
         <button type="button" class="desk-sub-btn" id="subTabAdmin" onclick="switchDeskSubView('admin')">🔒 Admin Desk <span id="adminPendingPill" style="background:#ef4444;color:#fff;border-radius:10px;padding:1px 6px;font-size:10.5px;display:none">0</span></button>
@@ -364,17 +388,6 @@
             </div>
           </div>
         </form>
-        <div class="todo-box" id="operatorTodoSection">
-          <div class="todo-header">
-            <span class="todo-title">📝 To-Do List (कार्य सूची)</span>
-            <button type="button" id="opTodoMuteBtn" class="todo-mute-btn" onclick="muteTodoMorningReminder(event)">🔕 Mute 8-9 AM (10m)</button>
-          </div>
-          <div class="todo-add-row">
-            <input type="text" id="opTodoInput" placeholder="नया To-Do कार्य लिखें..." autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();addTodoTask('Operator');}">
-            <button type="button" class="todo-add-btn" onclick="addTodoTask('Operator')">➕ Add</button>
-          </div>
-          <div id="opTodoList"></div>
-        </div>
         <h4 style="margin:16px 0 8px;font-size:13px;color:#334155;border-top:1px solid #e2e8f0;padding-top:10px">📋 हाल के आवेदन (क्लिक कर खोलें)</h4>
         <div id="operatorLiveOrdersList"></div>
       </div>
@@ -394,17 +407,6 @@
               <button type="button" onclick="fetchLiveDeskOrders()" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer">🔄 Refresh</button>
               <button type="button" onclick="logoutAdminDesk()" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer">🔒 Lock</button>
             </div>
-          </div>
-          <div class="todo-box" id="adminTodoSection" style="margin-top:0;margin-bottom:12px;">
-            <div class="todo-header">
-              <span class="todo-title">📝 To-Do List (कार्य सूची)</span>
-              <button type="button" id="adTodoMuteBtn" class="todo-mute-btn" onclick="muteTodoMorningReminder(event)">🔕 Mute 8-9 AM (10m)</button>
-            </div>
-            <div class="todo-add-row">
-              <input type="text" id="adTodoInput" placeholder="नया To-Do कार्य लिखें..." autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();addTodoTask('Admin');}">
-              <button type="button" class="todo-add-btn" onclick="addTodoTask('Admin')">➕ Add</button>
-            </div>
-            <div id="adTodoList"></div>
           </div>
           <div id="adminLiveOrdersList"></div>
         </div>
@@ -2587,22 +2589,37 @@ function saveBillAndPrint() {
       } catch (e) {}
     }
 
+    function openFullScreenTodo() {
+      unlockAudioContext();
+      var m = document.getElementById('todoFullScreenModal');
+      if (m) m.style.display = 'flex';
+      renderTodoLists();
+      var inp = document.getElementById('todoInput');
+      if (inp) setTimeout(function () { inp.focus(); }, 50);
+    }
+
+    function closeFullScreenTodo() {
+      var m = document.getElementById('todoFullScreenModal');
+      if (m) m.style.display = 'none';
+    }
+
     async function addTodoTask(byRole) {
-      var inp = document.getElementById(byRole === 'Admin' ? 'adTodoInput' : 'opTodoInput');
+      var inp = document.getElementById('todoInput');
       if (!inp) return;
       var text = inp.value.trim();
       if (!text) return;
+      var role = byRole || (isAdminLoggedIn ? 'Admin' : 'Operator');
       inp.value = '';
       var nowIso = new Date().toISOString();
       var tempId = 'todo_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-      var newItem = { id: tempId, task_text: text, is_done: false, created_by: byRole, created_at: nowIso };
+      var newItem = { id: tempId, task_text: text, is_done: false, created_by: role, created_at: nowIso };
       todoItems.unshift(newItem);
       saveLocalTodos(todoItems);
       renderTodoLists();
       playTodoAddDropletSound();
       if (sb) {
         try {
-          var ins = await sb.from('vasudha_todos').insert({ task_text: text, is_done: false, created_by: byRole, created_at: nowIso }).select();
+          var ins = await sb.from('vasudha_todos').insert({ task_text: text, is_done: false, created_by: role, created_at: nowIso }).select();
           if (!ins.error && ins.data && ins.data[0]) {
             todoItems = todoItems.map(function (t) { return t.id === tempId ? ins.data[0] : t; });
             saveLocalTodos(todoItems);
@@ -2648,47 +2665,46 @@ function saveBillAndPrint() {
     }
 
     function renderTodoLists() {
-      var opEl = document.getElementById('opTodoList'), adEl = document.getElementById('adTodoList');
-      if (!opEl && !adEl) return;
+      var pendingCnt = (todoItems || []).filter(function (t) { return !t.is_done; }).length;
+      var badge = document.getElementById('jaruriPendingBadge');
+      if (badge) badge.innerText = pendingCnt;
+
+      var listEl = document.getElementById('todoList');
+      if (!listEl) return;
       if (!todoItems || todoItems.length === 0) {
-        var emptyHtml = '<div style="font-size:11.5px;color:#64748b;text-align:center;padding:6px 0;">कोई To-Do कार्य नहीं है</div>';
-        if (opEl) opEl.innerHTML = emptyHtml;
-        if (adEl) adEl.innerHTML = emptyHtml;
+        listEl.innerHTML = '<div style="font-size:12px;color:#64748b;text-align:center;padding:10px 0;">कोई ज़रूरी काम नहीं है</div>';
         return;
       }
-      var buildHtml = function (allowDelete) {
-        return todoItems.map(function (t) {
-          var safeId = String(t.id).replace(/'/g, '');
-          var dtLabel = formatTodoDateTime(t.created_at);
-          var byLabel = t.created_by ? (' • ' + escapeHtmlSafe(t.created_by)) : '';
-          return '<div class="todo-item ' + (t.is_done ? 'done' : '') + '">' +
-            '<label class="todo-item-left" onclick="event.stopPropagation()">' +
-              '<input type="checkbox" ' + (t.is_done ? 'checked' : '') + ' onchange="toggleTodoDone('' + safeId + '')">' +
-              '<div>' +
-                '<div class="todo-text">' + escapeHtmlSafe(t.task_text) + '</div>' +
-                '<div class="todo-meta">🕒 ' + dtLabel + byLabel + '</div>' +
-              '</div>' +
-            '</label>' +
-            (allowDelete ? '<button type="button" class="todo-del-btn" title="हटाएं (Admin Only)" onclick="removeTodoByAdmin('' + safeId + '',event)">✕</button>' : '') +
-          '</div>';
-        }).join('');
-      };
-      if (opEl) opEl.innerHTML = buildHtml(false);
-      if (adEl) adEl.innerHTML = buildHtml(isAdminLoggedIn);
+      var allowDelete = !!isAdminLoggedIn;
+      listEl.innerHTML = todoItems.map(function (t) {
+        var safeId = String(t.id).replace(/'/g, '');
+        var dtLabel = formatTodoDateTime(t.created_at);
+        var byLabel = t.created_by ? (' • ' + escapeHtmlSafe(t.created_by)) : '';
+        return '<div class="todo-item ' + (t.is_done ? 'done' : '') + '">' +
+          '<label class="todo-item-left" onclick="event.stopPropagation()">' +
+            '<input type="checkbox" ' + (t.is_done ? 'checked' : '') + ' onchange="toggleTodoDone(\'' + safeId + '\')">' +
+            '<div>' +
+              '<div class="todo-text">' + escapeHtmlSafe(t.task_text) + '</div>' +
+              '<div class="todo-meta">🕒 ' + dtLabel + byLabel + '</div>' +
+            '</div>' +
+          '</label>' +
+          (allowDelete ? '<button type="button" class="todo-del-btn" title="हटाएं (Admin Only)" onclick="removeTodoByAdmin(\'' + safeId + '\',event)">✕</button>' : '') +
+        '</div>';
+      }).join('');
     }
 
     function updateTodoMuteButtonsUI() {
-      var opBtn = document.getElementById('opTodoMuteBtn'), adBtn = document.getElementById('adTodoMuteBtn');
+      var btn = document.getElementById('todoMuteBtn');
+      if (!btn) return;
       var mutedNow = (Date.now() < todoMuteUntil);
       if (!mutedNow) {
-        if (opBtn) { opBtn.classList.remove('muted'); opBtn.innerText = '🔕 Mute 8-9 AM (10m)'; }
-        if (adBtn) { adBtn.classList.remove('muted'); adBtn.innerText = '🔕 Mute 8-9 AM (10m)'; }
+        btn.classList.remove('muted');
+        btn.innerText = '🔕 Mute 8-9 AM (10m)';
       } else {
         var remSec = Math.max(1, Math.ceil((todoMuteUntil - Date.now()) / 1000));
         var m = Math.floor(remSec / 60), s = String(remSec % 60).padStart(2, '0');
-        var label = '🔇 Muted (' + m + 'm ' + s + 's)';
-        if (opBtn) { opBtn.classList.add('muted'); opBtn.innerText = label; }
-        if (adBtn) { adBtn.classList.add('muted'); adBtn.innerText = label; }
+        btn.classList.add('muted');
+        btn.innerText = '🔇 Muted (' + m + 'm ' + s + 's)';
       }
     }
 
@@ -2755,5 +2771,26 @@ function saveBillAndPrint() {
         }).subscribe();
     }
   </script>
+
+  <div id="todoFullScreenModal">
+    <div class="todo-fs-header">
+      <span style="font-size:16px;font-weight:800;">📌 ज़रूरी काम (For Today)</span>
+      <button type="button" onclick="closeFullScreenTodo()" style="background:#fff;color:#0f172a;border:none;border-radius:8px;padding:7px 13px;font-size:12.5px;font-weight:800;cursor:pointer;">✕ वापस जाएं</button>
+    </div>
+    <div class="todo-fs-body">
+      <div class="todo-box" style="margin-top:0;">
+        <div class="todo-header">
+          <span class="todo-title">📝 ज़रूरी काम (For Today)</span>
+          <button type="button" id="todoMuteBtn" class="todo-mute-btn" onclick="muteTodoMorningReminder(event)">🔕 Mute 8-9 AM (10m)</button>
+        </div>
+        <div class="todo-add-row">
+          <input type="text" id="todoInput" placeholder="ज़रूरी काम लिखें..." autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();addTodoTask();}">
+          <button type="button" class="todo-add-btn" onclick="addTodoTask()">➕ Add</button>
+        </div>
+        <div id="todoList"></div>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
