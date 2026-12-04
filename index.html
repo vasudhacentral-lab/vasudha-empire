@@ -1607,12 +1607,11 @@
     function shareReceiptOnWhatsApp(tokenLabel,serviceType,notes,receiptUrl,receiptName){
       var cleanDigits=(notes||'').replace(/\D/g,'');
       var phoneMatch=cleanDigits.match(/[6-9]\d{9}/);
-      var msg='नमस्ते! वसुधा केंद्र अकबरपुर से आपका कार्य पूर्ण हो गया है।\n\n'+
-              '🔖 टोकन: *'+tokenLabel+'*\n'+
-              '📋 सेवा: '+serviceType+'\n'+
-              '📄 रसीद ('+receiptName+'): '+receiptUrl;
-      var encoded=encodeURIComponent(msg);
-      var waUrl=phoneMatch?('https://api.whatsapp.com/send?phone=91'+phoneMatch[0]+'&text='+encoded):('https://api.whatsapp.com/send?text='+encoded);
+      var msg='नमस्ते! वसुधा केंद्र अकबरपुर से आपका कार्य पूर्ण हो गया है।
+
+'+\n              '🔖 टोकन: *'+tokenLabel+'*
+'+\n              '📋 सेवा: '+serviceType+'
+'+\n              '📄 रसीद ('+receiptName+'): '+receiptUrl;\n      var encoded=encodeURIComponent(msg);\n      var waUrl=phoneMatch?('https://api.whatsapp.com/send?phone=91'+phoneMatch[0]+'&text='+encoded):('https://api.whatsapp.com/send?text='+encoded);
       window.open(waUrl,'_blank');
     }
 
@@ -1683,7 +1682,13 @@
       var noteText=buildHoldNoteMessage(orderId);
       var cleanDigits=(notes||'').replace(/\D/g,'');
       var phoneMatch=cleanDigits.match(/[6-9]\d{9}/);
-      var text='⚠️ *वसुधा केंद्र HOLD अलर्ट*\n\n🔖 टोकन: *'+tokenLabel+'*\n📋 सेवा: '+serviceType+'\n📌 विवरण: '+noteText+'\n\nकृपया ऐप में Re-Upload करें।';
+      var text='⚠️ *वसुधा केंद्र HOLD अलर्ट*
+
+🔖 टोकन: *'+tokenLabel+'*
+📋 सेवा: '+serviceType+'
+📌 विवरण: '+noteText+'
+
+कृपया ऐप में Re-Upload करें।';
       var encoded=encodeURIComponent(text);
       var waUrl=phoneMatch?('https://api.whatsapp.com/send?phone=91'+phoneMatch[0]+'&text='+encoded):('https://api.whatsapp.com/send?text='+encoded);
       window.open(waUrl,'_blank');
@@ -1876,7 +1881,9 @@
     async function deleteOrderByOperator(orderId,tokenLabel,e){
       if(e)e.stopPropagation();
       if(!sb)return;
-      if(!confirm('क्या आप "'+tokenLabel+'" को पूरी तरह हटाना चाहते हैं?\n\nयह Operator और Admin दोनों डैशबोर्ड से हमेशा के लिए हट जाएगा।'))return;
+      if(!confirm('क्या आप "'+tokenLabel+'" को पूरी तरह हटाना चाहते हैं?
+
+यह Operator और Admin दोनों डैशबोर्ड से हमेशा के लिए हट जाएगा।'))return;
       var target=liveOrders.find(function(o){return o.id===orderId});
       if(target){
         var paths=[];
@@ -1892,7 +1899,9 @@
 
     function hideOrderFromAdminOnly(orderId,tokenLabel,e){
       if(e)e.stopPropagation();
-      if(!confirm('"'+tokenLabel+'" को केवल Admin डैशबोर्ड से हटाएं?\n\n(Operator साइड पर यह रिकॉर्ड सुरक्षित रहेगा)'))return;
+      if(!confirm('"'+tokenLabel+'" को केवल Admin डैशबोर्ड से हटाएं?
+
+(Operator साइड पर यह रिकॉर्ड सुरक्षित रहेगा)'))return;
       addAdminHiddenId(orderId);
       if(expandedOrderId===orderId)expandedOrderId=null;
       renderLiveDeskLists();
@@ -1970,7 +1979,8 @@
         }).join('');
 
         var opReceiptRows=(o.receipt_docs||[]).map(function(r){
-          var safeRecName=(r.name||'receipt.pdf').replace(/'/g,'');\n          var safeTok=(o.token_label||'').replace(/'/g,''),safeSvc=(o.service_type||'').replace(/'/g,''),safeNote=(o.notes||'').replace(/'/g,'');
+          var safeRecName=(r.name||'receipt.pdf').replace(/'/g,'');
+          var safeTok=(o.token_label||'').replace(/'/g,''),safeSvc=(o.service_type||'').replace(/'/g,''),safeNote=(o.notes||'').replace(/'/g,'');
           return '<div class="receipt-action-row">'+
             '<button type="button" class="btn-download-receipt-op" onclick="openDocumentPreviewFirst(\''+r.url+'\',\'Receipt: '+safeRecName+'\',\''+safeRecName+'\',false,false)">👁️ / ⬇️ रसीद: '+r.name+'</button>'+
             '<button type="button" class="btn-whatsapp-share" onclick="shareReceiptOnWhatsApp(\''+safeTok+'\',\''+safeSvc+'\',\''+safeNote+'\',\''+r.url+'\',\''+safeRecName+'\')">📲 WhatsApp</button>'+
@@ -1985,21 +1995,7 @@
         var opReuploadHtml=isHold?(
           '<div class="reupload-action-box">'+
             '<div style="font-size:11.5px;font-weight:800;color:#92400e">🔄 Admin ने सुधार/पुनः अपलोड मांगा है'+(flaggedDocName?' ('+flaggedDocName+')':'')+'</div>'+
-            '<button type="button" id="reupBtn_'+o.id+'" class="btn-reupload-doc" onclick="triggerOperatorReupload(\''+o.id+'\',\''+flaggedDocName.replace(/'/g,'')+'\')">📤 Re-Upload '+(flaggedDocName||'Document')+'</button>'+
-          '</div>'
-        ):'';
-
-        var opCard=document.createElement('div');
-        opCard.className='order-card'+(isDone?' completed':(isHold?' hold-state':''))+(isExpanded?' expanded':'');
-        opCard.innerHTML=
-          '<div class="order-summary-row" onclick="toggleOrderCardAccordion(\''+o.id+'\')">'+
-            '<div class="order-summary-left">'+
-              '<div class="token-badge">'+(isExpanded?'▾ ':'▸ ')+o.token_label+'</div>'+
-              '<div class="svc-subline">'+o.service_type+'</div>'+
-            '</div>'+
-            '<div style="display:flex;align-items:center;gap:6px">'+
-              '<span class="state-badge '+badgeClass+'">'+badgeText+'</span>'+
-              '<button type="button" class="btn-card-delete" onclick="deleteOrderByOperator(\''+o.id+'\',\''+(o.token_label||'').replace(/'/g,'')+'\',event)">✕</button>'+
+            '<button type="button" id="reupBtn_'+o.id+'" class="btn-reupload-doc" onclick="triggerOperatorReupload(\''+o.id+'\',\''+flaggedDocName.replace(/'/g,'')+'\')">📤 Re-Upload '+(flaggedDocName||'Document')+'</button>'+\n          '</div>'\n        ):'';\n\n        var opCard=document.createElement('div');\n        opCard.className='order-card'+(isDone?' completed':(isHold?' hold-state':''))+(isExpanded?' expanded':'');\n        opCard.innerHTML=\n          '<div class="order-summary-row" onclick="toggleOrderCardAccordion(\''+o.id+'\')">'+\n            '<div class="order-summary-left">'+\n              '<div class="token-badge">'+(isExpanded?'▾ ':'▸ ')+o.token_label+'</div>'+\n              '<div class="svc-subline">'+o.service_type+'</div>'+\n            '</div>'+\n            '<div style="display:flex;align-items:center;gap:6px">'+\n              '<span class="state-badge '+badgeClass+'">'+badgeText+'</span>'+\n              '<button type="button" class="btn-card-delete" onclick="deleteOrderByOperator(\''+o.id+'\',\''+(o.token_label||'').replace(/'/g,'')+'\',event)">✕</button>'+
             '</div>'+
           '</div>'+
           '<div class="order-details-body">'+
@@ -2008,11 +2004,35 @@
             '<div class="files-strip">'+opDocChips+'</div>'+
             opReceiptRows+
           '</div>';
-        var safeRawNote=(o.notes||'').replace(/'/g,'');\n        var saveBtnOp='<button type="button" class="btn-save-archive '+(isSavedItem?'is-saved':'')+'" onclick="toggleLongTimeSave(\''+o.id+'\',\''+safeRawNote+'\','+(isSavedItem?'true':'false')+',event)">'+(isSavedItem?'📌 Saved':'💾 Save')+'</button>';\n        opCard.querySelector('.order-summary-row > div:last-child').insertAdjacentHTML('afterbegin',saveBtnOp);\n        if(isSavedItem){opSavedCards.push(opCard);}else{opBox.appendChild(opCard);}\n\n        if(!isHiddenOnAdmin){\n          var adRecChips=(o.receipt_docs||[]).map(function(r){\n            var safeRecName=(r.name||'receipt.pdf').replace(/'/g,'');
-            var safeTok=(o.token_label||'').replace(/'/g,''),safeSvc=(o.service_type||'').replace(/'/g,''),safeNote=(o.notes||'').replace(/'/g,'');\n            return '<div class="receipt-action-row">'+\n              '<button type="button" class="btn-download-receipt-op" style="background:#16a34a" onclick="openDocumentPreviewFirst(\''+r.url+'\',\'Receipt: '+safeRecName+'\',\''+safeRecName+'\',true,false)">✅ Receipt: '+r.name+'</button>'+\n              '<button type="button" class="btn-whatsapp-share" onclick="shareReceiptOnWhatsApp(\''+safeTok+'\',\''+safeSvc+'\',\''+safeNote+'\',\''+r.url+'\',\''+safeRecName+'\')">📲 WhatsApp</button>'+\n            '</div>';\n          }).join('');\n\n          var staged=adminStagedReceipts[o.id]||[];\n          var stagedHtml=staged.map(function(f,idx){return '<span class="r-chip">📎 '+f.name+' <button type="button" onclick="removeAdminStagedReceipt(\''+o.id+'\','+idx+')" style="border:none;background:none;color:#ef4444;font-weight:700;cursor:pointer">✕</button></span>'}).join('');\n\n          var adCard=document.createElement('div');\n          adCard.className='order-card'+(isDone?' completed':(isHold?' hold-state':''))+(isExpanded?' expanded':'');\n          adCard.innerHTML=\n            '<div class="order-summary-row" onclick="toggleOrderCardAccordion(\''+o.id+'\')">'+\n              '<div class="order-summary-left">'+\n                '<div class="token-badge">'+(isExpanded?'▾ ':'▸ ')+o.token_label+'</div>'+\n                '<div class="svc-subline">'+o.service_type+'</div>'+\n              '</div>'+\n              '<div style="display:flex;align-items:center;gap:6px">'+\n                '<span class="state-badge '+badgeClass+'">'+(isDone?'✅ Done':(isHold?'⚠️ Hold':'🔔 New'))+'</span>'+\n                '<button type="button" class="btn-card-delete" onclick="hideOrderFromAdminOnly(\''+o.id+'\',\''+(o.token_label||'').replace(/'/g,'')+'\',event)">✕</button>'+\n              '</div>'+\n            '</div>'+\n            '<div class="order-details-body">'+\n              (displayNotes?'<div style="font-size:11.5px;color:#475569">📝 '+displayNotes+'</div>':'')+\n              '<div class="files-strip">'+adDocChips+'</div>'+\n              adRecChips+\n              (!isDone?\n                '<div class="admin-controls">'+\n                  (stagedHtml?'<div class="receipt-queue-chips">'+stagedHtml+'</div>':'')+\n                  '<div class="admin-btn-row">'+\n                    '<input type="file" id="rec_'+o.id+'" multiple accept="image/*,application/pdf" style="display:none" onchange="onAdminPickReceipts(\''+o.id+'\',this)">'+\n                    '<button type="button" class="btn-attach-r" onclick="document.getElementById(\'rec_'+o.id+'\').click()">'+(staged.length>0?'➕ और रसीद':'📎 रसीद')+'</button>'+\n                    '<button type="button" class="btn-hold-r" onclick="toggleHoldDrawer(\''+o.id+'\',event)">⚠️ Hold / Need Doc</button>'+\n                    '<button type="button" class="btn-complete" onclick="completeOrderWithOptionalReceipts(\''+o.id+'\')">✅ Complete</button>'+\n                  '</div>'+\n                  '<div id="holdDrawer_'+o.id+'" class="hold-input-drawer" onclick="event.stopPropagation()" style="display:'+(openHoldDrawerId===o.id?'block':'none')+'">'+\n                    '<select id="holdDocSel_'+o.id+'" onchange="onHoldDocSelect(\''+o.id+'\',this.value)" onclick="event.stopPropagation()" style="margin-bottom:6px;padding:7px 9px;font-size:12.5px!important">'+\n                      '<option value="">-- कौन सा दस्तावेज बदलना है चुनें --</option>'+\n                      (function(){\n                        var opts=[];\n                        var seen={};\n                        (o.customer_docs||[]).forEach(function(d){\n                          var lbl=(d.label||d.name||'Document').trim();\n                          if(lbl&&!seen[lbl]){seen[lbl]=true;opts.push(lbl);}\n                          if(lbl.toLowerCase().indexOf('aadhar')!==-1){\n                            ['Aadhaar Front','Aadhaar Back','Aadhaar Front & Back'].forEach(function(sub){if(!seen[sub]){seen[sub]=true;opts.push(sub);}});\n                          }\n                        });\n                        ['ग्राहक फोटो (Photo)','पर्ची (Parchi)','हस्ताक्षर (Sign)','Collage Aadhar','Supportive Document 1','Supportive Document 2'].forEach(function(def){\n                          if(!seen[def]){seen[def]=true;opts.push(def);}\n                        });\n                        return opts.map(function(lbl){\n                          var esc=lbl.replace(/"/g,'&quot;');\n                          return '<option value="'+esc+'" '+(holdTargetDocMap[o.id]===lbl?'selected':'')+'>📄 '+lbl+'</option>';\n                        }).join('');\n                      })()+\n                    '</select>'+\n                    '<div class="hold-preset-chips">'+\n                      '<button type="button" class="hold-chip-tag" onclick="event.stopPropagation();applyPresetHoldChip(\''+o.id+'\',\'Sign Blurry — साफ हस्ताक्षर भेजें\')">✍️ Sign Blurry</button>'+\n                      '<button type="button" class="hold-chip-tag" onclick="event.stopPropagation();applyPresetHoldChip(\''+o.id+'\',\'Aadhaar Front & Back Blur — साफ आधार भेजें\')">🪪 Aadhaar Blur</button>'+\n                      '<button type="button" class="hold-chip-tag" onclick="event.stopPropagation();applyPresetHoldChip(\''+o.id+'\',\'Parchi Unclear — साफ पर्ची भेजें\')">🧾 Parchi Blur</button>'+\n                      '<button type="button" class="hold-chip-tag" onclick="event.stopPropagation();applyPresetHoldChip(\''+o.id+'\',\'Photo Unclear — साफ फोटो भेजें\')">📷 Photo Unclear</button>'+\n                      '<button type="button" class="hold-chip-tag" onclick="event.stopPropagation();applyPresetHoldChip(\''+o.id+'\',\'Server Down — Wait 10m\')">⏳ Server Down — Wait 10m</button>'+\n                    '</div>'+\n                    '<input type="text" id="holdMsg_'+o.id+'" value="'+(holdDraftTexts[o.id]||'').replace(/"/g,'&quot;')+'" oninput="onHoldDraftInput(\''+o.id+'\',this.value)" onclick="event.stopPropagation()" placeholder="या अपना संदेश यहाँ लिखें..." style="margin-bottom:6px;padding:8px;font-size:13px!important">'+
-                    '<div style="display:flex;gap:6px">'+
-                      '<button type="button" onclick="event.stopPropagation();sendAdminHoldQuery(\''+o.id+'\')" style="flex:1.2;background:#d97706;color:#fff;border:none;border-radius:7px;padding:8px;font-size:12px;font-weight:800;cursor:pointer">📤 Operator को अलर्ट भेजें</button>'+
-                      '<button type="button" onclick="event.stopPropagation();sendHoldOnWhatsApp(\''+o.id+'\',\''+(o.token_label||'').replace(/'/g,'')+'\',\''+(o.service_type||'').replace(/'/g,'')+'\',\''+(o.notes||'').replace(/'/g,'')+'\')" style="flex:1;background:#16a34a;color:#fff;border:none;border-radius:7px;padding:8px;font-size:12px;font-weight:800;cursor:pointer">📲 Send Hold on WhatsApp</button>'+
+        var safeRawNote=(o.notes||'').replace(/'/g,'');
+        var saveBtnOp='<button type="button" class="btn-save-archive '+(isSavedItem?'is-saved':'')+'" onclick="toggleLongTimeSave(\''+o.id+'\',\''+safeRawNote+'\','+(isSavedItem?'true':'false')+',event)">'+(isSavedItem?'📌 Saved':'💾 Save')+'</button>';
+        opCard.querySelector('.order-summary-row > div:last-child').insertAdjacentHTML('afterbegin',saveBtnOp);
+        if(isSavedItem){opSavedCards.push(opCard);}else{opBox.appendChild(opCard);}
+
+        if(!isHiddenOnAdmin){
+          var adRecChips=(o.receipt_docs||[]).map(function(r){
+            var safeRecName=(r.name||'receipt.pdf').replace(/'/g,'');
+            var safeTok=(o.token_label||'').replace(/'/g,''),safeSvc=(o.service_type||'').replace(/'/g,''),safeNote=(o.notes||'').replace(/'/g,'');
+            return '<div class="receipt-action-row">'+
+              '<button type="button" class="btn-download-receipt-op" style="background:#16a34a" onclick="openDocumentPreviewFirst(\''+r.url+'\',\'Receipt: '+safeRecName+'\',\''+safeRecName+'\',true,false)">✅ Receipt: '+r.name+'</button>'+
+              '<button type="button" class="btn-whatsapp-share" onclick="shareReceiptOnWhatsApp(\''+safeTok+'\',\''+safeSvc+'\',\''+safeNote+'\',\''+r.url+'\',\''+safeRecName+'\')">📲 WhatsApp</button>'+
+            '</div>';
+          }).join('');
+
+          var staged=adminStagedReceipts[o.id]||[];
+          var stagedHtml=staged.map(function(f,idx){return '<span class="r-chip">📎 '+f.name+' <button type="button" onclick="removeAdminStagedReceipt(\''+o.id+'\','+idx+')" style="border:none;background:none;color:#ef4444;font-weight:700;cursor:pointer">✕</button></span>'}).join('');
+
+          var adCard=document.createElement('div');
+          adCard.className='order-card'+(isDone?' completed':(isHold?' hold-state':''))+(isExpanded?' expanded':'');
+          adCard.innerHTML=
+            '<div class="order-summary-row" onclick="toggleOrderCardAccordion(\''+o.id+'\')">'+
+              '<div class="order-summary-left">'+
+                '<div class="token-badge">'+(isExpanded?'▾ ':'▸ ')+o.token_label+'</div>'+
+                '<div class="svc-subline">'+o.service_type+'</div>'+
+              '</div>'+
+              '<div style="display:flex;align-items:center;gap:6px">'+
+                '<span class="state-badge '+badgeClass+'">'+(isDone?'✅ Done':(isHold?'⚠️ Hold':'🔔 New'))+'</span>'+
+                '<button type="button" class="btn-card-delete" onclick="hideOrderFromAdminOnly(\''+o.id+'\',\''+(o.token_label||'').replace(/'/g,'')+'\',event)">✕</button>'+\n              '</div>'+\n            '</div>'+\n            '<div class="order-details-body">'+\n              (displayNotes?'<div style="font-size:11.5px;color:#475569">📝 '+displayNotes+'</div>':'')+\n              '<div class="files-strip">'+adDocChips+'</div>'+\n              adRecChips+\n              (!isDone?\n                '<div class="admin-controls">'+\n                  (stagedHtml?'<div class="receipt-queue-chips">'+stagedHtml+'</div>':'')+\n                  '<div class="admin-btn-row">'+\n                    '<input type="file" id="rec_'+o.id+'" multiple accept="image/*,application/pdf" style="display:none" onchange="onAdminPickReceipts(\''+o.id+'\',this)">'+\n                    '<button type="button" class="btn-attach-r" onclick="document.getElementById(\'rec_'+o.id+'\').click()">'+(staged.length>0?'➕ और रसीद':'📎 रसीद')+'</button>'+\n                    '<button type="button" class="btn-hold-r" onclick="toggleHoldDrawer(\''+o.id+'\',event)">⚠️ Hold / Need Doc</button>'+\n                    '<button type="button" class="btn-complete" onclick="completeOrderWithOptionalReceipts(\''+o.id+'\')">✅ Complete</button>'+\n                  '</div>'+\n                  '<div id="holdDrawer_'+o.id+'" class="hold-input-drawer" onclick="event.stopPropagation()" style="display:'+(openHoldDrawerId===o.id?'block':'none')+'">'+\n                    '<select id="holdDocSel_'+o.id+'" onchange="onHoldDocSelect(\''+o.id+'\',this.value)" onclick="event.stopPropagation()" style="margin-bottom:6px;padding:7px 9px;font-size:12.5px!important">'+\n                      '<option value="">-- कौन सा दस्तावेज बदलना है चुनें --</option>'+\n                      (function(){\n                        var opts=[];\n                        var seen={};\n                        (o.customer_docs||[]).forEach(function(d){\n                          var lbl=(d.label||d.name||'Document').trim();\n                          if(lbl&&!seen[lbl]){seen[lbl]=true;opts.push(lbl);}\n                          if(lbl.toLowerCase().indexOf('aadhar')!==-1){\n                            ['Aadhaar Front','Aadhaar Back','Aadhaar Front & Back'].forEach(function(sub){if(!seen[sub]){seen[sub]=true;opts.push(sub);}});\n                          }\n                        });\n                        ['ग्राहक फोटो (Photo)','पर्ची (Parchi)','हस्ताक्षर (Sign)','Collage Aadhar','Supportive Document 1','Supportive Document 2'].forEach(function(def){\n                          if(!seen[def]){seen[def]=true;opts.push(def);}\n                        });\n                        return opts.map(function(lbl){\n                          var esc=lbl.replace(/"/g,'&quot;');\n                          return '<option value="'+esc+'" '+(holdTargetDocMap[o.id]===lbl?'selected':'')+'>📄 '+lbl+'</option>';\n                        }).join('');\n                      })()+\n                    '</select>'+\n                    '<div class="hold-preset-chips">'+\n                      '<button type="button" class="hold-chip-tag" onclick="event.stopPropagation();applyPresetHoldChip(\''+o.id+'\',\'Sign Blurry — साफ हस्ताक्षर भेजें\')">✍️ Sign Blurry</button>'+\n                      '<button type="button" class="hold-chip-tag" onclick="event.stopPropagation();applyPresetHoldChip(\''+o.id+'\',\'Aadhaar Front & Back Blur — साफ आधार भेजें\')">🪪 Aadhaar Blur</button>'+\n                      '<button type="button" class="hold-chip-tag" onclick="event.stopPropagation();applyPresetHoldChip(\''+o.id+'\',\'Parchi Unclear — साफ पर्ची भेजें\')">🧾 Parchi Blur</button>'+\n                      '<button type="button" class="hold-chip-tag" onclick="event.stopPropagation();applyPresetHoldChip(\''+o.id+'\',\'Photo Unclear — साफ फोटो भेजें\')">📷 Photo Unclear</button>'+\n                      '<button type="button" class="hold-chip-tag" onclick="event.stopPropagation();applyPresetHoldChip(\''+o.id+'\',\'Server Down — Wait 10m\')">⏳ Server Down — Wait 10m</button>'+\n                    '</div>'+\n                    '<input type="text" id="holdMsg_'+o.id+'" value="'+(holdDraftTexts[o.id]||'').replace(/"/g,'&quot;')+'" oninput="onHoldDraftInput(\''+o.id+'\',this.value)" onclick="event.stopPropagation()" placeholder="या अपना संदेश यहाँ लिखें..." style="margin-bottom:6px;padding:8px;font-size:13px!important">'+\n                    '<div style="display:flex;gap:6px">'+\n                      '<button type="button" onclick="event.stopPropagation();sendAdminHoldQuery(\''+o.id+'\')" style="flex:1.2;background:#d97706;color:#fff;border:none;border-radius:7px;padding:8px;font-size:12px;font-weight:800;cursor:pointer">📤 Operator को अलर्ट भेजें</button>'+\n                      '<button type="button" onclick="event.stopPropagation();sendHoldOnWhatsApp(\''+o.id+'\',\''+(o.token_label||'').replace(/'/g,'')+'\',\''+(o.service_type||'').replace(/'/g,'')+'\',\''+(o.notes||'').replace(/'/g,'')+'\')" style="flex:1;background:#16a34a;color:#fff;border:none;border-radius:7px;padding:8px;font-size:12px;font-weight:800;cursor:pointer">📲 Send Hold on WhatsApp</button>'+
                     '</div>'+
                   '</div>'+
                 '</div>':'')+
