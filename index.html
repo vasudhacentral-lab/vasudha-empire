@@ -214,13 +214,11 @@
     <div class="header-right-pills">
       <span id="netStatusBadge" class="live-net-badge">🟢 Live</span>
       <div id="adminSoundPillGroup" style="display:inline-flex;align-items:center;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,0.45);background:rgba(16,185,129,0.92);">
-        <button type="button" id="compactSoundToggle" class="compact-sound-btn" style="border:none;border-radius:0;background:transparent;" onclick="toggleSoundAlertWithAutoRestore(event,'admin')" title="साउंड म्यूट / ऑन करें">🔔 Sound On</button>
-        <select id="adminMuteMinutes" onchange="onMuteDurationSelectChange('admin',this.value)" onclick="event.stopPropagation()" style="width:auto!important;padding:2px 4px!important;font-size:10.5px!important;font-weight:800;border:none!important;border-left:1px solid rgba(255,255,255,0.4)!important;border-radius:0!important;background:rgba(0,0,0,0.18)!important;color:#fff!important;cursor:pointer;outline:none;">
-          <option value="1" selected>1m</option>
-          <option value="5">5m</option>
-          <option value="10">10m</option>
-          <option value="20">20m</option>
-          <option value="30">30m</option>
+        <span id="compactSoundToggle" style="font-size:10.5px;font-weight:800;padding:3px 6px 3px 8px;color:#fff;white-space:nowrap;">🔔</span>
+        <select id="adminMuteMinutes" onchange="onSoundModeDropdownChange('admin',this.value)" onclick="event.stopPropagation()" style="width:auto!important;padding:2px 6px!important;font-size:10.5px!important;font-weight:800;border:none!important;border-left:1px solid rgba(255,255,255,0.35)!important;border-radius:0!important;background:rgba(0,0,0,0.18)!important;color:#fff!important;cursor:pointer;outline:none;">
+          <option value="0" selected>On</option>
+          <option value="10">10 min</option>
+          <option value="30">30 min</option>
         </select>
       </div>
     </div>
@@ -338,13 +336,11 @@
           <button type="button" class="btn-add-extra-doc" onclick="addExtraDocumentRow()">➕ और दस्तावेज जोड़ें (Image / PDF)</button>
           <div style="display:flex;gap:8px;align-items:stretch;margin-top:10px;">
             <button type="submit" id="subBtn" class="btn-submit-main" style="margin-top:0;flex:1;">⚡ तुरंत भेजें (Instant Send)</button>
-            <div id="opMuteBox" style="display:inline-flex;align-items:center;background:#f1f5f9;border:1.5px solid #cbd5e1;border-radius:12px;overflow:hidden;flex-shrink:0;" title="भेजने से पहले साउंड म्यूट करें">
-              <button type="button" id="operatorSoundToggle" onclick="toggleSoundAlertWithAutoRestore(event,'operator')" style="background:transparent;border:none;padding:0 10px;height:100%;font-size:12.5px;font-weight:800;color:#334155;cursor:pointer;white-space:nowrap;">🔔 Sound</button>
-              <select id="operatorMuteMinutes" onchange="onMuteDurationSelectChange('operator',this.value)" style="width:auto!important;height:100%!important;padding:0 6px!important;font-size:12px!important;font-weight:800;border:none!important;border-left:1.5px solid #cbd5e1!important;border-radius:0!important;background:#e2e8f0!important;color:#0f172a!important;cursor:pointer;outline:none;">
-                <option value="1" selected>1 min</option>
-                <option value="5">5 min</option>
+            <div id="opMuteBox" style="display:inline-flex;align-items:center;background:#f1f5f9;border:1.5px solid #cbd5e1;border-radius:12px;overflow:hidden;flex-shrink:0;" title="भेजने से पहले साउंड मोड चुनें">
+              <span id="operatorSoundToggle" style="padding:0 6px 0 10px;font-size:13px;font-weight:800;color:#334155;white-space:nowrap;">🔔</span>
+              <select id="operatorMuteMinutes" onchange="onSoundModeDropdownChange('operator',this.value)" style="width:auto!important;height:100%!important;padding:0 8px!important;font-size:12px!important;font-weight:800;border:none!important;border-left:1.5px solid #cbd5e1!important;border-radius:0!important;background:#e2e8f0!important;color:#0f172a!important;cursor:pointer;outline:none;">
+                <option value="0" selected>On</option>
                 <option value="10">10 min</option>
-                <option value="20">20 min</option>
                 <option value="30">30 min</option>
               </select>
             </div>
@@ -627,28 +623,30 @@
     }
     var isAdminLoggedIn = checkAdminSessionValid();
 
-    var isSoundMuted = false, muteUntilTimestamp = 0, soundRestoreTimer = null, soundCountdownInterval = null, selectedMuteMinutes = 1;
+    var isSoundMuted = false, muteUntilTimestamp = 0, soundRestoreTimer = null, soundCountdownInterval = null, selectedMuteMinutes = 0;
     function formatMuteRemaining(msLeft) {
       var totalSec = Math.max(1, Math.ceil(msLeft / 1000));
-      if (totalSec < 60) return totalSec + 's';
       var mins = Math.floor(totalSec / 60), secs = totalSec % 60;
-      return mins + 'm' + (secs > 0 ? ' ' + secs + 's' : '');
+      return mins + 'm ' + String(secs).padStart(2, '0') + 's';
     }
     function updateMuteButtonsUI() {
-      var adminBtn = document.getElementById('compactSoundToggle');
+      var adminIcon = document.getElementById('compactSoundToggle');
       var adminPill = document.getElementById('adminSoundPillGroup');
-      var opBtn = document.getElementById('operatorSoundToggle');
+      var opIcon = document.getElementById('operatorSoundToggle');
       var opBox = document.getElementById('opMuteBox');
+      var aSel = document.getElementById('adminMuteMinutes'), oSel = document.getElementById('operatorMuteMinutes');
       if (!isSoundMuted) {
-        if (adminBtn) { adminBtn.classList.remove('muted'); adminBtn.innerText = '🔔 Sound On'; }
+        if (aSel && aSel.value !== '0') aSel.value = '0';
+        if (oSel && oSel.value !== '0') oSel.value = '0';
+        if (adminIcon) { adminIcon.innerText = '🔔'; adminIcon.style.color = '#fff'; }
         if (adminPill) adminPill.style.background = 'rgba(16,185,129,0.92)';
-        if (opBtn) { opBtn.innerText = '🔔 Sound'; opBtn.style.color = '#334155'; }
+        if (opIcon) { opIcon.innerText = '🔔'; opIcon.style.color = '#334155'; }
         if (opBox) { opBox.style.background = '#f1f5f9'; opBox.style.borderColor = '#cbd5e1'; }
       } else {
         var rem = formatMuteRemaining(muteUntilTimestamp - Date.now());
-        if (adminBtn) { adminBtn.classList.add('muted'); adminBtn.innerText = '🔇 Off (' + rem + ')'; }
+        if (adminIcon) { adminIcon.innerText = '🔇 ' + rem; adminIcon.style.color = '#0f172a'; }
         if (adminPill) adminPill.style.background = '#f59e0b';
-        if (opBtn) { opBtn.innerText = '🔇 (' + rem + ')'; opBtn.style.color = '#92400e'; }
+        if (opIcon) { opIcon.innerText = '🔇 ' + rem; opIcon.style.color = '#92400e'; }
         if (opBox) { opBox.style.background = '#fef3c7'; opBox.style.borderColor = '#f59e0b'; }
       }
     }
@@ -662,6 +660,7 @@
         if (!isSoundMuted) return;
         if (Date.now() >= muteUntilTimestamp) {
           isSoundMuted = false;
+          selectedMuteMinutes = 0;
           clearInterval(soundCountdownInterval);
           updateMuteButtonsUI();
         } else {
@@ -670,25 +669,20 @@
       }, 1000);
       soundRestoreTimer = setTimeout(function () {
         isSoundMuted = false;
+        selectedMuteMinutes = 0;
         clearInterval(soundCountdownInterval);
         updateMuteButtonsUI();
       }, mins * 60000);
     }
-    function onMuteDurationSelectChange(source, val) {
-      selectedMuteMinutes = parseInt(val, 10) || 1;
-      var aSel = document.getElementById('adminMuteMinutes'), oSel = document.getElementById('operatorMuteMinutes');
-      if (aSel && aSel.value !== String(selectedMuteMinutes)) aSel.value = String(selectedMuteMinutes);
-      if (oSel && oSel.value !== String(selectedMuteMinutes)) oSel.value = String(selectedMuteMinutes);
-      if (isSoundMuted) startMuteForMinutes(selectedMuteMinutes);
-    }
-    function toggleSoundAlertWithAutoRestore(e, source) {
-      if (e) e.stopPropagation();
+    function onSoundModeDropdownChange(source, val) {
       unlockAudioContext();
-      var sel = document.getElementById(source === 'operator' ? 'operatorMuteMinutes' : 'adminMuteMinutes');
-      selectedMuteMinutes = sel ? (parseInt(sel.value, 10) || 1) : selectedMuteMinutes;
-      onMuteDurationSelectChange(source, selectedMuteMinutes);
-      if (!isSoundMuted) {
-        startMuteForMinutes(selectedMuteMinutes);
+      var mins = parseInt(val, 10) || 0;
+      selectedMuteMinutes = mins;
+      var aSel = document.getElementById('adminMuteMinutes'), oSel = document.getElementById('operatorMuteMinutes');
+      if (aSel && aSel.value !== String(mins)) aSel.value = String(mins);
+      if (oSel && oSel.value !== String(mins)) oSel.value = String(mins);
+      if (mins > 0) {
+        startMuteForMinutes(mins);
       } else {
         isSoundMuted = false;
         if (soundRestoreTimer) clearTimeout(soundRestoreTimer);
@@ -1268,11 +1262,22 @@
     async function confirmCrop() {
       if (!cropperInstance) return;
       if (isBarcodeCropMode) { var bc = cropperInstance.getCroppedCanvas({ maxWidth: 1200, maxHeight: 1200 }); closeCropper(); decodeCroppedBarcodeCanvas(bc); return; }
-      var isPhotoOrSign = (targetKey === 'photo' || targetKey === 'panSign'), isAadhar = isAadharSlotKey(targetKey);
-      var maxW = isPhotoOrSign ? 730 : (isAadhar ? 1600 : 2000), maxH = isPhotoOrSign ? 834 : (isAadhar ? 1008 : 2000);
+      var svcVal = (document.getElementById('cService') ? document.getElementById('cService').value : '');
+      var isPanService = (svcVal === 'PAN CARD');
+      var isSign = (targetKey === 'panSign');
+      var isPhoto = (targetKey === 'photo');
+      var isAadhar = isAadharSlotKey(targetKey);
+      var maxW = isSign ? 2400 : (isPhoto ? (isPanService ? 2000 : 730) : (isAadhar ? 1600 : 2400));
+      var maxH = isSign ? 2400 : (isPhoto ? (isPanService ? 2000 : 834) : (isAadhar ? 1008 : 2400));
       var rawCropped = cropperInstance.getCroppedCanvas({ maxWidth: maxW, maxHeight: maxH, imageSmoothingEnabled: true, imageSmoothingQuality: 'high' });
-      var enhanced = renderFilteredCroppedCanvas(rawCropped);
-      var crispDataUrl = encodeCanvasSharpHD(enhanced, isPhotoOrSign ? 50 : 200);
+      var bVal = parseInt(document.getElementById('rngBright').value, 10) || 100;
+      var cVal = parseInt(document.getElementById('rngContrast').value, 10) || 100;
+      var sVal = parseInt(document.getElementById('rngSharp').value, 10) || 0;
+      var outCanvas = (bVal === 100 && cVal === 100 && sVal === 0) ? rawCropped : renderFilteredCroppedCanvas(rawCropped);
+      var maxKB = (isPanService || isSign) ? null : (isPhoto ? 50 : 200);
+      var crispDataUrl = isSign ? outCanvas.toDataURL('image/png') : (maxKB ? encodeCanvasSharpHD(outCanvas, maxKB) : outCanvas.toDataURL('image/jpeg', 0.96));
+      var outExt = isSign ? '.png' : '.jpg';
+      var outMime = isSign ? 'image/png' : 'image/jpeg';
       if (targetKey === '__reup__' && activeReuploadContext) {
         var rCtx = activeReuploadContext;
         closeCropper();
@@ -1292,7 +1297,7 @@
         finishOperatorReuploadUpload(rCtx, [{ label: rCtx.docLabel || 'Document', fileName: (rCtx.docLabel || 'reupload').replace(/[^a-zA-Z0-9_-]/g, '_') + '.jpg', dataUrl: crispDataUrl, mime: 'image/jpeg', isPhoto: (rCtx.docLabel || '').indexOf('फोटो') !== -1 }]);
         return;
       }
-      storeFileInSlot(targetKey, { dataUrl: crispDataUrl, mime: 'image/jpeg', fileName: targetKey + '.jpg' });
+      storeFileInSlot(targetKey, { dataUrl: crispDataUrl, mime: outMime, fileName: targetKey + outExt });
       closeCropper();
     }
 
@@ -1326,7 +1331,7 @@
       try {
         var completedFiles = 0;
         var uploadedDocs = await Promise.all(filesList.map(async function (f, i) {
-          var ext = (f.fileName.split('.').pop() || 'jpg').toLowerCase();
+          var ext = (f.fileName.split('.').pop() || (f.mime === 'image/png' ? 'png' : 'jpg')).toLowerCase();
           var path = 'orders/' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 6) + '.' + ext;
           var upRes = await sb.storage.from('vasudha-files').upload(path, dataUrlToBlob(f.dataUrl), { contentType: f.mime || 'image/jpeg', upsert: true });
           if (upRes.error) throw upRes.error;
@@ -1346,6 +1351,7 @@
     async function submitData(e) {
       e.preventDefault();
       unlockAudioContext();
+      if (selectedMuteMinutes > 0 && !isSoundMuted) { startMuteForMinutes(selectedMuteMinutes); }
       var svcSelect = document.getElementById('cService'), svcCode = svcSelect.value, svcLabel = svcSelect.options[svcSelect.selectedIndex].text;
       if (svcCode === 'JATI AAY NIWAS PRAMAN PATRA') {
         if (!filesStore.photo) { alert("जाति, आय, निवास प्रमाण पत्र के लिए ग्राहक की फोटो (Photo) अनिवार्य है!"); return; }
@@ -1440,15 +1446,37 @@
 
     function updateAdminKbSliderLabel() { document.getElementById('adminKbValLabel').innerText = '~' + document.getElementById('adminKbSlider').value + ' KB'; }
 
-    function openDocumentPreviewFirst(url, title, filename, isAdmin, isGrahakPhoto) {
+    function buildOrderDocDownloadName(tokenLabel, docLabel, origName, url) {
+      var cleanOrder = (tokenLabel || 'Vasudha').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+      var low = ((docLabel || '') + ' ' + (origName || '')).toLowerCase();
+      var shortType = 'Document';
+      if (low.indexOf('sign') !== -1 || low.indexOf('हस्ताक्षर') !== -1) shortType = 'Sign';
+      else if (low.indexOf('aadhar') !== -1 || low.indexOf('आधार') !== -1) shortType = 'Aadhar';
+      else if (low.indexOf('photo') !== -1 || low.indexOf('फोटो') !== -1) shortType = 'Photo';
+      else if (low.indexOf('parchi') !== -1 || low.indexOf('पर्ची') !== -1) shortType = 'Parchi';
+      else if (low.indexOf('receipt') !== -1 || low.indexOf('रसीद') !== -1) shortType = 'Receipt';
+      else if (low.indexOf('nivas') !== -1 || low.indexOf('निवास') !== -1) shortType = 'Nivas_Supportive';
+      else if (low.indexOf('aay') !== -1 || low.indexOf('आय') !== -1) shortType = 'Aay_Supportive';
+      else if (low.indexOf('caste') !== -1 || low.indexOf('जाति') !== -1) shortType = 'Caste_Supportive';
+      else if (docLabel) shortType = docLabel.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Document';
+      var ext = 'jpg';
+      var cleanUrl = (url || '').split('?')[0];
+      if (cleanUrl.toLowerCase().endsWith('.pdf') || (origName || '').toLowerCase().endsWith('.pdf')) ext = 'pdf';
+      else if (cleanUrl.toLowerCase().endsWith('.png') || (origName || '').toLowerCase().endsWith('.png')) ext = 'png';
+      return cleanOrder + '_' + shortType + '.' + ext;
+    }
+
+    function openDocumentPreviewFirst(url, title, filename, isAdmin, isGrahakPhoto, isPanOrder) {
       var isPdf = url.toLowerCase().indexOf('.pdf') !== -1;
-      activePreviewContext = { url: url, title: title, filename: filename, isAdmin: !!isAdmin, isImage: !isPdf };
+      var isPng = url.toLowerCase().indexOf('.png') !== -1 || (filename || '').toLowerCase().endsWith('.png');
+      var keepMaxQuality = !!isPanOrder || isPng;
+      activePreviewContext = { url: url, title: title, filename: filename, isAdmin: !!isAdmin, isImage: !isPdf, keepMaxQuality: keepMaxQuality };
       document.getElementById('prevModalTitle').innerText = title || 'Document Preview';
       var body = document.getElementById('prevModalBody');
       body.innerHTML = isPdf ? ('<iframe src="' + url + '" style="width:100%;height:64vh;border:none;background:#fff;border-radius:8px"></iframe>') : ('<img src="' + url + '" alt="Preview">');
       var kbBar = document.getElementById('adminKbControlBar');
-      kbBar.style.display = (isAdmin && !isPdf) ? 'flex' : 'none';
-      if (isAdmin && !isPdf) { document.getElementById('adminKbSlider').value = isGrahakPhoto ? 45 : 180; updateAdminKbSliderLabel(); }
+      kbBar.style.display = (isAdmin && !isPdf && !keepMaxQuality) ? 'flex' : 'none';
+      if (isAdmin && !isPdf && !keepMaxQuality) { document.getElementById('adminKbSlider').value = isGrahakPhoto ? 45 : 180; updateAdminKbSliderLabel(); }
       var studioBtn = document.getElementById('prevModalOpenStudioBtn');
       if (isAdmin && isGrahakPhoto && !isPdf) {
         studioBtn.style.display = 'inline-block';
@@ -1463,7 +1491,7 @@
     async function executePreviewDownload() {
       if (!activePreviewContext) return;
       var ctx = activePreviewContext;
-      if (ctx.isAdmin && ctx.isImage) {
+      if (ctx.isAdmin && ctx.isImage && !ctx.keepMaxQuality) {
         var targetKB = parseInt(document.getElementById('adminKbSlider').value, 10) || 180;
         try {
           var resp = await fetch(ctx.url), blob = await resp.blob(), bUrl = URL.createObjectURL(blob), im = new Image();
@@ -1733,22 +1761,23 @@
 
         var opDocChips = (o.customer_docs || []).map(function (d) {
           var isCol = d.isCollage || (d.label && d.label.indexOf('Collage Aadhar') !== -1);
-          var safeName = (d.name || 'document.jpg').replace(/'/g, ''), safeTitle = (d.label || d.name || 'Document').replace(/'/g, '');
-          return '<div class="file-chip-group ' + (isCol ? 'collage-chip' : '') + '"><button type="button" class="file-chip-btn" onclick="openDocumentPreviewFirst(\'' + d.url + '\',\'' + safeTitle + '\',\'' + safeName + '\',false,false)">' + (isCol ? '🪪 ' + d.label : '👁️ ' + (d.label || d.name)) + '</button></div>';
+          var dlName = buildOrderDocDownloadName(o.token_label, d.label, d.name, d.url).replace(/'/g, ''), safeTitle = (d.label || d.name || 'Document').replace(/'/g, '');
+          return '<div class="file-chip-group ' + (isCol ? 'collage-chip' : '') + '"><button type="button" class="file-chip-btn" onclick="openDocumentPreviewFirst(\'' + d.url + '\',\'' + safeTitle + '\',\'' + dlName + '\',false,false)">' + (isCol ? '🪪 ' + d.label : '👁️ ' + (d.label || d.name)) + '</button></div>';
         }).join('');
 
         var adDocChips = (o.customer_docs || []).map(function (d) {
           var isCol = d.isCollage || (d.label && d.label.indexOf('Collage Aadhar') !== -1);
           var isGrahakPhoto = d.isPhoto || (d.label && d.label.indexOf('ग्राहक फोटो') !== -1);
-          var safeName = (d.name || 'document.jpg').replace(/'/g, ''), safeTitle = (d.label || d.name || 'Document').replace(/'/g, '');
+          var isPanOrder = ((o.service_type || '').toUpperCase().indexOf('PAN') !== -1);
+          var dlName = buildOrderDocDownloadName(o.token_label, d.label, d.name, d.url).replace(/'/g, ''), safeTitle = (d.label || d.name || 'Document').replace(/'/g, '');
           return '<div class="file-chip-group ' + (isCol ? 'collage-chip' : '') + '">' +
-            '<button type="button" class="file-chip-btn" onclick="openDocumentPreviewFirst(\'' + d.url + '\',\'' + safeTitle + '\',\'' + safeName + '\',true,' + (isGrahakPhoto ? 'true' : 'false') + ')">' + (isCol ? '🪪 ' + d.label : '👁️ ' + (d.label || d.name)) + '</button>' +
-            (isGrahakPhoto ? '<button type="button" class="file-chip-studio-btn" onclick="openAdminPassportStudio(\'' + d.url + '\',\'' + safeName + '\')">🎨 Studio</button>' : '') +
+            '<button type="button" class="file-chip-btn" onclick="openDocumentPreviewFirst(\'' + d.url + '\',\'' + safeTitle + '\',\'' + dlName + '\',true,' + (isGrahakPhoto ? 'true' : 'false') + ',' + (isPanOrder ? 'true' : 'false') + ')">' + (isCol ? '🪪 ' + d.label : '👁️ ' + (d.label || d.name)) + '</button>' +
+            (isGrahakPhoto ? '<button type="button" class="file-chip-studio-btn" onclick="openAdminPassportStudio(\'' + d.url + '\',\'' + dlName + '\')">🎨 Studio</button>' : '') +
           '</div>';
         }).join('');
 
         var opReceiptRows = (o.receipt_docs || []).map(function (r) {
-          var safeRecName = (r.name || 'receipt.pdf').replace(/'/g, '');
+          var safeRecName = buildOrderDocDownloadName(o.token_label, 'Receipt', r.name, r.url).replace(/'/g, '');
           var safeTok = (o.token_label || '').replace(/'/g, ''), safeSvc = (o.service_type || '').replace(/'/g, ''), safeNote = displayNotes.replace(/'/g, '');
           return '<div class="receipt-action-row">' +
             '<button type="button" class="btn-download-receipt-op" onclick="openDocumentPreviewFirst(\'' + r.url + '\',\'Receipt: ' + safeRecName + '\',\'' + safeRecName + '\',false,false)">👁️ / ⬇️ रसीद: ' + r.name + '</button>' +
@@ -1788,7 +1817,7 @@
 
         if (!isHiddenOnAdmin) {
           var adRecChips = (o.receipt_docs || []).map(function (r) {
-            var safeRecName = (r.name || 'receipt.pdf').replace(/'/g, '');
+            var safeRecName = buildOrderDocDownloadName(o.token_label, 'Receipt', r.name, r.url).replace(/'/g, '');
             var safeTok = (o.token_label || '').replace(/'/g, ''), safeSvc = (o.service_type || '').replace(/'/g, ''), safeNote = displayNotes.replace(/'/g, '');
             return '<div class="receipt-action-row">' +
               '<button type="button" class="btn-download-receipt-op" style="background:#16a34a" onclick="openDocumentPreviewFirst(\'' + r.url + '\',\'Receipt: ' + safeRecName + '\',\'' + safeRecName + '\',true,false)">✅ Receipt: ' + r.name + '</button>' +
