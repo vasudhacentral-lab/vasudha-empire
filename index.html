@@ -1144,20 +1144,35 @@
         background: false, guides: true, center: true, highlight: false, movable: true, zoomable: true,
         zoomOnWheel: false, cropBoxMovable: true, cropBoxResizable: true, toggleDragModeOnDblclick: false,
         ready: function () {
-          fitCropperToHorizontalWidth();
+          cropperInstance.reset();
           var cData = cropperInstance.getContainerData(), uImg = cropperInstance.getImageData();
-          var detected = detectDocumentBoundsOnImage(imgEl);
-          if (detected && detected.width > 40 && detected.height > 40 && uImg.naturalWidth > 0) {
-            var scaleX = uImg.width / uImg.naturalWidth, scaleY = uImg.height / uImg.naturalHeight;
-            var boxW = Math.max(90, Math.min(Math.round(cData.width * 0.92), Math.round(detected.width * scaleX)));
-            var boxH = isAadhar ? Math.round(boxW / AADHAR_ASPECT_RATIO) : Math.max(90, Math.min(Math.round(cData.height * 0.88), Math.round(detected.height * scaleY)));
-            var boxL = Math.max(6, Math.min(cData.width - boxW - 6, Math.round(uImg.left + (detected.x * scaleX))));
-            var boxT = Math.max(6, Math.min(cData.height - boxH - 6, Math.round(uImg.top + (detected.y * scaleY))));
-            cropperInstance.setCropBoxData({ left: boxL, top: boxT, width: boxW, height: boxH });
-          } else {
-            var cropW = Math.max(120, Math.round(cData.width * 0.84));
-            var cropH = isAadhar ? Math.round(cropW / AADHAR_ASPECT_RATIO) : Math.max(120, Math.round(Math.min(cData.height * 0.80, uImg.height * 0.86)));
-            cropperInstance.setCropBoxData({ left: Math.round((cData.width - cropW) / 2), top: Math.round((cData.height - cropH) / 2), width: cropW, height: cropH });
+          if (cData && uImg && uImg.naturalWidth > 0 && uImg.naturalHeight > 0) {
+            var ratio = Math.min(cData.width / uImg.naturalWidth, cData.height / uImg.naturalHeight);
+            cropperInstance.zoomTo(ratio);
+            var afterImg = cropperInstance.getImageData();
+            cropperInstance.moveTo(
+              Math.round((cData.width - afterImg.width) / 2),
+              Math.round((cData.height - afterImg.height) / 2)
+            );
+            var finalImg = cropperInstance.getImageData();
+            var detected = detectDocumentBoundsOnImage(imgEl);
+            if (detected && detected.width > 40 && detected.height > 40) {
+              var sx = finalImg.width / finalImg.naturalWidth, sy = finalImg.height / finalImg.naturalHeight;
+              var boxW = Math.max(90, Math.min(Math.round(finalImg.width * 0.96), Math.round(detected.width * sx)));
+              var boxH = isAadhar ? Math.round(boxW / AADHAR_ASPECT_RATIO) : Math.max(90, Math.min(Math.round(finalImg.height * 0.96), Math.round(detected.height * sy)));
+              var boxL = Math.max(finalImg.left, Math.min(finalImg.left + finalImg.width - boxW, Math.round(finalImg.left + (detected.x * sx))));
+              var boxT = Math.max(finalImg.top, Math.min(finalImg.top + finalImg.height - boxH, Math.round(finalImg.top + (detected.y * sy))));
+              cropperInstance.setCropBoxData({ left: boxL, top: boxT, width: boxW, height: boxH });
+            } else {
+              var cropW = Math.max(100, Math.round(finalImg.width * 0.86));
+              var cropH = isAadhar ? Math.round(cropW / AADHAR_ASPECT_RATIO) : Math.max(100, Math.round(finalImg.height * 0.86));
+              cropperInstance.setCropBoxData({
+                left: Math.round(finalImg.left + (finalImg.width - cropW) / 2),
+                top: Math.round(finalImg.top + (finalImg.height - cropH) / 2),
+                width: cropW,
+                height: cropH
+              });
+            }
           }
         }
       });
@@ -1460,12 +1475,23 @@
       window.open(waUrl, '_blank');
     }
 
-    function triggerOperatorReupload(orderId, docLabel) {
-      var isAadharReup = docLabel && docLabel.toLowerCase().indexOf('aadhar') !== -1;
-      activeReuploadContext = { orderId: orderId, docLabel: docLabel || '', isAadhar: !!isAadharReup, aadharStep: isAadharReup ? 'front' : 'single' };
+    function triggerOperatorReupload(orderId, docLabel, rawNotesText) {
+      var ord = liveOrders.find(function (o) { return o.id === orderId; });
+      var combined = ((docLabel || '') + ' ' + (rawNotesText || (ord && ord.notes) || '')).toLowerCase();
+      var isAadharReup = combined.indexOf('aadhar') !== -1 || combined.indexOf('आधार') !== -1;
+      activeReuploadContext = {
+        orderId: orderId,
+        docLabel: docLabel || (isAadharReup ? 'Collage Aadhar' : 'Document'),
+        isAadhar: !!isAadharReup,
+        aadharStep: isAadharReup ? 'front' : 'single'
+      };
       pendingAadharReupFront = null;
       var inp = document.getElementById('operatorReuploadInput');
-      if (inp) { inp.accept = isAadharReup ? 'image/*' : 'image/*,application/pdf'; if (isAadharReup) alert('आधार पुनः अपलोड: पहले आधार FRONT चुनें और क्रॉप करें, उसके बाद आधार BACK चुनें।'); inp.click(); }
+      if (inp) {
+        inp.accept = isAadharReup ? 'image/*' : 'image/*,application/pdf';
+        if (isAadharReup) alert('आधार पुनः अपलोड: पहले आधार FRONT चुनें और क्रॉप/एडिट करें, उसके बाद आधार BACK चुनें और क्रॉप/एडिट करें।');
+        inp.click();
+      }
     }
     function updateReuploadProgress(orderId, pct, labelText) {
       var btn = document.getElementById('reupBtn_' + orderId);
@@ -1551,6 +1577,11 @@
 
     async function deleteOrderByOperator(orderId, tokenLabel, e) {
       if (e) e.stopPropagation(); if (!sb) return;
+      var foundOrd = liveOrders.find(function (o) { return o.id === orderId; });
+      if (foundOrd && isOrderLongSaved(foundOrd)) {
+        alert('यह Saved फाइल है — इसे केवल Admin द्वारा ही हटाया या Clear किया जा सकता है।');
+        return;
+      }
       if (!confirm('क्या आप "' + tokenLabel + '" को पूरी तरह हटाना चाहते हैं?\n\nयह Operator और Admin दोनों डैशबोर्ड से हमेशा के लिए हट जाएगा।')) return;
       var target = liveOrders.find(function (o) { return o.id === orderId; });
       if (target) {
@@ -1657,7 +1688,7 @@
         var opReuploadHtml = isHold ? (
           '<div class="reupload-action-box">' +
             '<div style="font-size:11.5px;font-weight:800;color:#92400e">🔄 Admin ने सुधार/पुनः अपलोड मांगा है' + (flaggedDocName ? (' (' + flaggedDocName + ')') : '') + '</div>' +
-            '<button type="button" id="reupBtn_' + o.id + '" class="btn-reupload-doc" onclick="triggerOperatorReupload(\'' + o.id + '\',\'' + flaggedDocName.replace(/'/g, '') + '\')">📤 Re-Upload ' + (flaggedDocName || 'Document') + '</button>' +
+            '<button type="button" id="reupBtn_' + o.id + '" class="btn-reupload-doc" onclick="triggerOperatorReupload(\'' + o.id + '\',\'' + flaggedDocName.replace(/'/g, '') + '\',\'' + displayNotes.replace(/'/g, '') + '\')">📤 Re-Upload ' + (flaggedDocName || 'Document') + '</button>' +
           '</div>'
         ) : '';
 
@@ -1666,7 +1697,7 @@
         opCard.innerHTML =
           '<div class="order-summary-row" onclick="toggleOrderCardAccordion(\'' + o.id + '\')">' +
             '<div class="order-summary-left"><div class="token-badge">' + (isExpanded ? '▾ ' : '▸ ') + o.token_label + '</div><div class="svc-subline">' + o.service_type + '</div></div>' +
-            '<div style="display:flex;align-items:center;gap:6px"><span class="state-badge ' + badgeClass + '">' + badgeText + '</span><button type="button" class="btn-card-delete" onclick="deleteOrderByOperator(\'' + o.id + '\',\'' + (o.token_label || '').replace(/'/g, '') + '\',event)">✕</button></div>' +
+            '<div style="display:flex;align-items:center;gap:6px"><span class="state-badge ' + badgeClass + '">' + badgeText + '</span>' + (isSavedItem ? '' : '<button type="button" class="btn-card-delete" onclick="deleteOrderByOperator(\'' + o.id + '\',\'' + (o.token_label || '').replace(/'/g, '') + '\',event)">✕</button>') + '</div>' +
           '</div>' +
           '<div class="order-details-body">' +
             (displayNotes ? ('<div class="' + (isHold ? 'hold-banner' : '') + '" style="' + (isHold ? '' : 'font-size:11.5px;color:#475569') + '">📝 ' + displayNotes + '</div>') : '') +
