@@ -200,6 +200,24 @@
     .summary-row { display: flex; justify-content: space-between; padding: 4px 0; }
     .bill-stamp-wrap { display: flex; justify-content: flex-end; margin-top: 6px; margin-right: 15px; position: relative; z-index: 2; }
     .bill-stamp-img { width: 140px; height: 140px; object-fit: contain; mix-blend-mode: multiply; transform: rotate(-6deg); opacity: 0.95; }
+  
+    .todo-box { margin-top: 14px; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 11px 12px; }
+    .todo-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .todo-title { font-size: 13px; font-weight: 800; color: #0f172a; }
+    .todo-mute-btn { background: #e2e8f0; color: #1e293b; border: 1px solid #94a3b8; border-radius: 7px; padding: 4px 8px; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .todo-mute-btn.muted { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+    .todo-add-row { display: flex; gap: 6px; margin-bottom: 9px; }
+    .todo-add-row input { flex: 1; padding: 8px 10px !important; font-size: 14px !important; }
+    .todo-add-btn { background: #0d6efd; color: #fff; border: none; border-radius: 9px; padding: 0 12px; font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .todo-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 9px; margin-bottom: 6px; border: 1.5px solid #fca5a5; background: #fef2f2; color: #991b1b; }
+    .todo-item.done { border-color: #86efac; background: #f0fdf4; color: #166534; }
+    .todo-item-left { display: flex; align-items: flex-start; gap: 8px; flex: 1; min-width: 0; cursor: pointer; }
+    .todo-item-left input[type="checkbox"] { width: 17px; height: 17px; margin-top: 2px; accent-color: #16a34a; cursor: pointer; flex-shrink: 0; }
+    .todo-text { font-size: 12.5px; font-weight: 700; word-break: break-word; }
+    .todo-item.done .todo-text { text-decoration: line-through; opacity: 0.85; }
+    .todo-meta { font-size: 10px; opacity: 0.8; margin-top: 2px; font-weight: 600; }
+    .todo-del-btn { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 6px; width: 24px; height: 24px; font-size: 12px; font-weight: 800; cursor: pointer; flex-shrink: 0; }
+
   </style>
 </head>
 <body onclick="unlockAudioContext()">
@@ -346,6 +364,17 @@
             </div>
           </div>
         </form>
+        <div class="todo-box" id="operatorTodoSection">
+          <div class="todo-header">
+            <span class="todo-title">📝 To-Do List (कार्य सूची)</span>
+            <button type="button" id="opTodoMuteBtn" class="todo-mute-btn" onclick="muteTodoMorningReminder(event)">🔕 Mute 8-9 AM (10m)</button>
+          </div>
+          <div class="todo-add-row">
+            <input type="text" id="opTodoInput" placeholder="नया To-Do कार्य लिखें..." autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();addTodoTask('Operator');}">
+            <button type="button" class="todo-add-btn" onclick="addTodoTask('Operator')">➕ Add</button>
+          </div>
+          <div id="opTodoList"></div>
+        </div>
         <h4 style="margin:16px 0 8px;font-size:13px;color:#334155;border-top:1px solid #e2e8f0;padding-top:10px">📋 हाल के आवेदन (क्लिक कर खोलें)</h4>
         <div id="operatorLiveOrdersList"></div>
       </div>
@@ -365,6 +394,17 @@
               <button type="button" onclick="fetchLiveDeskOrders()" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer">🔄 Refresh</button>
               <button type="button" onclick="logoutAdminDesk()" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer">🔒 Lock</button>
             </div>
+          </div>
+          <div class="todo-box" id="adminTodoSection" style="margin-top:0;margin-bottom:12px;">
+            <div class="todo-header">
+              <span class="todo-title">📝 To-Do List (कार्य सूची)</span>
+              <button type="button" id="adTodoMuteBtn" class="todo-mute-btn" onclick="muteTodoMorningReminder(event)">🔕 Mute 8-9 AM (10m)</button>
+            </div>
+            <div class="todo-add-row">
+              <input type="text" id="adTodoInput" placeholder="नया To-Do कार्य लिखें..." autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();addTodoTask('Admin');}">
+              <button type="button" class="todo-add-btn" onclick="addTodoTask('Admin')">➕ Add</button>
+            </div>
+            <div id="adTodoList"></div>
           </div>
           <div id="adminLiveOrdersList"></div>
         </div>
@@ -1402,7 +1442,243 @@
       document.getElementById('btnCasteSup').className = 'touch-upload-btn'; document.getElementById('btnCasteSup').innerText = '📄 Caste Supportive (Image/PDF)';
       document.getElementById('btnNormDoc1').className = 'touch-upload-btn'; document.getElementById('btnNormDoc1').innerText = '📄 Supportive Document 1 चुनें';
       document.getElementById('btnNormDoc2').className = 'touch-upload-btn'; document.getElementById('btnNormDoc2').innerText = '📄 Supportive Document 2 चुनें';
-      onServiceTypeChanged();
+  
+    // --- Shared To-Do List (Operator & Admin Add/Check, Admin-Only Delete, Droplet Sounds, 8-9 AM Reminder) ---
+    var todoItems = [];
+    var todoMuteUntil = 0, todoMuteTimer = null, todoMuteUiInterval = null, lastTodoReminderMinute = '';
+
+    function playTodoAddDropletSound() {
+      try {
+        unlockAudioContext();
+        if (!sharedAudioCtx) sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+        var ctx = sharedAudioCtx, now = ctx.currentTime;
+        var osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(1180, now + 0.14);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.65, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.19);
+      } catch (e) {}
+    }
+
+    function playTodoDoneDropletSound() {
+      try {
+        unlockAudioContext();
+        if (!sharedAudioCtx) sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+        var ctx = sharedAudioCtx, now = ctx.currentTime;
+        [{ f1: 660, f2: 1320, t: 0, d: 0.14 }, { f1: 880, f2: 1760, t: 0.13, d: 0.18 }].forEach(function (n) {
+          var osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(n.f1, now + n.t);
+          osc.frequency.exponentialRampToValueAtTime(n.f2, now + n.t + n.d);
+          gain.gain.setValueAtTime(0.001, now + n.t);
+          gain.gain.exponentialRampToValueAtTime(0.7, now + n.t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d + 0.03);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now + n.t); osc.stop(now + n.t + n.d + 0.04);
+        });
+      } catch (e) {}
+    }
+
+    function playTodoMorningReminderSound() {
+      try {
+        if (!sharedAudioCtx) sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+        var ctx = sharedAudioCtx, now = ctx.currentTime;
+        [{ f1: 580, f2: 1240, t: 0 }, { f1: 580, f2: 1240, t: 0.22 }, { f1: 740, f2: 1560, t: 0.44 }].forEach(function (n) {
+          var osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(n.f1, now + n.t);
+          osc.frequency.exponentialRampToValueAtTime(n.f2, now + n.t + 0.16);
+          gain.gain.setValueAtTime(0.001, now + n.t);
+          gain.gain.exponentialRampToValueAtTime(0.85, now + n.t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + 0.18);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now + n.t); osc.stop(now + n.t + 0.2);
+        });
+        if (navigator.vibrate) navigator.vibrate([200, 80, 200]);
+      } catch (e) {}
+    }
+
+    function formatTodoDateTime(isoStr) {
+      var d = isoStr ? new Date(isoStr) : new Date();
+      if (isNaN(d.getTime())) d = new Date();
+      var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      var hrs = d.getHours(), mins = String(d.getMinutes()).padStart(2, '0'), ampm = hrs >= 12 ? 'PM' : 'AM';
+      hrs = hrs % 12; hrs = hrs ? hrs : 12;
+      return String(d.getDate()).padStart(2, '0') + ' ' + months[d.getMonth()] + ' ' + d.getFullYear() + ', ' + hrs + ':' + mins + ' ' + ampm;
+    }
+
+    function loadLocalTodos() {
+      try { return JSON.parse(localStorage.getItem('vasudha_todo_items') || '[]'); } catch (e) { return []; }
+    }
+    function saveLocalTodos(list) {
+      try { localStorage.setItem('vasudha_todo_items', JSON.stringify(list)); } catch (e) {}
+    }
+
+    async function fetchTodoItems() {
+      todoItems = loadLocalTodos();
+      renderTodoLists();
+      if (!sb) return;
+      try {
+        var res = await sb.from('vasudha_todos').select('*').order('created_at', { ascending: false }).limit(100);
+        if (!res.error && Array.isArray(res.data)) {
+          todoItems = res.data;
+          saveLocalTodos(todoItems);
+          renderTodoLists();
+        }
+      } catch (e) {}
+    }
+
+    async function addTodoTask(byRole) {
+      var inp = document.getElementById(byRole === 'Admin' ? 'adTodoInput' : 'opTodoInput');
+      if (!inp) return;
+      var text = inp.value.trim();
+      if (!text) return;
+      inp.value = '';
+      var nowIso = new Date().toISOString();
+      var tempId = 'todo_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      var newItem = { id: tempId, task_text: text, is_done: false, created_by: byRole, created_at: nowIso };
+      todoItems.unshift(newItem);
+      saveLocalTodos(todoItems);
+      renderTodoLists();
+      playTodoAddDropletSound();
+      if (sb) {
+        try {
+          var ins = await sb.from('vasudha_todos').insert({ task_text: text, is_done: false, created_by: byRole, created_at: nowIso }).select();
+          if (!ins.error && ins.data && ins.data[0]) {
+            todoItems = todoItems.map(function (t) { return t.id === tempId ? ins.data[0] : t; });
+            saveLocalTodos(todoItems);
+            renderTodoLists();
+          }
+        } catch (e) {}
+      }
+    }
+
+    async function toggleTodoDone(todoId) {
+      var target = todoItems.find(function (t) { return String(t.id) === String(todoId); });
+      if (!target) return;
+      var nextDone = !target.is_done;
+      target.is_done = nextDone;
+      saveLocalTodos(todoItems);
+      renderTodoLists();
+      if (nextDone) playTodoDoneDropletSound();
+      if (sb && String(todoId).indexOf('todo_') !== 0) {
+        try {
+          await sb.from('vasudha_todos').update({ is_done: nextDone }).eq('id', todoId);
+        } catch (e) {}
+      }
+    }
+
+    async function removeTodoByAdmin(todoId, e) {
+      if (e) e.stopPropagation();
+      if (!isAdminLoggedIn) {
+        alert('To-Do कार्य केवल Admin द्वारा ही हटाया जा सकता है।');
+        return;
+      }
+      todoItems = todoItems.filter(function (t) { return String(t.id) !== String(todoId); });
+      saveLocalTodos(todoItems);
+      renderTodoLists();
+      if (sb && String(todoId).indexOf('todo_') !== 0) {
+        try {
+          await sb.from('vasudha_todos').delete().eq('id', todoId);
+        } catch (e) {}
+      }
+    }
+
+    function escapeHtmlSafe(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function renderTodoLists() {
+      var opEl = document.getElementById('opTodoList'), adEl = document.getElementById('adTodoList');
+      if (!opEl && !adEl) return;
+      if (!todoItems || todoItems.length === 0) {
+        var emptyHtml = '<div style="font-size:11.5px;color:#64748b;text-align:center;padding:6px 0;">कोई To-Do कार्य नहीं है</div>';
+        if (opEl) opEl.innerHTML = emptyHtml;
+        if (adEl) adEl.innerHTML = emptyHtml;
+        return;
+      }
+      var buildHtml = function (allowDelete) {
+        return todoItems.map(function (t) {
+          var safeId = String(t.id).replace(/'/g, '');
+          var dtLabel = formatTodoDateTime(t.created_at);
+          var byLabel = t.created_by ? (' • ' + escapeHtmlSafe(t.created_by)) : '';
+          return '<div class="todo-item ' + (t.is_done ? 'done' : '') + '">' +
+            '<label class="todo-item-left" onclick="event.stopPropagation()">' +
+              '<input type="checkbox" ' + (t.is_done ? 'checked' : '') + ' onchange="toggleTodoDone('' + safeId + '')">' +
+              '<div>' +
+                '<div class="todo-text">' + escapeHtmlSafe(t.task_text) + '</div>' +
+                '<div class="todo-meta">🕒 ' + dtLabel + byLabel + '</div>' +
+              '</div>' +
+            '</label>' +
+            (allowDelete ? '<button type="button" class="todo-del-btn" title="हटाएं (Admin Only)" onclick="removeTodoByAdmin('' + safeId + '',event)">✕</button>' : '') +
+          '</div>';
+        }).join('');
+      };
+      if (opEl) opEl.innerHTML = buildHtml(false);
+      if (adEl) adEl.innerHTML = buildHtml(isAdminLoggedIn);
+    }
+
+    function updateTodoMuteButtonsUI() {
+      var opBtn = document.getElementById('opTodoMuteBtn'), adBtn = document.getElementById('adTodoMuteBtn');
+      var mutedNow = (Date.now() < todoMuteUntil);
+      if (!mutedNow) {
+        if (opBtn) { opBtn.classList.remove('muted'); opBtn.innerText = '🔕 Mute 8-9 AM (10m)'; }
+        if (adBtn) { adBtn.classList.remove('muted'); adBtn.innerText = '🔕 Mute 8-9 AM (10m)'; }
+      } else {
+        var remSec = Math.max(1, Math.ceil((todoMuteUntil - Date.now()) / 1000));
+        var m = Math.floor(remSec / 60), s = String(remSec % 60).padStart(2, '0');
+        var label = '🔇 Muted (' + m + 'm ' + s + 's)';
+        if (opBtn) { opBtn.classList.add('muted'); opBtn.innerText = label; }
+        if (adBtn) { adBtn.classList.add('muted'); adBtn.innerText = label; }
+      }
+    }
+
+    function muteTodoMorningReminder(e) {
+      if (e) e.stopPropagation();
+      unlockAudioContext();
+      todoMuteUntil = Date.now() + (10 * 60000);
+      if (todoMuteTimer) clearTimeout(todoMuteTimer);
+      if (todoMuteUiInterval) clearInterval(todoMuteUiInterval);
+      updateTodoMuteButtonsUI();
+      todoMuteUiInterval = setInterval(function () {
+        if (Date.now() >= todoMuteUntil) {
+          todoMuteUntil = 0;
+          clearInterval(todoMuteUiInterval);
+          updateTodoMuteButtonsUI();
+        } else {
+          updateTodoMuteButtonsUI();
+        }
+      }, 1000);
+      todoMuteTimer = setTimeout(function () {
+        todoMuteUntil = 0;
+        clearInterval(todoMuteUiInterval);
+        updateTodoMuteButtonsUI();
+      }, 10 * 60000);
+    }
+
+    function checkTodoMorningReminder() {
+      var now = new Date();
+      var hr = now.getHours();
+      if (hr !== 8) return; // Active strictly from 8:00 AM to 8:59 AM (8:00 a.m. to 9:00 a.m.)
+      if (Date.now() < todoMuteUntil) return;
+      var hasPending = todoItems.some(function (t) { return !t.is_done; });
+      if (!hasPending) return;
+      var minKey = now.getFullYear() + '-' + now.getMonth() + '-' + now.getDate() + '-' + hr + ':' + now.getMinutes();
+      if (lastTodoReminderMinute === minKey) return;
+      lastTodoReminderMinute = minKey;
+      playTodoMorningReminderSound();
+    }
+
+    onServiceTypeChanged();
+    fetchTodoItems();
+    setInterval(checkTodoMorningReminder, 5000);
 
       if (sb && navigator.onLine) {
         try {
@@ -2462,6 +2738,7 @@ function saveBillAndPrint() {
     if (sb) {
       fetchLiveDeskOrders();
       setInterval(function () { if (navigator.onLine) flushOfflineQueue(); }, 4000);
+      sb.channel('vasudha-todos-live').on('postgres_changes',{event:'*',schema:'public',table:'vasudha_todos'},function(){fetchTodoItems()}).subscribe();
       sb.channel('vasudha-main-live')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'vasudha_orders' }, function (payload) {
           fetchLiveDeskOrders();
