@@ -162,16 +162,38 @@
     .crop-bar button { flex: 1; padding: 11px; border: none; border-radius: 8px; font-weight: 700; font-size: 13.5px; cursor: pointer; }
 
     /* Larger Grab-Friendly Modern Cropper Handles & Borders */
-    .cropper-view-box { outline: 2px solid #38bdf8 !important; box-shadow: 0 0 0 1px rgba(0,0,0,0.7), 0 0 16px rgba(56,189,248,0.4) !important; border-radius: 3px; }
-    .cropper-line { background-color: rgba(56,189,248,0.45) !important; width: 6px !important; height: 6px !important; }
-    .cropper-line.line-e, .cropper-line.line-w { width: 14px !important; margin-left: -7px !important; }
-    .cropper-line.line-n, .cropper-line.line-s { height: 14px !important; margin-top: -7px !important; }
-    .cropper-dashed { border: 0 dashed rgba(255,255,255,0.5) !important; }
+    /* Modern Sleek Corner-Bracket & Pill-Edge Cropper Theme (Clean Solid Canvas, No Checkerboard) */
+    .cropper-bg { background-image: none !important; background-color: #0b1120 !important; }
+    .cropper-modal { background-color: rgba(6, 10, 20, 0.72) !important; backdrop-filter: blur(1px); }
+    .cropper-view-box {
+      outline: 2px solid #38bdf8 !important;
+      box-shadow: 0 0 0 1px rgba(15,23,42,0.85), 0 0 22px rgba(56,189,248,0.45) !important;
+      border-radius: 4px;
+    }
+    .cropper-face { background-color: transparent !important; }
+    .cropper-line { background-color: rgba(56, 189, 248, 0.35) !important; }
+    .cropper-line.line-e, .cropper-line.line-w { width: 16px !important; margin-left: -8px !important; }
+    .cropper-line.line-n, .cropper-line.line-s { height: 16px !important; margin-top: -8px !important; }
+    .cropper-dashed { border: 0 dashed rgba(255,255,255,0.38) !important; }
     .cropper-dashed.dashed-h { border-top-width: 1px !important; border-bottom-width: 1px !important; }
     .cropper-dashed.dashed-v { border-left-width: 1px !important; border-right-width: 1px !important; }
-    .cropper-point { background-color: #38bdf8 !important; border: 2px solid #fff !important; border-radius: 50% !important; width: 22px !important; height: 22px !important; margin-left: -11px !important; margin-top: -11px !important; opacity: 1 !important; box-shadow: 0 2px 8px rgba(0,0,0,0.7) !important; }
-    .cropper-point.point-se { width: 24px !important; height: 24px !important; }
-    .cropper-modal { background-color: rgba(10,15,29,0.82) !important; }
+    .cropper-center:before, .cropper-center:after { background-color: #38bdf8 !important; }
+    .cropper-point {
+      background-color: #ffffff !important;
+      border: 3px solid #0ea5e9 !important;
+      border-radius: 6px !important;
+      width: 20px !important;
+      height: 20px !important;
+      margin-left: -10px !important;
+      margin-top: -10px !important;
+      opacity: 1 !important;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.75) !important;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    .cropper-point:hover { transform: scale(1.18); background-color: #38bdf8 !important; }
+    .cropper-point.point-n, .cropper-point.point-s { width: 32px !important; height: 10px !important; margin-left: -16px !important; margin-top: -5px !important; border-radius: 99px !important; }
+    .cropper-point.point-e, .cropper-point.point-w { width: 10px !important; height: 32px !important; margin-left: -5px !important; margin-top: -16px !important; border-radius: 99px !important; }
+    .cropper-point.point-se { width: 22px !important; height: 22px !important; margin-left: -11px !important; margin-top: -11px !important; }
 
     /* Admin Preview Panel with KB Size Slider */
     .preview-modal-card { width: 100%; max-width: 680px; background: #fff; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; max-height: 92vh; }
@@ -622,6 +644,8 @@
     var productImgData='';
     var extraAadharSlots=[],extraDocSlots=[],adminStagedReceipts={},liveOrders=[],isFlushing=false,lastSyncError='';
     var expandedOrderId=null;
+    var openHoldDrawerId=null;
+    var holdDraftTexts={};
     var activePreviewContext=null;
 
     function getTodayDateKey(){
@@ -999,14 +1023,38 @@
       var imgEl=document.getElementById('cropImg');imgEl.src=imgSrc;
       if(cropperInstance)cropperInstance.destroy();
       cropperInstance=new Cropper(imgEl,{
-        viewMode:1,
-        autoCropArea:0.92,
+        viewMode:0,
+        dragMode:'crop',
+        autoCropArea:0.94,
         aspectRatio:isAadhar?AADHAR_ASPECT_RATIO:NaN,
+        background:false,
+        guides:true,
+        center:true,
+        highlight:false,
         movable:true,
         zoomable:true,
+        zoomOnWheel:true,
         cropBoxMovable:true,
         cropBoxResizable:true,
-        toggleDragModeOnDblclick:true
+        toggleDragModeOnDblclick:true,
+        ready:function(){
+          var cData=cropperInstance.getContainerData();
+          var iData=cropperInstance.getImageData();
+          if(cData&&iData&&iData.naturalWidth>0){
+            var fitRatio=cData.width/iData.naturalWidth;
+            cropperInstance.zoomTo(fitRatio);
+            var updatedImg=cropperInstance.getImageData();
+            cropperInstance.moveTo(0,Math.round((cData.height-updatedImg.height)/2));
+            var cropW=Math.round(cData.width*0.88);
+            var cropH=isAadhar?Math.round(cropW/AADHAR_ASPECT_RATIO):Math.round(Math.min(cData.height*0.85,updatedImg.height*0.92));
+            cropperInstance.setCropBoxData({
+              left:Math.round((cData.width-cropW)/2),
+              top:Math.round((cData.height-cropH)/2),
+              width:cropW,
+              height:cropH
+            });
+          }
+        }
       });
       if(isAadhar){document.getElementById('btnRatioAadhar').classList.add('active-preset');document.getElementById('btnRatioFree').classList.remove('active-preset')}
     }
@@ -1269,14 +1317,27 @@
 
     function toggleHoldDrawer(orderId,e){
       if(e)e.stopPropagation();
+      openHoldDrawerId=(openHoldDrawerId===orderId)?null:orderId;
       var el=document.getElementById('holdDrawer_'+orderId);
-      if(el)el.style.display=(el.style.display==='block'?'none':'block');
+      if(el){
+        el.style.display=(openHoldDrawerId===orderId)?'block':'none';
+        if(openHoldDrawerId===orderId){
+          var inp=document.getElementById('holdMsg_'+orderId);
+          if(inp)setTimeout(function(){inp.focus()},30);
+        }
+      }
+    }
+
+    function onHoldDraftInput(orderId,val){
+      holdDraftTexts[orderId]=val;
     }
 
     async function sendAdminHoldQuery(orderId){
       if(!sb)return;
       var inp=document.getElementById('holdMsg_'+orderId);
-      var reason=(inp?inp.value.trim():'')||'कृपया दस्तावेज पुनः जांचें / दोबारा अपलोड करें';
+      var reason=(inp?inp.value.trim():(holdDraftTexts[orderId]||'').trim())||'कृपया दस्तावेज पुनः जांचें / दोबारा अपलोड करें';
+      openHoldDrawerId=null;
+      delete holdDraftTexts[orderId];
       var upd=await sb.from('vasudha_orders').update({
         status:'hold',
         notes:'⚠️ ADMIN HOLD: '+reason
@@ -1348,6 +1409,8 @@
     }
 
     async function renderLiveDeskLists(){
+      var activeEl=document.activeElement;
+      if(activeEl&&activeEl.id&&activeEl.id.indexOf('holdMsg_')===0)return;
       var queued=await getAllOutbox(),opBox=document.getElementById('operatorLiveOrdersList'),adBox=document.getElementById('adminLiveOrdersList');
       if(!opBox||!adBox)return;
       opBox.innerHTML='';adBox.innerHTML='';
@@ -1452,9 +1515,9 @@
                     '<button type="button" class="btn-hold-r" onclick="toggleHoldDrawer(\''+o.id+'\',event)">⚠️ Hold / Need Doc</button>'+
                     '<button type="button" class="btn-complete" onclick="completeOrderWithOptionalReceipts(\''+o.id+'\')">✅ Complete</button>'+
                   '</div>'+
-                  '<div id="holdDrawer_'+o.id+'" class="hold-input-drawer">'+
-                    '<input type="text" id="holdMsg_'+o.id+'" placeholder="कारण लिखें (जैसे: Sign blurry, re-upload)" style="margin-bottom:6px;padding:8px;font-size:13px!important">'+
-                    '<button type="button" onclick="sendAdminHoldQuery(\''+o.id+'\')" style="width:100%;background:#d97706;color:#fff;border:none;border-radius:7px;padding:8px;font-size:12px;font-weight:800;cursor:pointer">📤 Operator को अलर्ट भेजें</button>'+
+                  '<div id="holdDrawer_'+o.id+'" class="hold-input-drawer" onclick="event.stopPropagation()" style="display:'+(openHoldDrawerId===o.id?'block':'none')+'">'+
+                    '<input type="text" id="holdMsg_'+o.id+'" value="'+(holdDraftTexts[o.id]||'').replace(/"/g,'&quot;')+'" oninput="onHoldDraftInput(\''+o.id+'\',this.value)" onclick="event.stopPropagation()" placeholder="कारण लिखें (जैसे: Sign blurry, re-upload)" style="margin-bottom:6px;padding:8px;font-size:13px!important">'+
+                    '<button type="button" onclick="event.stopPropagation();sendAdminHoldQuery(\''+o.id+'\')" style="width:100%;background:#d97706;color:#fff;border:none;border-radius:7px;padding:8px;font-size:12px;font-weight:800;cursor:pointer">📤 Operator को अलर्ट भेजें</button>'+
                   '</div>'+
                 '</div>':'')+
             '</div>';
