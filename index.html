@@ -162,38 +162,52 @@
     .crop-bar button { flex: 1; padding: 11px; border: none; border-radius: 8px; font-weight: 700; font-size: 13.5px; cursor: pointer; }
 
     /* Larger Grab-Friendly Modern Cropper Handles & Borders */
-    /* Modern Sleek Corner-Bracket & Pill-Edge Cropper Theme (Clean Solid Canvas, No Checkerboard) */
+    /* Modern L-Bracket Corner Cropper (Zero Corner Obstruction + Separated Handles) */
     .cropper-bg { background-image: none !important; background-color: #0b1120 !important; }
-    .cropper-modal { background-color: rgba(6, 10, 20, 0.72) !important; backdrop-filter: blur(1px); }
+    .cropper-modal { background-color: rgba(6, 10, 20, 0.72) !important; }
     .cropper-view-box {
       outline: 2px solid #38bdf8 !important;
-      box-shadow: 0 0 0 1px rgba(15,23,42,0.85), 0 0 22px rgba(56,189,248,0.45) !important;
-      border-radius: 4px;
+      box-shadow: 0 0 0 1px rgba(15,23,42,0.8), 0 0 18px rgba(56,189,248,0.35) !important;
+      border-radius: 2px;
     }
-    .cropper-face { background-color: transparent !important; }
-    .cropper-line { background-color: rgba(56, 189, 248, 0.35) !important; }
-    .cropper-line.line-e, .cropper-line.line-w { width: 16px !important; margin-left: -8px !important; }
-    .cropper-line.line-n, .cropper-line.line-s { height: 16px !important; margin-top: -8px !important; }
-    .cropper-dashed { border: 0 dashed rgba(255,255,255,0.38) !important; }
+    .cropper-face { background-color: transparent !important; cursor: move !important; }
+    .cropper-line { background-color: rgba(56, 189, 248, 0.25) !important; }
+    .cropper-line.line-e, .cropper-line.line-w { width: 14px !important; margin-left: -7px !important; }
+    .cropper-line.line-n, .cropper-line.line-s { height: 14px !important; margin-top: -7px !important; }
+    .cropper-dashed { border: 0 dashed rgba(255,255,255,0.32) !important; }
     .cropper-dashed.dashed-h { border-top-width: 1px !important; border-bottom-width: 1px !important; }
     .cropper-dashed.dashed-v { border-left-width: 1px !important; border-right-width: 1px !important; }
     .cropper-center:before, .cropper-center:after { background-color: #38bdf8 !important; }
+
+    /* Transparent L-Bracket Corners Positioned OUTSIDE the Document View */
     .cropper-point {
-      background-color: #ffffff !important;
-      border: 3px solid #0ea5e9 !important;
-      border-radius: 6px !important;
-      width: 20px !important;
-      height: 20px !important;
-      margin-left: -10px !important;
-      margin-top: -10px !important;
+      background: transparent !important;
+      border: none !important;
       opacity: 1 !important;
-      box-shadow: 0 3px 10px rgba(0,0,0,0.75) !important;
-      transition: transform 0.12s ease, background-color 0.12s ease;
+      box-shadow: none !important;
+      border-radius: 0 !important;
     }
-    .cropper-point:hover { transform: scale(1.18); background-color: #38bdf8 !important; }
-    .cropper-point.point-n, .cropper-point.point-s { width: 32px !important; height: 10px !important; margin-left: -16px !important; margin-top: -5px !important; border-radius: 99px !important; }
-    .cropper-point.point-e, .cropper-point.point-w { width: 10px !important; height: 32px !important; margin-left: -5px !important; margin-top: -16px !important; border-radius: 99px !important; }
-    .cropper-point.point-se { width: 22px !important; height: 22px !important; margin-left: -11px !important; margin-top: -11px !important; }
+    .cropper-point.point-nw {
+      width: 24px !important; height: 24px !important; left: -4px !important; top: -4px !important; margin: 0 !important;
+      border-top: 4px solid #38bdf8 !important; border-left: 4px solid #38bdf8 !important; border-top-left-radius: 6px !important;
+    }
+    .cropper-point.point-ne {
+      width: 24px !important; height: 24px !important; right: -4px !important; left: auto !important; top: -4px !important; margin: 0 !important;
+      border-top: 4px solid #38bdf8 !important; border-right: 4px solid #38bdf8 !important; border-top-right-radius: 6px !important;
+    }
+    .cropper-point.point-sw {
+      width: 24px !important; height: 24px !important; left: -4px !important; bottom: -4px !important; top: auto !important; margin: 0 !important;
+      border-bottom: 4px solid #38bdf8 !important; border-left: 4px solid #38bdf8 !important; border-bottom-left-radius: 6px !important;
+    }
+    .cropper-point.point-se {
+      width: 24px !important; height: 24px !important; right: -4px !important; left: auto !important; bottom: -4px !important; top: auto !important; margin: 0 !important;
+      border-bottom: 4px solid #38bdf8 !important; border-right: 4px solid #38bdf8 !important; border-bottom-right-radius: 6px !important;
+    }
+    /* Slim Pill Bars on Mid-Edges (Hidden if box is tiny) */
+    .cropper-point.point-n { width: 28px !important; height: 6px !important; top: -4px !important; margin-left: -14px !important; margin-top: 0 !important; background: #38bdf8 !important; border-radius: 99px !important; }
+    .cropper-point.point-s { width: 28px !important; height: 6px !important; bottom: -4px !important; top: auto !important; margin-left: -14px !important; margin-top: 0 !important; background: #38bdf8 !important; border-radius: 99px !important; }
+    .cropper-point.point-w { width: 6px !important; height: 28px !important; left: -4px !important; margin-left: 0 !important; margin-top: -14px !important; background: #38bdf8 !important; border-radius: 99px !important; }
+    .cropper-point.point-e { width: 6px !important; height: 28px !important; right: -4px !important; left: auto !important; margin-left: 0 !important; margin-top: -14px !important; background: #38bdf8 !important; border-radius: 99px !important; }
 
     /* Admin Preview Panel with KB Size Slider */
     .preview-modal-card { width: 100%; max-width: 680px; background: #fff; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; max-height: 92vh; }
@@ -461,13 +475,13 @@
   <div id="cropModal">
     <div class="crop-modal-inner">
       <div class="crop-tools-top">
-        <span style="color:#94a3b8;font-size:11px;font-weight:700">💡 Alt + Left Drag = Move Canvas</span>
+        <span style="color:#94a3b8;font-size:11px;font-weight:700">💡 Drag/Arrows = Move Crop • Alt+Drag/Arrows = Move Canvas</span>
         <div id="cropRatioTools" style="display:none;gap:6px">
           <button type="button" id="btnRatioAadhar" class="active-preset" onclick="setCropAspectMode('aadhar')">🪪 Aadhaar Size</button>
           <button type="button" id="btnRatioFree" onclick="setCropAspectMode('free')">🔓 Free Override</button>
         </div>
       </div>
-      <div id="cropContainer"><img id="cropImg" src=""></div>
+      <div id="cropContainer" ondblclick="fitCropperToHorizontalWidth()"><img id="cropImg" src=""></div>
       <div class="editor-sliders-panel" id="editorSlidersBox">
         <div class="slider-row"><label>☀️ Brightness</label><input type="range" id="rngBright" min="60" max="160" value="100" oninput="updateLiveEditorFilters()"><span class="slider-val" id="valBright">100%</span></div>
         <div class="slider-row"><label>🌓 Contrast</label><input type="range" id="rngContrast" min="70" max="190" value="100" oninput="updateLiveEditorFilters()"><span class="slider-val" id="valContrast">100%</span></div>
@@ -479,6 +493,7 @@
       </div>
       <div class="crop-bar">
         <button onclick="rotateImg(-90)" style="background:#334155;color:#fff" type="button">↺ घुमाएं</button>
+        <button onclick="fitCropperToHorizontalWidth()" style="background:#1e3a8a;color:#93c5fd;border:1px solid #3b82f6" type="button">⤢ Fit Width</button>
         <button onclick="closeCropper()" style="background:#ef4444;color:#fff" type="button">रद्द करें</button>
         <button onclick="confirmCrop()" style="background:#10b981;color:#fff" id="btnCropSave" type="button">सेव करें (HD)</button>
       </div>
@@ -600,6 +615,7 @@
     </div>
   </div>
   <canvas id="webcamCanvas" style="display:none"></canvas>
+  <input type="file" id="operatorReuploadInput" accept="image/*,application/pdf" style="display:none" onchange="onOperatorReuploadPicked(this)">
 
   <!-- Printable Retail Invoice Template -->
   <div id="printableInvoiceArea">
@@ -979,7 +995,8 @@
       return encodeCanvasSharpHD(canvas,200);
     }
 
-    (function setupAltDragPanForCropper(){
+    // 6 & 7. Alt + Left-Drag / Alt + Arrow Keys = Move Canvas; Plain Left-Drag / Plain Arrow Keys = Move Crop Selection
+    (function setupPrecisionCropperControls(){
       var altPanning=false,lastX=0,lastY=0;
       window.addEventListener('mousedown',function(e){
         if(e.altKey&&e.button===0&&cropperInstance&&document.getElementById('cropModal').style.display==='flex'){
@@ -995,7 +1012,83 @@
         }
       },true);
       window.addEventListener('mouseup',function(){altPanning=false},true);
+
+      window.addEventListener('keydown',function(e){
+        if(!cropperInstance||document.getElementById('cropModal').style.display!=='flex')return;
+        if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(e.key)===-1)return;
+        e.preventDefault();
+        var step=e.shiftKey?15:4;
+        var dx=(e.key==='ArrowLeft'?-step:(e.key==='ArrowRight'?step:0));
+        var dy=(e.key==='ArrowUp'?-step:(e.key==='ArrowDown'?step:0));
+        if(e.altKey){
+          cropperInstance.move(dx,dy);
+        }else{
+          var box=cropperInstance.getCropBoxData();
+          cropperInstance.setCropBoxData({left:box.left+dx,top:box.top+dy,width:box.width,height:box.height});
+        }
+      });
     })();
+
+    // 4. Smart Document Boundary Auto-Detector (Detects bright/printed document card against background)
+    function detectDocumentBoundsOnImage(imgEl){
+      try{
+        var nw=imgEl.naturalWidth,nh=imgEl.naturalHeight;
+        if(!nw||!nh)return null;
+        var sw=160,sh=Math.max(80,Math.round(sw*(nh/nw)));
+        var c=document.createElement('canvas');c.width=sw;c.height=sh;
+        var ctx=c.getContext('2d');ctx.drawImage(imgEl,0,0,sw,sh);
+        var data=ctx.getImageData(0,0,sw,sh).data;
+
+        // Sample border background color (top-left, top-right, bottom-left, bottom-right)
+        var corners=[[2,2],[sw-3,2],[2,sh-3],[sw-3,sh-3]];
+        var bgR=0,bgG=0,bgB=0;
+        corners.forEach(function(pt){
+          var idx=(pt[1]*sw+pt[0])*4;
+          bgR+=data[idx];bgG+=data[idx+1];bgB+=data[idx+2];
+        });
+        bgR/=4;bgG/=4;bgB/=4;
+
+        var minX=sw,minY=sh,maxX=0,maxY=0,hits=0;
+        for(var y=2;y<sh-2;y++){
+          for(var x=2;x<sw-2;x++){
+            var i=(y*sw+x)*4;
+            var diff=Math.abs(data[i]-bgR)+Math.abs(data[i+1]-bgG)+Math.abs(data[i+2]-bgB);
+            if(diff>52){
+              if(x<minX)minX=x;
+              if(x>maxX)maxX=x;
+              if(y<minY)minY=y;
+              if(y>maxY)maxY=y;
+              hits++;
+            }
+          }
+        }
+        if(hits<(sw*sh*0.04))return null;
+        var padX=Math.round(sw*0.025),padY=Math.round(sh*0.025);
+        minX=Math.max(0,minX-padX);minY=Math.max(0,minY-padY);
+        maxX=Math.min(sw,maxX+padX);maxY=Math.min(sh,maxY+padY);
+        var wRatio=(maxX-minX)/sw,hRatio=(maxY-minY)/sh;
+        if(wRatio<0.15||hRatio<0.15||wRatio>0.98&&hRatio>0.98)return null;
+        return{
+          x:Math.round((minX/sw)*nw),
+          y:Math.round((minY/sh)*nh),
+          width:Math.round(wRatio*nw),
+          height:Math.round(hRatio*nh)
+        };
+      }catch(e){return null}
+    }
+
+    // 3. Fit Width Button (Snaps image horizontally across canvas cleanly)
+    function fitCropperToHorizontalWidth(){
+      if(!cropperInstance)return;
+      cropperInstance.reset();
+      var cData=cropperInstance.getContainerData();
+      var iData=cropperInstance.getImageData();
+      if(!cData||!iData||!iData.naturalWidth)return;
+      var fitRatio=cData.width/iData.naturalWidth;
+      cropperInstance.zoomTo(fitRatio);
+      var updatedImg=cropperInstance.getImageData();
+      cropperInstance.moveTo(0,Math.round((cData.height-updatedImg.height)/2));
+    }
 
     function resetEditorSliders(){document.getElementById('rngBright').value=100;document.getElementById('rngContrast').value=100;document.getElementById('rngSharp').value=0;updateLiveEditorFilters()}
     function applyCrispDocPreset(){document.getElementById('rngBright').value=108;document.getElementById('rngContrast').value=132;document.getElementById('rngSharp').value=55;updateLiveEditorFilters()}
@@ -1020,42 +1113,51 @@
       resetEditorSliders();
       document.getElementById('cropModal').style.display='flex';
       document.getElementById('btnCropSave').innerText="सेव करें (HD)";
-      var imgEl=document.getElementById('cropImg');imgEl.src=imgSrc;
-      if(cropperInstance)cropperInstance.destroy();
-      cropperInstance=new Cropper(imgEl,{
-        viewMode:0,
-        dragMode:'crop',
-        autoCropArea:0.94,
-        aspectRatio:isAadhar?AADHAR_ASPECT_RATIO:NaN,
-        background:false,
-        guides:true,
-        center:true,
-        highlight:false,
-        movable:true,
-        zoomable:true,
-        zoomOnWheel:true,
-        cropBoxMovable:true,
-        cropBoxResizable:true,
-        toggleDragModeOnDblclick:true,
-        ready:function(){
-          var cData=cropperInstance.getContainerData();
-          var iData=cropperInstance.getImageData();
-          if(cData&&iData&&iData.naturalWidth>0){
-            var fitRatio=cData.width/iData.naturalWidth;
-            cropperInstance.zoomTo(fitRatio);
-            var updatedImg=cropperInstance.getImageData();
-            cropperInstance.moveTo(0,Math.round((cData.height-updatedImg.height)/2));
-            var cropW=Math.round(cData.width*0.88);
-            var cropH=isAadhar?Math.round(cropW/AADHAR_ASPECT_RATIO):Math.round(Math.min(cData.height*0.85,updatedImg.height*0.92));
-            cropperInstance.setCropBoxData({
-              left:Math.round((cData.width-cropW)/2),
-              top:Math.round((cData.height-cropH)/2),
-              width:cropW,
-              height:cropH
-            });
+      var imgEl=document.getElementById('cropImg');
+      if(cropperInstance){cropperInstance.destroy();cropperInstance=null;}
+      imgEl.onload=function(){
+        imgEl.onload=null;
+        cropperInstance=new Cropper(imgEl,{
+          viewMode:0,
+          dragMode:'crop',
+          autoCropArea:0.88,
+          aspectRatio:isAadhar?AADHAR_ASPECT_RATIO:NaN,
+          background:false,
+          guides:true,
+          center:true,
+          highlight:false,
+          movable:true,
+          zoomable:true,
+          zoomOnWheel:true,
+          cropBoxMovable:true,
+          cropBoxResizable:true,
+          toggleDragModeOnDblclick:false,
+          ready:function(){
+            fitCropperToHorizontalWidth();
+            var detected=detectDocumentBoundsOnImage(imgEl);
+            if(detected){
+              if(isAadhar){
+                var adjH=Math.round(detected.width/AADHAR_ASPECT_RATIO);
+                detected.y=Math.max(0,detected.y-Math.round((adjH-detected.height)/2));
+                detected.height=adjH;
+              }
+              cropperInstance.setData(detected);
+            }else{
+              var cData=cropperInstance.getContainerData();
+              var uImg=cropperInstance.getImageData();
+              var cropW=Math.round(cData.width*0.84);
+              var cropH=isAadhar?Math.round(cropW/AADHAR_ASPECT_RATIO):Math.round(Math.min(cData.height*0.82,uImg.height*0.88));
+              cropperInstance.setCropBoxData({
+                left:Math.round((cData.width-cropW)/2),
+                top:Math.round((cData.height-cropH)/2),
+                width:cropW,
+                height:cropH
+              });
+            }
           }
-        }
-      });
+        });
+      };
+      imgEl.src=imgSrc;
       if(isAadhar){document.getElementById('btnRatioAadhar').classList.add('active-preset');document.getElementById('btnRatioFree').classList.remove('active-preset')}
     }
 
@@ -1117,16 +1219,27 @@
       return new Blob([arr],{type:mime});
     }
 
-    async function uploadOrderRecordToSupabase(item){
-      var uploadedDocs=await Promise.all((item.files||[]).map(async function(f,i){
+    async function uploadOrderRecordToSupabase(item,onProgress){
+      var filesList=item.files||[];
+      var totalFiles=filesList.length;
+      var completedFiles=0;
+      if(onProgress)onProgress(0,totalFiles,totalFiles===0?90:5);
+
+      var uploadedDocs=await Promise.all(filesList.map(async function(f,i){
         var ext=(f.fileName.split('.').pop()||'jpg').toLowerCase();
         var path='orders/'+Date.now()+'_'+i+'_'+Math.random().toString(36).slice(2,6)+'.'+ext;
         var upRes=await sb.storage.from('vasudha-files').upload(path,dataUrlToBlob(f.dataUrl),{contentType:f.mime||'image/jpeg',upsert:true});
         if(upRes.error)throw upRes.error;
         var pubRes=sb.storage.from('vasudha-files').getPublicUrl(path);
+        completedFiles++;
+        if(onProgress){
+          var pct=Math.min(92,Math.round((completedFiles/totalFiles)*90));
+          onProgress(completedFiles,totalFiles,pct);
+        }
         return{label:f.label,name:f.fileName,url:pubRes.data.publicUrl,path:path,isCollage:!!f.isCollage,isPhoto:!!f.isPhoto,mime:f.mime||'image/jpeg'};
       }));
 
+      if(onProgress)onProgress(totalFiles,totalFiles,96);
       var insRes=await sb.from('vasudha_orders').insert({
         service_type:item.service_type,
         customer_name:item.customer_name||null,
@@ -1135,6 +1248,7 @@
         status:'pending'
       });
       if(insRes.error)throw insRes.error;
+      if(onProgress)onProgress(totalFiles,totalFiles,100);
     }
 
     async function submitData(e){
@@ -1191,17 +1305,57 @@
       document.getElementById('btnCasteSup').className='touch-upload-btn';document.getElementById('btnCasteSup').innerText='📄 Caste Supportive (Image/PDF)';
       document.getElementById('btnNormDoc1').className='touch-upload-btn';document.getElementById('btnNormDoc1').innerText='📄 Supportive Document 1 चुनें';
       document.getElementById('btnNormDoc2').className='touch-upload-btn';document.getElementById('btnNormDoc2').innerText='📄 Supportive Document 2 चुनें';
-      onServiceTypeChanged();
+  
+    // 9. Universal Drag-and-Drop Support (WhatsApp Desktop / File Explorer -> Any Upload Slot)
+    (function setupUniversalDragAndDrop(){
+      var slotInputMap={
+        btnPhoto:'fPhoto',
+        btnPanSign:'fPanSign',
+        btnParchi:'fParchi',
+        btnAadharFront:'fAadharFront',
+        btnAadharBack:'fAadharBack',
+        btnNormDoc1:'fNormDoc1',
+        btnNormDoc2:'fNormDoc2',
+        btnNivasSup:'fNivasSup',
+        btnAaySup:'fAaySup',
+        btnCasteSup:'fCasteSup'
+      };
+      window.addEventListener('DOMContentLoaded',function(){
+        Object.keys(slotInputMap).forEach(function(btnId){
+          var btnEl=document.getElementById(btnId);
+          var inpEl=document.getElementById(slotInputMap[btnId]);
+          if(!btnEl||!inpEl)return;
+          btnEl.addEventListener('dragover',function(e){e.preventDefault();btnEl.classList.add('drop-active-zone')});
+          btnEl.addEventListener('dragleave',function(){btnEl.classList.remove('drop-active-zone')});
+          btnEl.addEventListener('drop',function(e){
+            e.preventDefault();btnEl.classList.remove('drop-active-zone');
+            if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length>0){
+              var dt=new DataTransfer();
+              dt.items.add(e.dataTransfer.files[0]);
+              inpEl.files=dt.files;
+              inpEl.dispatchEvent(new Event('change'));
+            }
+          });
+        });
+      });
+    })();
 
-      subBtn.disabled=false;subBtn.innerText="⚡ तुरंत भेजें (Instant Send)";
+    onServiceTypeChanged();
 
       if(sb&&navigator.onLine){
         try{
-          await uploadOrderRecordToSupabase(orderObj);
+          await uploadOrderRecordToSupabase(orderObj,function(done,total,pct){
+            subBtn.innerText=total>0
+              ? ('⏳ Uploading '+done+'/'+total+' ('+pct+'%)...')
+              : ('⏳ Sending ('+pct+'%)...');
+          });
+          subBtn.innerText="✅ Sent (100%)!";
+          setTimeout(function(){subBtn.disabled=false;subBtn.innerText="⚡ तुरंत भेजें (Instant Send)";},900);
           fetchLiveDeskOrders();
           return;
         }catch(err){lastSyncError=err.message||String(err)}
       }
+      subBtn.disabled=false;subBtn.innerText="⚡ तुरंत भेजें (Instant Send)";
       await saveToOutbox(orderObj);
       renderLiveDeskLists();
       flushOfflineQueue();
@@ -1315,6 +1469,9 @@
       window.open(waUrl,'_blank');
     }
 
+    var holdTargetDocMap={};
+    var activeReuploadContext=null;
+
     function toggleHoldDrawer(orderId,e){
       if(e)e.stopPropagation();
       openHoldDrawerId=(openHoldDrawerId===orderId)?null:orderId;
@@ -1332,18 +1489,98 @@
       holdDraftTexts[orderId]=val;
     }
 
+    function onHoldDocSelect(orderId,val){
+      holdTargetDocMap[orderId]=val;
+    }
+
+    function applyPresetHoldChip(orderId,chipText){
+      holdDraftTexts[orderId]=chipText;
+      var inp=document.getElementById('holdMsg_'+orderId);
+      if(inp)inp.value=chipText;
+      sendAdminHoldQuery(orderId);
+    }
+
     async function sendAdminHoldQuery(orderId){
       if(!sb)return;
       var inp=document.getElementById('holdMsg_'+orderId);
-      var reason=(inp?inp.value.trim():(holdDraftTexts[orderId]||'').trim())||'कृपया दस्तावेज पुनः जांचें / दोबारा अपलोड करें';
+      var sel=document.getElementById('holdDocSel_'+orderId);
+      var targetDoc=(sel?sel.value:(holdTargetDocMap[orderId]||'')).trim();
+      var reason=(inp?inp.value.trim():(holdDraftTexts[orderId]||'').trim())||'कृपया दस्तावेज पुनः अपलोड करें';
+      var notePayload=targetDoc?('⚠️ HOLD ['+targetDoc+']: '+reason):('⚠️ ADMIN HOLD: '+reason);
       openHoldDrawerId=null;
       delete holdDraftTexts[orderId];
+      delete holdTargetDocMap[orderId];
       var upd=await sb.from('vasudha_orders').update({
         status:'hold',
-        notes:'⚠️ ADMIN HOLD: '+reason
+        notes:notePayload
       }).eq('id',orderId);
       if(upd.error){alert('Error: '+upd.error.message);return}
       fetchLiveDeskOrders();
+    }
+
+    function triggerOperatorReupload(orderId,docLabel){
+      activeReuploadContext={orderId:orderId,docLabel:docLabel||''};
+      var inp=document.getElementById('operatorReuploadInput');
+      if(inp)inp.click();
+    }
+
+    async function onOperatorReuploadPicked(inp){
+      if(!inp.files||!inp.files[0]||!activeReuploadContext||!sb)return;
+      var file=inp.files[0];
+      var ctx=activeReuploadContext;
+      inp.value='';
+      var btn=document.getElementById('reupBtn_'+ctx.orderId);
+      if(btn){btn.disabled=true;btn.innerText='⏳ नया दस्तावेज अपलोड हो रहा है...';}
+
+      try{
+        var ext=(file.name.split('.').pop()||'jpg').toLowerCase();
+        var path='orders/'+Date.now()+'_reup_'+Math.random().toString(36).slice(2,6)+'.'+ext;
+        var upRes=await sb.storage.from('vasudha-files').upload(path,file,{contentType:file.type||'image/jpeg',upsert:true});
+        if(upRes.error)throw upRes.error;
+        var pubRes=sb.storage.from('vasudha-files').getPublicUrl(path);
+
+        var order=liveOrders.find(function(o){return o.id===ctx.orderId});
+        var docs=order&&Array.isArray(order.customer_docs)?order.customer_docs.slice():[];
+        var replaced=false;
+        if(ctx.docLabel){
+          for(var i=0;i<docs.length;i++){
+            if((docs[i].label||docs[i].name)===ctx.docLabel){
+              docs[i]={
+                label:docs[i].label,
+                name:file.name,
+                url:pubRes.data.publicUrl,
+                path:path,
+                isCollage:!!docs[i].isCollage,
+                isPhoto:!!docs[i].isPhoto,
+                mime:file.type||'image/jpeg'
+              };
+              replaced=true;
+              break;
+            }
+          }
+        }
+        if(!replaced){
+          docs.push({
+            label:ctx.docLabel?('Updated: '+ctx.docLabel):('Re-uploaded: '+file.name),
+            name:file.name,
+            url:pubRes.data.publicUrl,
+            path:path,
+            mime:file.type||'image/jpeg'
+          });
+        }
+
+        var upd=await sb.from('vasudha_orders').update({
+          status:'pending',
+          customer_docs:docs,
+          notes:'✅ Operator Re-uploaded: '+(ctx.docLabel||file.name)
+        }).eq('id',ctx.orderId);
+        if(upd.error)throw upd.error;
+        activeReuploadContext=null;
+        fetchLiveDeskOrders();
+      }catch(err){
+        alert('Re-upload Error: '+(err.message||err));
+        if(btn){btn.disabled=false;btn.innerText='📤 Re-Upload Document';}
+      }
     }
 
     function toggleOrderCardAccordion(orderId){
@@ -1456,6 +1693,15 @@
         var badgeClass=isDone?'done':(isHold?'hold':'');
         var badgeText=isDone?'✅ Completed':(isHold?'⚠️ Hold':'🕒 Processing');
 
+        var flaggedDocMatch=(o.notes||'').match(/HOLD \[([^\]]+)\]/);
+        var flaggedDocName=flaggedDocMatch?flaggedDocMatch[1]:'';
+        var opReuploadHtml=isHold?(
+          '<div class="reupload-action-box">'+
+            '<div style="font-size:11.5px;font-weight:800;color:#92400e">🔄 Admin ने सुधार/पुनः अपलोड मांगा है'+(flaggedDocName?' ('+flaggedDocName+')':'')+'</div>'+
+            '<button type="button" id="reupBtn_'+o.id+'" class="btn-reupload-doc" onclick="triggerOperatorReupload(\''+o.id+'\',\''+flaggedDocName.replace(/'/g,'')+'\')">📤 Re-Upload '+(flaggedDocName||'Document')+'</button>'+
+          '</div>'
+        ):'';
+
         var opCard=document.createElement('div');
         opCard.className='order-card'+(isDone?' completed':(isHold?' hold-state':''))+(isExpanded?' expanded':'');
         opCard.innerHTML=
@@ -1471,6 +1717,7 @@
           '</div>'+
           '<div class="order-details-body">'+
             (o.notes?'<div class="'+(isHold?'hold-banner':'')+'" style="'+(isHold?'':'font-size:11.5px;color:#475569')+'">📝 '+o.notes+'</div>':'')+
+            opReuploadHtml+
             '<div class="files-strip">'+opDocChips+'</div>'+
             opReceiptRows+
           '</div>';
@@ -1516,7 +1763,17 @@
                     '<button type="button" class="btn-complete" onclick="completeOrderWithOptionalReceipts(\''+o.id+'\')">✅ Complete</button>'+
                   '</div>'+
                   '<div id="holdDrawer_'+o.id+'" class="hold-input-drawer" onclick="event.stopPropagation()" style="display:'+(openHoldDrawerId===o.id?'block':'none')+'">'+
-                    '<input type="text" id="holdMsg_'+o.id+'" value="'+(holdDraftTexts[o.id]||'').replace(/"/g,'&quot;')+'" oninput="onHoldDraftInput(\''+o.id+'\',this.value)" onclick="event.stopPropagation()" placeholder="कारण लिखें (जैसे: Sign blurry, re-upload)" style="margin-bottom:6px;padding:8px;font-size:13px!important">'+
+                    '<select id="holdDocSel_'+o.id+'" onchange="onHoldDocSelect(\''+o.id+'\',this.value)" onclick="event.stopPropagation()" style="margin-bottom:6px;padding:7px 9px;font-size:12.5px!important">'+
+                      '<option value="">-- कौन सा दस्तावेज बदलना है चुनें --</option>'+
+                      (o.customer_docs||[]).map(function(d){var lbl=(d.label||d.name||'Document').replace(/"/g,'&quot;');return '<option value="'+lbl+'" '+(holdTargetDocMap[o.id]===lbl?'selected':'')+'>📄 '+lbl+'</option>';}).join('')+
+                    '</select>'+
+                    '<div class="hold-preset-chips">'+
+                      '<button type="button" class="hold-chip-tag" onclick="event.stopPropagation();applyPresetHoldChip(\''+o.id+'\',\'Sign Blurry — साफ हस्ताक्षर भेजें\')">✍️ Sign Blurry</button>'+
+                      '<button type="button" class="hold-chip-tag" onclick="event.stopPropagation();applyPresetHoldChip(\''+o.id+'\',\'Aadhaar Back Blur — साफ आधार भेजें\')">🪪 Aadhaar Back Blur</button>'+
+                      '<button type="button" class="hold-chip-tag" onclick="event.stopPropagation();applyPresetHoldChip(\''+o.id+'\',\'Photo Unclear — साफ फोटो भेजें\')">📷 Photo Unclear</button>'+
+                      '<button type="button" class="hold-chip-tag" onclick="event.stopPropagation();applyPresetHoldChip(\''+o.id+'\',\'Server Down — Wait 10m\')">⏳ Server Down — Wait 10m</button>'+
+                    '</div>'+
+                    '<input type="text" id="holdMsg_'+o.id+'" value="'+(holdDraftTexts[o.id]||'').replace(/"/g,'&quot;')+'" oninput="onHoldDraftInput(\''+o.id+'\',this.value)" onclick="event.stopPropagation()" placeholder="या अपना संदेश यहाँ लिखें..." style="margin-bottom:6px;padding:8px;font-size:13px!important">'+
                     '<button type="button" onclick="event.stopPropagation();sendAdminHoldQuery(\''+o.id+'\')" style="width:100%;background:#d97706;color:#fff;border:none;border-radius:7px;padding:8px;font-size:12px;font-weight:800;cursor:pointer">📤 Operator को अलर्ट भेजें</button>'+
                   '</div>'+
                 '</div>':'')+
