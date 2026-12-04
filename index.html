@@ -179,36 +179,35 @@
     .cropper-dashed.dashed-v { border-left-width: 1px !important; border-right-width: 1px !important; }
     .cropper-center:before, .cropper-center:after { background-color: #38bdf8 !important; }
 
-    /* Non-Blocking Corner Brackets & Pill Edge Handles (Never Overriding Cropper Coordinates) */
+    /* Transparent L-Bracket Corners Positioned OUTSIDE the Document View */
     .cropper-point {
-      width: 18px !important;
-      height: 18px !important;
-      margin-left: -9px !important;
-      margin-top: -9px !important;
-      background-color: rgba(56, 189, 248, 0.22) !important;
-      border: 2.5px solid #38bdf8 !important;
-      border-radius: 5px !important;
+      background: transparent !important;
+      border: none !important;
       opacity: 1 !important;
-      box-shadow: 0 0 0 1.5px rgba(15, 23, 42, 0.75) !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
     }
-    .cropper-point.point-n, .cropper-point.point-s {
-      width: 28px !important;
-      height: 8px !important;
-      margin-left: -14px !important;
-      margin-top: -4px !important;
-      background-color: #38bdf8 !important;
-      border: 1.5px solid #0f172a !important;
-      border-radius: 99px !important;
+    .cropper-point.point-nw {
+      width: 24px !important; height: 24px !important; left: -4px !important; top: -4px !important; margin: 0 !important;
+      border-top: 4px solid #38bdf8 !important; border-left: 4px solid #38bdf8 !important; border-top-left-radius: 6px !important;
     }
-    .cropper-point.point-e, .cropper-point.point-w {
-      width: 8px !important;
-      height: 28px !important;
-      margin-left: -4px !important;
-      margin-top: -14px !important;
-      background-color: #38bdf8 !important;
-      border: 1.5px solid #0f172a !important;
-      border-radius: 99px !important;
+    .cropper-point.point-ne {
+      width: 24px !important; height: 24px !important; right: -4px !important; left: auto !important; top: -4px !important; margin: 0 !important;
+      border-top: 4px solid #38bdf8 !important; border-right: 4px solid #38bdf8 !important; border-top-right-radius: 6px !important;
     }
+    .cropper-point.point-sw {
+      width: 24px !important; height: 24px !important; left: -4px !important; bottom: -4px !important; top: auto !important; margin: 0 !important;
+      border-bottom: 4px solid #38bdf8 !important; border-left: 4px solid #38bdf8 !important; border-bottom-left-radius: 6px !important;
+    }
+    .cropper-point.point-se {
+      width: 24px !important; height: 24px !important; right: -4px !important; left: auto !important; bottom: -4px !important; top: auto !important; margin: 0 !important;
+      border-bottom: 4px solid #38bdf8 !important; border-right: 4px solid #38bdf8 !important; border-bottom-right-radius: 6px !important;
+    }
+    /* Slim Pill Bars on Mid-Edges (Hidden if box is tiny) */
+    .cropper-point.point-n { width: 28px !important; height: 6px !important; top: -4px !important; margin-left: -14px !important; margin-top: 0 !important; background: #38bdf8 !important; border-radius: 99px !important; }
+    .cropper-point.point-s { width: 28px !important; height: 6px !important; bottom: -4px !important; top: auto !important; margin-left: -14px !important; margin-top: 0 !important; background: #38bdf8 !important; border-radius: 99px !important; }
+    .cropper-point.point-w { width: 6px !important; height: 28px !important; left: -4px !important; margin-left: 0 !important; margin-top: -14px !important; background: #38bdf8 !important; border-radius: 99px !important; }
+    .cropper-point.point-e { width: 6px !important; height: 28px !important; right: -4px !important; left: auto !important; margin-left: 0 !important; margin-top: -14px !important; background: #38bdf8 !important; border-radius: 99px !important; }
 
     /* Admin Preview Panel with KB Size Slider */
     .preview-modal-card { width: 100%; max-width: 680px; background: #fff; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; max-height: 92vh; }
@@ -996,133 +995,38 @@
       return encodeCanvasSharpHD(canvas,200);
     }
 
-    // 4, 5, 6, 11: Alt+Left-Drag Canvas Pan, Time-Accelerated Arrow Keys, Edge Auto-Pan, & Scroll Zoom In/Out
+    // 6 & 7. Alt + Left-Drag / Alt + Arrow Keys = Move Canvas; Plain Left-Drag / Plain Arrow Keys = Move Crop Selection
     (function setupPrecisionCropperControls(){
       var altPanning=false,lastX=0,lastY=0;
-      var arrowHoldKey=null,arrowHoldStart=0,arrowHoldTimer=null;
-
-      // Capture Alt+Left-Click anywhere inside cropModal (including over cropper-face/cropper-modal)
-      document.addEventListener('mousedown',function(e){
+      window.addEventListener('mousedown',function(e){
         if(e.altKey&&e.button===0&&cropperInstance&&document.getElementById('cropModal').style.display==='flex'){
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          altPanning=true;
-          lastX=e.clientX;
-          lastY=e.clientY;
+          e.preventDefault();e.stopPropagation();
+          altPanning=true;lastX=e.clientX;lastY=e.clientY;
         }
       },true);
-
-      document.addEventListener('mousemove',function(e){
+      window.addEventListener('mousemove',function(e){
         if(altPanning&&cropperInstance){
           e.preventDefault();
-          e.stopImmediatePropagation();
-          var dx=e.clientX-lastX,dy=e.clientY-lastY;
-          cropperInstance.move(dx,dy);
-          lastX=e.clientX;
-          lastY=e.clientY;
+          cropperInstance.move(e.clientX-lastX,e.clientY-lastY);
+          lastX=e.clientX;lastY=e.clientY;
         }
       },true);
-
-      document.addEventListener('mouseup',function(e){
-        if(altPanning){
-          e.stopImmediatePropagation();
-          altPanning=false;
-        }
-      },true);
-
-      function stepArrowMovement(key,altHeld,elapsedMs){
-        if(!cropperInstance||document.getElementById('cropModal').style.display!=='flex')return;
-        // Time-based dynamic speed: starts steady (3px) and accelerates up to 28px as key is held
-        var accelFactor=1+Math.min(8.5,Math.pow(elapsedMs/320,1.45));
-        var step=Math.round(3*accelFactor);
-        var dx=(key==='ArrowLeft'?-step:(key==='ArrowRight'?step:0));
-        var dy=(key==='ArrowUp'?-step:(key==='ArrowDown'?step:0));
-
-        if(altHeld){
-          cropperInstance.move(dx,dy);
-          return;
-        }
-
-        var box=cropperInstance.getCropBoxData();
-        var cData=cropperInstance.getContainerData();
-        var nextLeft=box.left+dx;
-        var nextTop=box.top+dy;
-        var edgeMargin=8;
-
-        // If crop selection reaches/touches canvas edge, counter-move the canvas so you can keep moving in that direction!
-        var hitLeft=(key==='ArrowLeft'&&nextLeft<=edgeMargin);
-        var hitRight=(key==='ArrowRight'&&(nextLeft+box.width)>=(cData.width-edgeMargin));
-        var hitTop=(key==='ArrowUp'&&nextTop<=edgeMargin);
-        var hitBottom=(key==='ArrowDown'&&(nextTop+box.height)>=(cData.height-edgeMargin));
-
-        if(hitLeft||hitRight||hitTop||hitBottom){
-          var panX=hitLeft?step:(hitRight?-step:0);
-          var panY=hitTop?step:(hitBottom?-step:0);
-          cropperInstance.move(panX,panY);
-          // Clamp crop box inside visible canvas frame while image pans underneath
-          var clampedLeft=Math.max(edgeMargin,Math.min(cData.width-box.width-edgeMargin,nextLeft));
-          var clampedTop=Math.max(edgeMargin,Math.min(cData.height-box.height-edgeMargin,nextTop));
-          cropperInstance.setCropBoxData({left:clampedLeft,top:clampedTop,width:box.width,height:box.height});
-        }else{
-          cropperInstance.setCropBoxData({left:nextLeft,top:nextTop,width:box.width,height:box.height});
-        }
-      }
+      window.addEventListener('mouseup',function(){altPanning=false},true);
 
       window.addEventListener('keydown',function(e){
         if(!cropperInstance||document.getElementById('cropModal').style.display!=='flex')return;
         if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(e.key)===-1)return;
         e.preventDefault();
-        if(arrowHoldKey!==e.key){
-          arrowHoldKey=e.key;
-          arrowHoldStart=Date.now();
-          stepArrowMovement(e.key,e.altKey,0);
-          if(arrowHoldTimer)clearInterval(arrowHoldTimer);
-          arrowHoldTimer=setInterval(function(){
-            if(!arrowHoldKey||!cropperInstance||document.getElementById('cropModal').style.display!=='flex'){
-              clearInterval(arrowHoldTimer);arrowHoldTimer=null;return;
-            }
-            stepArrowMovement(arrowHoldKey,e.altKey,Date.now()-arrowHoldStart);
-          },35);
+        var step=e.shiftKey?15:4;
+        var dx=(e.key==='ArrowLeft'?-step:(e.key==='ArrowRight'?step:0));
+        var dy=(e.key==='ArrowUp'?-step:(e.key==='ArrowDown'?step:0));
+        if(e.altKey){
+          cropperInstance.move(dx,dy);
+        }else{
+          var box=cropperInstance.getCropBoxData();
+          cropperInstance.setCropBoxData({left:box.left+dx,top:box.top+dy,width:box.width,height:box.height});
         }
       });
-
-      window.addEventListener('keyup',function(e){
-        if(e.key===arrowHoldKey){
-          arrowHoldKey=null;
-          if(arrowHoldTimer){clearInterval(arrowHoldTimer);arrowHoldTimer=null;}
-        }
-      });
-
-      // 11. Scroll Down = Zoom In, Scroll Up = Zoom Out on Cropper, Passport Studio & Preview Modal
-      var cropCont=document.getElementById('cropContainer');
-      if(cropCont){
-        cropCont.addEventListener('wheel',function(e){
-          if(!cropperInstance)return;
-          e.preventDefault();
-          cropperInstance.zoom(e.deltaY>0?0.12:-0.12);
-        },{passive:false});
-      }
-
-      var psPrev=document.getElementById('psPreviewCanvas');
-      if(psPrev){
-        psPrev.addEventListener('wheel',function(e){
-          e.preventDefault();
-          psAdjustZoom(e.deltaY>0?0.2:-0.2);
-        },{passive:false});
-      }
-
-      var prevBody=document.getElementById('prevModalBody');
-      if(prevBody){
-        var prevImgZoom=1.0;
-        prevBody.addEventListener('wheel',function(e){
-          var img=prevBody.querySelector('img');
-          if(!img)return;
-          e.preventDefault();
-          prevImgZoom=Math.max(1.0,Math.min(4.0,Math.round((prevImgZoom+(e.deltaY>0?0.2:-0.2))*100)/100));
-          img.style.transform='scale('+prevImgZoom+')';
-          img.style.transformOrigin='center center';
-        },{passive:false});
-      }
     })();
 
     // 4. Smart Document Boundary Auto-Detector (Detects bright/printed document card against background)
@@ -1209,15 +1113,14 @@
       resetEditorSliders();
       document.getElementById('cropModal').style.display='flex';
       document.getElementById('btnCropSave').innerText="सेव करें (HD)";
-      if(cropperInstance){cropperInstance.destroy();cropperInstance=null;}
       var imgEl=document.getElementById('cropImg');
-      imgEl.removeAttribute('src');
+      if(cropperInstance){cropperInstance.destroy();cropperInstance=null;}
       imgEl.onload=function(){
         imgEl.onload=null;
         cropperInstance=new Cropper(imgEl,{
           viewMode:0,
           dragMode:'crop',
-          autoCropArea:0.86,
+          autoCropArea:0.88,
           aspectRatio:isAadhar?AADHAR_ASPECT_RATIO:NaN,
           background:false,
           guides:true,
@@ -1225,27 +1128,25 @@
           highlight:false,
           movable:true,
           zoomable:true,
-          zoomOnWheel:false,
+          zoomOnWheel:true,
           cropBoxMovable:true,
           cropBoxResizable:true,
           toggleDragModeOnDblclick:false,
           ready:function(){
             fitCropperToHorizontalWidth();
-            var cData=cropperInstance.getContainerData();
-            var uImg=cropperInstance.getImageData();
             var detected=detectDocumentBoundsOnImage(imgEl);
-            if(detected&&detected.width>40&&detected.height>40){
-              // Convert natural image bounds to current canvas cropBox coordinates safely
-              var scaleX=uImg.width/uImg.naturalWidth;
-              var scaleY=uImg.height/uImg.naturalHeight;
-              var boxW=Math.max(80,Math.round(detected.width*scaleX));
-              var boxH=isAadhar?Math.round(boxW/AADHAR_ASPECT_RATIO):Math.max(80,Math.round(detected.height*scaleY));
-              var boxL=Math.round(uImg.left+(detected.x*scaleX));
-              var boxT=Math.round(uImg.top+(detected.y*scaleY));
-              cropperInstance.setCropBoxData({left:boxL,top:boxT,width:boxW,height:boxH});
+            if(detected){
+              if(isAadhar){
+                var adjH=Math.round(detected.width/AADHAR_ASPECT_RATIO);
+                detected.y=Math.max(0,detected.y-Math.round((adjH-detected.height)/2));
+                detected.height=adjH;
+              }
+              cropperInstance.setData(detected);
             }else{
-              var cropW=Math.max(120,Math.round(cData.width*0.84));
-              var cropH=isAadhar?Math.round(cropW/AADHAR_ASPECT_RATIO):Math.max(120,Math.round(Math.min(cData.height*0.80,uImg.height*0.86)));
+              var cData=cropperInstance.getContainerData();
+              var uImg=cropperInstance.getImageData();
+              var cropW=Math.round(cData.width*0.84);
+              var cropH=isAadhar?Math.round(cropW/AADHAR_ASPECT_RATIO):Math.round(Math.min(cData.height*0.82,uImg.height*0.88));
               cropperInstance.setCropBoxData({
                 left:Math.round((cData.width-cropW)/2),
                 top:Math.round((cData.height-cropH)/2),
@@ -1296,40 +1197,6 @@
       var rawCropped=cropperInstance.getCroppedCanvas({maxWidth:maxW,maxHeight:maxH,imageSmoothingEnabled:true,imageSmoothingQuality:'high'});
       var enhanced=renderFilteredCroppedCanvas(rawCropped);
       var crispDataUrl=encodeCanvasSharpHD(enhanced,isPhotoOrSign?50:200);
-      if(targetKey==='__reup__'&&activeReuploadContext){
-        var rCtx=activeReuploadContext;
-        closeCropper();
-        if(rCtx.isAadhar&&rCtx.aadharStep==='front'){
-          pendingAadharReupFront=crispDataUrl;
-          rCtx.aadharStep='back';
-          alert('आधार FRONT सेव हो गया! अब आधार BACK चुनें और क्रॉप करें।');
-          var rInp=document.getElementById('operatorReuploadInput');
-          if(rInp){rInp.accept='image/*';rInp.click();}
-          return;
-        }
-        if(rCtx.isAadhar&&rCtx.aadharStep==='back'){
-          var pages=[];
-          if(pendingAadharReupFront)pages.push(pendingAadharReupFront);
-          pages.push(crispDataUrl);
-          var colUrl=await buildMultiAadharCollage(pages);
-          finishOperatorReuploadUpload(rCtx,[{
-            label:'Collage Aadhar (2 Pages)',
-            fileName:'Collage_Aadhar.jpg',
-            dataUrl:colUrl,
-            mime:'image/jpeg',
-            isCollage:true
-          }]);
-          return;
-        }
-        finishOperatorReuploadUpload(rCtx,[{
-          label:rCtx.docLabel||'Document',
-          fileName:(rCtx.docLabel||'reupload').replace(/[^a-zA-Z0-9_-]/g,'_')+'.jpg',
-          dataUrl:crispDataUrl,
-          mime:'image/jpeg',
-          isPhoto:(rCtx.docLabel||'').indexOf('फोटो')!==-1
-        }]);
-        return;
-      }
       storeFileInSlot(targetKey,{dataUrl:crispDataUrl,mime:'image/jpeg',fileName:targetKey+'.jpg'});
       closeCropper();
     }
@@ -1355,45 +1222,33 @@
     async function uploadOrderRecordToSupabase(item,onProgress){
       var filesList=item.files||[];
       var totalFiles=filesList.length;
-      var currentPct=1;
-      var targetPct=1;
-      if(onProgress)onProgress(0,totalFiles,1);
+      var completedFiles=0;
+      if(onProgress)onProgress(0,totalFiles,totalFiles===0?90:5);
 
-      var smoothTicker=setInterval(function(){
-        if(currentPct<targetPct&&currentPct<99){
-          currentPct++;
-          if(onProgress)onProgress(Math.min(totalFiles,Math.floor((currentPct/100)*totalFiles)),totalFiles,currentPct);
+      var uploadedDocs=await Promise.all(filesList.map(async function(f,i){
+        var ext=(f.fileName.split('.').pop()||'jpg').toLowerCase();
+        var path='orders/'+Date.now()+'_'+i+'_'+Math.random().toString(36).slice(2,6)+'.'+ext;
+        var upRes=await sb.storage.from('vasudha-files').upload(path,dataUrlToBlob(f.dataUrl),{contentType:f.mime||'image/jpeg',upsert:true});
+        if(upRes.error)throw upRes.error;
+        var pubRes=sb.storage.from('vasudha-files').getPublicUrl(path);
+        completedFiles++;
+        if(onProgress){
+          var pct=Math.min(92,Math.round((completedFiles/totalFiles)*90));
+          onProgress(completedFiles,totalFiles,pct);
         }
-      },45);
+        return{label:f.label,name:f.fileName,url:pubRes.data.publicUrl,path:path,isCollage:!!f.isCollage,isPhoto:!!f.isPhoto,mime:f.mime||'image/jpeg'};
+      }));
 
-      try{
-        var completedFiles=0;
-        var uploadedDocs=await Promise.all(filesList.map(async function(f,i){
-          var ext=(f.fileName.split('.').pop()||'jpg').toLowerCase();
-          var path='orders/'+Date.now()+'_'+i+'_'+Math.random().toString(36).slice(2,6)+'.'+ext;
-          var upRes=await sb.storage.from('vasudha-files').upload(path,dataUrlToBlob(f.dataUrl),{contentType:f.mime||'image/jpeg',upsert:true});
-          if(upRes.error)throw upRes.error;
-          var pubRes=sb.storage.from('vasudha-files').getPublicUrl(path);
-          completedFiles++;
-          targetPct=Math.max(targetPct,Math.min(94,Math.round((completedFiles/Math.max(1,totalFiles))*92)));
-          return{label:f.label,name:f.fileName,url:pubRes.data.publicUrl,path:path,isCollage:!!f.isCollage,isPhoto:!!f.isPhoto,mime:f.mime||'image/jpeg'};
-        }));
-
-        targetPct=98;
-        var insRes=await sb.from('vasudha_orders').insert({
-          service_type:item.service_type,
-          customer_name:item.customer_name||null,
-          notes:item.notes||null,
-          customer_docs:uploadedDocs,
-          status:'pending'
-        });
-        if(insRes.error)throw insRes.error;
-        clearInterval(smoothTicker);
-        if(onProgress)onProgress(totalFiles,totalFiles,100);
-      }catch(err){
-        clearInterval(smoothTicker);
-        throw err;
-      }
+      if(onProgress)onProgress(totalFiles,totalFiles,96);
+      var insRes=await sb.from('vasudha_orders').insert({
+        service_type:item.service_type,
+        customer_name:item.customer_name||null,
+        notes:item.notes||null,
+        customer_docs:uploadedDocs,
+        status:'pending'
+      });
+      if(insRes.error)throw insRes.error;
+      if(onProgress)onProgress(totalFiles,totalFiles,100);
     }
 
     async function submitData(e){
@@ -1491,8 +1346,8 @@
         try{
           await uploadOrderRecordToSupabase(orderObj,function(done,total,pct){
             subBtn.innerText=total>0
-              ? ('⏳ Uploading '+done+'/'+total+' • '+pct+'%')
-              : ('⏳ Sending • '+pct+'%');
+              ? ('⏳ Uploading '+done+'/'+total+' ('+pct+'%)...')
+              : ('⏳ Sending ('+pct+'%)...');
           });
           subBtn.innerText="✅ Sent (100%)!";
           setTimeout(function(){subBtn.disabled=false;subBtn.innerText="⚡ तुरंत भेजें (Instant Send)";},900);
@@ -1616,7 +1471,6 @@
 
     var holdTargetDocMap={};
     var activeReuploadContext=null;
-    var pendingAadharReupFront=null;
 
     function toggleHoldDrawer(orderId,e){
       if(e)e.stopPropagation();
@@ -1637,34 +1491,22 @@
 
     function onHoldDocSelect(orderId,val){
       holdTargetDocMap[orderId]=val;
-      var inp=document.getElementById('holdMsg_'+orderId);
-      if(val&&inp&&!inp.value.trim()){
-        inp.value=val+' Blur — साफ दोबारा भेजें';
-        holdDraftTexts[orderId]=inp.value;
-      }
     }
 
-    // Clicking a chip fills text & WAITS for Admin to edit/write or send (does NOT auto-send!)
     function applyPresetHoldChip(orderId,chipText){
-      var sel=document.getElementById('holdDocSel_'+orderId);
-      var targetDoc=(sel?sel.value:(holdTargetDocMap[orderId]||'')).trim();
-      var finalText=targetDoc?(targetDoc+': '+chipText):chipText;
-      holdDraftTexts[orderId]=finalText;
+      holdDraftTexts[orderId]=chipText;
       var inp=document.getElementById('holdMsg_'+orderId);
-      if(inp){inp.value=finalText;inp.focus();}
-    }
-
-    function buildHoldNoteMessage(orderId){
-      var inp=document.getElementById('holdMsg_'+orderId);
-      var sel=document.getElementById('holdDocSel_'+orderId);
-      var targetDoc=(sel?sel.value:(holdTargetDocMap[orderId]||'')).trim();
-      var reason=(inp?inp.value.trim():(holdDraftTexts[orderId]||'').trim())||'कृपया दस्तावेज पुनः अपलोड करें';
-      return targetDoc?('⚠️ HOLD ['+targetDoc+']: '+reason):('⚠️ ADMIN HOLD: '+reason);
+      if(inp)inp.value=chipText;
+      sendAdminHoldQuery(orderId);
     }
 
     async function sendAdminHoldQuery(orderId){
       if(!sb)return;
-      var notePayload=buildHoldNoteMessage(orderId);
+      var inp=document.getElementById('holdMsg_'+orderId);
+      var sel=document.getElementById('holdDocSel_'+orderId);
+      var targetDoc=(sel?sel.value:(holdTargetDocMap[orderId]||'')).trim();
+      var reason=(inp?inp.value.trim():(holdDraftTexts[orderId]||'').trim())||'कृपया दस्तावेज पुनः अपलोड करें';
+      var notePayload=targetDoc?('⚠️ HOLD ['+targetDoc+']: '+reason):('⚠️ ADMIN HOLD: '+reason);
       openHoldDrawerId=null;
       delete holdDraftTexts[orderId];
       delete holdTargetDocMap[orderId];
@@ -1676,150 +1518,69 @@
       fetchLiveDeskOrders();
     }
 
-    // 1. 1-Tap WhatsApp Hold Alert to Operator
-    function sendHoldOnWhatsApp(orderId,tokenLabel,serviceType,notes){
-      var noteText=buildHoldNoteMessage(orderId);
-      var cleanDigits=(notes||'').replace(/\D/g,'');
-      var phoneMatch=cleanDigits.match(/[6-9]\d{9}/);
-      var text='⚠️ *वसुधा केंद्र HOLD अलर्ट*
-
-🔖 टोकन: *'+tokenLabel+'*
-📋 सेवा: '+serviceType+'
-📌 विवरण: '+noteText+'
-
-कृपया ऐप में Re-Upload करें।';
-      var encoded=encodeURIComponent(text);
-      var waUrl=phoneMatch?('https://api.whatsapp.com/send?phone=91'+phoneMatch[0]+'&text='+encoded):('https://api.whatsapp.com/send?text='+encoded);
-      window.open(waUrl,'_blank');
-    }
-
-    // 8, 9, 10. Operator Re-Upload Flow (Supports Parchi, Aadhaar Front+Back with Crop/Edit, & Any Supportive/Uploaded Doc + 1..100% Progress)
     function triggerOperatorReupload(orderId,docLabel){
-      var isAadharReup=docLabel&&docLabel.toLowerCase().indexOf('aadhar')!==-1;
-      activeReuploadContext={orderId:orderId,docLabel:docLabel||'',isAadhar:!!isAadharReup,aadharStep:isAadharReup?'front':'single'};
-      pendingAadharReupFront=null;
+      activeReuploadContext={orderId:orderId,docLabel:docLabel||''};
       var inp=document.getElementById('operatorReuploadInput');
-      if(inp){
-        inp.accept=isAadharReup?'image/*':'image/*,application/pdf';
-        if(isAadharReup)alert('आधार पुनः अपलोड: पहले आधार FRONT चुनें और क्रॉप करें, उसके बाद आधार BACK चुनें।');
-        inp.click();
-      }
+      if(inp)inp.click();
     }
 
-    function updateReuploadProgress(orderId,pct,labelText){
-      var btn=document.getElementById('reupBtn_'+orderId);
-      if(btn){btn.disabled=true;btn.innerText='⏳ '+labelText+' ('+pct+'%)...';}
-    }
-
-    async function finishOperatorReuploadUpload(ctx,finalFiles){
+    async function onOperatorReuploadPicked(inp){
+      if(!inp.files||!inp.files[0]||!activeReuploadContext||!sb)return;
+      var file=inp.files[0];
+      var ctx=activeReuploadContext;
+      inp.value='';
       var btn=document.getElementById('reupBtn_'+ctx.orderId);
-      var pct=1;
-      updateReuploadProgress(ctx.orderId,1,'Uploading');
-      var timer=setInterval(function(){if(pct<92){pct++;updateReuploadProgress(ctx.orderId,pct,'Uploading');}},40);
+      if(btn){btn.disabled=true;btn.innerText='⏳ नया दस्तावेज अपलोड हो रहा है...';}
 
       try{
-        var uploadedNew=[];
-        for(var i=0;i<finalFiles.length;i++){
-          var f=finalFiles[i];
-          var ext=(f.fileName.split('.').pop()||'jpg').toLowerCase();
-          var path='orders/'+Date.now()+'_reup_'+i+'_'+Math.random().toString(36).slice(2,6)+'.'+ext;
-          var upRes=await sb.storage.from('vasudha-files').upload(path,dataUrlToBlob(f.dataUrl),{contentType:f.mime||'image/jpeg',upsert:true});
-          if(upRes.error)throw upRes.error;
-          var pubRes=sb.storage.from('vasudha-files').getPublicUrl(path);
-          uploadedNew.push({
-            label:f.label,
-            name:f.fileName,
-            url:pubRes.data.publicUrl,
-            path:path,
-            isCollage:!!f.isCollage,
-            isPhoto:!!f.isPhoto,
-            mime:f.mime||'image/jpeg'
-          });
-        }
+        var ext=(file.name.split('.').pop()||'jpg').toLowerCase();
+        var path='orders/'+Date.now()+'_reup_'+Math.random().toString(36).slice(2,6)+'.'+ext;
+        var upRes=await sb.storage.from('vasudha-files').upload(path,file,{contentType:file.type||'image/jpeg',upsert:true});
+        if(upRes.error)throw upRes.error;
+        var pubRes=sb.storage.from('vasudha-files').getPublicUrl(path);
 
         var order=liveOrders.find(function(o){return o.id===ctx.orderId});
         var docs=order&&Array.isArray(order.customer_docs)?order.customer_docs.slice():[];
-
-        if(ctx.isAadhar&&uploadedNew.length>0){
-          // Replace existing Collage Aadhar or append new Collage Aadhar
-          var colIdx=-1;
-          for(var j=0;j<docs.length;j++){
-            if(docs[j].isCollage||(docs[j].label&&docs[j].label.toLowerCase().indexOf('aadhar')!==-1)){colIdx=j;break;}
-          }
-          if(colIdx!==-1)docs[colIdx]=uploadedNew[0];
-          else docs.push(uploadedNew[0]);
-        }else if(uploadedNew.length>0){
-          var replaced=false;
-          if(ctx.docLabel){
-            for(var k=0;k<docs.length;k++){
-              if((docs[k].label||docs[k].name)===ctx.docLabel){
-                docs[k]={
-                  label:docs[k].label,
-                  name:uploadedNew[0].name,
-                  url:uploadedNew[0].url,
-                  path:uploadedNew[0].path,
-                  isCollage:!!docs[k].isCollage,
-                  isPhoto:!!docs[k].isPhoto,
-                  mime:uploadedNew[0].mime
-                };
-                replaced=true;
-                break;
-              }
+        var replaced=false;
+        if(ctx.docLabel){
+          for(var i=0;i<docs.length;i++){
+            if((docs[i].label||docs[i].name)===ctx.docLabel){
+              docs[i]={
+                label:docs[i].label,
+                name:file.name,
+                url:pubRes.data.publicUrl,
+                path:path,
+                isCollage:!!docs[i].isCollage,
+                isPhoto:!!docs[i].isPhoto,
+                mime:file.type||'image/jpeg'
+              };
+              replaced=true;
+              break;
             }
           }
-          if(!replaced){
-            docs.push({
-              label:ctx.docLabel?('Updated: '+ctx.docLabel):('Re-uploaded: '+uploadedNew[0].name),
-              name:uploadedNew[0].name,
-              url:uploadedNew[0].url,
-              path:uploadedNew[0].path,
-              mime:uploadedNew[0].mime
-            });
-          }
+        }
+        if(!replaced){
+          docs.push({
+            label:ctx.docLabel?('Updated: '+ctx.docLabel):('Re-uploaded: '+file.name),
+            name:file.name,
+            url:pubRes.data.publicUrl,
+            path:path,
+            mime:file.type||'image/jpeg'
+          });
         }
 
         var upd=await sb.from('vasudha_orders').update({
           status:'pending',
           customer_docs:docs,
-          notes:'✅ Operator Re-uploaded: '+(ctx.docLabel||uploadedNew[0].name)
+          notes:'✅ Operator Re-uploaded: '+(ctx.docLabel||file.name)
         }).eq('id',ctx.orderId);
         if(upd.error)throw upd.error;
-
-        clearInterval(timer);
-        updateReuploadProgress(ctx.orderId,100,'Uploaded');
         activeReuploadContext=null;
-        pendingAadharReupFront=null;
-        setTimeout(function(){fetchLiveDeskOrders();},500);
+        fetchLiveDeskOrders();
       }catch(err){
-        clearInterval(timer);
         alert('Re-upload Error: '+(err.message||err));
         if(btn){btn.disabled=false;btn.innerText='📤 Re-Upload Document';}
       }
-    }
-
-    function onOperatorReuploadPicked(inp){
-      if(!inp.files||!inp.files[0]||!activeReuploadContext||!sb)return;
-      var file=inp.files[0];
-      var ctx=activeReuploadContext;
-      inp.value='';
-
-      var r=new FileReader();
-      r.onload=function(e){
-        if(file.type.startsWith('image/')){
-          // Open full HD crop & enhance tool just like first-time upload
-          isBarcodeCropMode=false;
-          targetKey='__reup__';
-          setupCropperUIForKey('aadharFront',e.target.result);
-        }else{
-          finishOperatorReuploadUpload(ctx,[{
-            label:ctx.docLabel||'Document',
-            fileName:file.name,
-            dataUrl:e.target.result,
-            mime:file.type||'application/pdf'
-          }]);
-        }
-      };
-      r.readAsDataURL(file);
     }
 
     function toggleOrderCardAccordion(orderId){
@@ -2004,37 +1765,16 @@
                   '<div id="holdDrawer_'+o.id+'" class="hold-input-drawer" onclick="event.stopPropagation()" style="display:'+(openHoldDrawerId===o.id?'block':'none')+'">'+
                     '<select id="holdDocSel_'+o.id+'" onchange="onHoldDocSelect(\''+o.id+'\',this.value)" onclick="event.stopPropagation()" style="margin-bottom:6px;padding:7px 9px;font-size:12.5px!important">'+
                       '<option value="">-- कौन सा दस्तावेज बदलना है चुनें --</option>'+
-                      (function(){
-                        var opts=[];
-                        var seen={};
-                        (o.customer_docs||[]).forEach(function(d){
-                          var lbl=(d.label||d.name||'Document').trim();
-                          if(lbl&&!seen[lbl]){seen[lbl]=true;opts.push(lbl);}
-                          if(lbl.toLowerCase().indexOf('aadhar')!==-1){
-                            ['Aadhaar Front','Aadhaar Back','Aadhaar Front & Back'].forEach(function(sub){if(!seen[sub]){seen[sub]=true;opts.push(sub);}});
-                          }
-                        });
-                        ['ग्राहक फोटो (Photo)','पर्ची (Parchi)','हस्ताक्षर (Sign)','Collage Aadhar','Supportive Document 1','Supportive Document 2'].forEach(function(def){
-                          if(!seen[def]){seen[def]=true;opts.push(def);}
-                        });
-                        return opts.map(function(lbl){
-                          var esc=lbl.replace(/"/g,'&quot;');
-                          return '<option value="'+esc+'" '+(holdTargetDocMap[o.id]===lbl?'selected':'')+'>📄 '+lbl+'</option>';
-                        }).join('');
-                      })()+
+                      (o.customer_docs||[]).map(function(d){var lbl=(d.label||d.name||'Document').replace(/"/g,'&quot;');return '<option value="'+lbl+'" '+(holdTargetDocMap[o.id]===lbl?'selected':'')+'>📄 '+lbl+'</option>';}).join('')+
                     '</select>'+
                     '<div class="hold-preset-chips">'+
                       '<button type="button" class="hold-chip-tag" onclick="event.stopPropagation();applyPresetHoldChip(\''+o.id+'\',\'Sign Blurry — साफ हस्ताक्षर भेजें\')">✍️ Sign Blurry</button>'+
-                      '<button type="button" class="hold-chip-tag" onclick="event.stopPropagation();applyPresetHoldChip(\''+o.id+'\',\'Aadhaar Front & Back Blur — साफ आधार भेजें\')">🪪 Aadhaar Blur</button>'+
-                      '<button type="button" class="hold-chip-tag" onclick="event.stopPropagation();applyPresetHoldChip(\''+o.id+'\',\'Parchi Unclear — साफ पर्ची भेजें\')">🧾 Parchi Blur</button>'+
+                      '<button type="button" class="hold-chip-tag" onclick="event.stopPropagation();applyPresetHoldChip(\''+o.id+'\',\'Aadhaar Back Blur — साफ आधार भेजें\')">🪪 Aadhaar Back Blur</button>'+
                       '<button type="button" class="hold-chip-tag" onclick="event.stopPropagation();applyPresetHoldChip(\''+o.id+'\',\'Photo Unclear — साफ फोटो भेजें\')">📷 Photo Unclear</button>'+
                       '<button type="button" class="hold-chip-tag" onclick="event.stopPropagation();applyPresetHoldChip(\''+o.id+'\',\'Server Down — Wait 10m\')">⏳ Server Down — Wait 10m</button>'+
                     '</div>'+
                     '<input type="text" id="holdMsg_'+o.id+'" value="'+(holdDraftTexts[o.id]||'').replace(/"/g,'&quot;')+'" oninput="onHoldDraftInput(\''+o.id+'\',this.value)" onclick="event.stopPropagation()" placeholder="या अपना संदेश यहाँ लिखें..." style="margin-bottom:6px;padding:8px;font-size:13px!important">'+
-                    '<div style="display:flex;gap:6px">'+
-                      '<button type="button" onclick="event.stopPropagation();sendAdminHoldQuery(\''+o.id+'\')" style="flex:1.2;background:#d97706;color:#fff;border:none;border-radius:7px;padding:8px;font-size:12px;font-weight:800;cursor:pointer">📤 Operator को अलर्ट भेजें</button>'+
-                      '<button type="button" onclick="event.stopPropagation();sendHoldOnWhatsApp(\''+o.id+'\',\''+(o.token_label||'').replace(/'/g,'')+'\',\''+(o.service_type||'').replace(/'/g,'')+'\',\''+(o.notes||'').replace(/'/g,'')+'\')" style="flex:1;background:#16a34a;color:#fff;border:none;border-radius:7px;padding:8px;font-size:12px;font-weight:800;cursor:pointer">📲 Send Hold on WhatsApp</button>'+
-                    '</div>'+
+                    '<button type="button" onclick="event.stopPropagation();sendAdminHoldQuery(\''+o.id+'\')" style="width:100%;background:#d97706;color:#fff;border:none;border-radius:7px;padding:8px;font-size:12px;font-weight:800;cursor:pointer">📤 Operator को अलर्ट भेजें</button>'+
                   '</div>'+
                 '</div>':'')+
             '</div>';
