@@ -452,6 +452,25 @@
       <div class="input-group"><label class="input-label"><span>प्रकार (Type)</span></label><select id="bWarrantyType"><option value="Warranty" selected>1. Warranty</option><option value="Replacement">2. Replacement</option></select></div>
       <div class="input-group"><label class="input-label"><span>अवधि (Duration)</span></label><select id="bDuration"><option value="No Warranty"> No Warranty</option><option value="1 Month"> 1 Month</option><option value="3 Months"> 3 Months</option><option value="6 Months"> 6 Months</option><option value="1 Year" selected> 1 Year</option><option value="2 Years"> 2 Years</option></select></div>
       <button type="button" id="btnSaveBill" class="btn-submit-main" onclick="saveBillAndPrint()">💾 डेटा सेव करें एवं बिल प्रिंट करें</button>
+      <div id="billR2ProgressBox" style="display:none;margin-top:10px;background:#eff6ff;border:1.5px solid #93c5fd;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:800;color:#1e3a8a;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+          <span id="billR2ProgressText">☁️ Cloudflare R2 में सेव हो रहा है...</span>
+          <span id="billR2ProgressPct">0%</span>
+        </div>
+        <div style="width:100%;height:8px;background:#dbeafe;border-radius:99px;overflow:hidden;">
+          <div id="billR2ProgressBar" style="width:0%;height:100%;background:linear-gradient(90deg,#0d6efd,#10b981);transition:width 0.15s ease;"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:18px;padding-top:14px;border-top:1.5px dashed #cbd5e1;">
+        <h4 style="margin:0 0 8px;font-size:14px;font-weight:800;color:#0f172a;">📥 Bill Download (IMEI या नाम से खोजें)</h4>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="billPortalSearchInput" placeholder="IMEI नंबर या ग्राहक का नाम लिखें..." onkeydown="if(event.key==='Enter'){event.preventDefault();runBillDownloadPortalSearch();}" style="flex:1;padding:9px 11px;font-size:14px!important;">
+          <button type="button" onclick="runBillDownloadPortalSearch()" style="background:#0d6efd;color:#fff;border:none;border-radius:10px;padding:0 13px;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;">🔍 खोजें</button>
+          <button type="button" onclick="document.getElementById('billPortalSearchInput').value='';runBillDownloadPortalSearch(true);" style="background:#e2e8f0;color:#1e293b;border:none;border-radius:10px;padding:0 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">सभी</button>
+        </div>
+        <div id="billPortalResults" style="margin-top:10px;"></div>
+      </div>
     </div>
 
     <div class="app-card" id="trackView" style="display:none">
@@ -466,6 +485,13 @@
         </div>
       </div>
       <button class="btn-submit-main" style="background:#0d6efd" onclick="fetchStatus()">🔍 खोजें (स्थिति एवं वारंटी देखें)</button>
+      <div style="margin-top:12px;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:10px 12px;">
+        <div style="font-size:12.5px;font-weight:800;color:#1e3a8a;margin-bottom:6px;">📥 Bill Download (R2 से IMEI / नाम द्वारा बिल व फोटो)</div>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="trackBillSearchInput" placeholder="IMEI या नाम डालें..." onkeydown="if(event.key==='Enter'){event.preventDefault();syncTrackBillSearch();}" style="flex:1;padding:8px 10px;font-size:14px!important;">
+          <button type="button" onclick="syncTrackBillSearch()" style="background:#10b981;color:#fff;border:none;border-radius:9px;padding:0 12px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">बिल खोजें</button>
+        </div>
+      </div>
       <div id="statusBox" style="margin-top:16px;border-top:1px solid #e2e8f0;padding-top:12px;display:none"></div>
     </div>
   </div>
@@ -2425,7 +2451,7 @@ async function uploadBillingPackageToR2(pkg, onStepProgress) {
   ].filter(Boolean).join(" ");
 
   var billPdfUrl = "";
-  var photoImgUrl = "";
+  var photoImgUrl = pkg.existingPhotoUrl || "";
 
   if (pkg.billPdfBase64) {
     var billFileName = baseTag + "_Bill.pdf";
@@ -2479,9 +2505,89 @@ async function flushPendingR2BillUploads() {
 }
 
 window.addEventListener("online", flushPendingR2BillUploads);
-window.addEventListener("load", flushPendingR2BillUploads);
+window.addEventListener("load", function() { flushPendingR2BillUploads(); runBillDownloadPortalSearch(true); });
 
-function saveBillAndPrint() {
+function updateBillR2UiBar(pct, text) {
+  var box = document.getElementById("billR2ProgressBox");
+  var bar = document.getElementById("billR2ProgressBar");
+  var pctEl = document.getElementById("billR2ProgressPct");
+  var txtEl = document.getElementById("billR2ProgressText");
+  if (!box) return;
+  box.style.display = "block";
+  var safeP = Math.max(0, Math.min(100, Math.round(pct)));
+  if (bar) bar.style.width = safeP + "%";
+  if (pctEl) pctEl.innerText = safeP + "%";
+  if (txtEl && text) txtEl.innerText = text;
+}
+
+async function runBillDownloadPortalSearch(showAll) {
+  var inp = document.getElementById("billPortalSearchInput");
+  var resBox = document.getElementById("billPortalResults");
+  if (!resBox) return;
+  var q = showAll ? "" : String(inp ? inp.value : "").trim();
+  resBox.innerHTML = '<div style="font-size:12px;color:#0284c7;font-weight:700;">⏳ R2 बिल सूची लोड हो रही है...</div>';
+  try {
+    var listUrl = BILLING_R2_WORKER_URL + "/list?bucket=" + encodeURIComponent(BILLING_R2_BUCKET) + "&prefix=" + encodeURIComponent("billing-meta/") + "&q=" + encodeURIComponent(q) + "&t=" + Date.now();
+    var r = await fetch(listUrl, { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    var d = await r.json();
+    var items = Array.isArray(d.items) ? d.items : [];
+    var records = (await Promise.all(items.slice(0, 15).map(async function(it) {
+      try {
+        var fUrl = it.url || (BILLING_R2_WORKER_URL + "/file?key=" + encodeURIComponent(it.key));
+        var jr = await fetch(fUrl, { cache: "no-store" });
+        if (!jr.ok) return null;
+        return await jr.json();
+      } catch (e) { return null; }
+    }))).filter(Boolean);
+
+    if (q) {
+      var ql = q.toLowerCase();
+      records = records.filter(function(rec) {
+        var hay = [rec.imei, rec.customerName, rec.itemName, rec.invoiceNo, rec.address].filter(Boolean).join(" ").toLowerCase();
+        return hay.indexOf(ql) !== -1;
+      });
+    }
+
+    if (!records.length) {
+      resBox.innerHTML = '<div style="font-size:12px;color:#64748b;">कोई मैचिंग बिल नहीं मिला।</div>';
+      return;
+    }
+
+    resBox.innerHTML = records.map(function(rec) {
+      var bUrl = rec.billPdfUrl || "";
+      var bDl = bUrl ? (bUrl.indexOf("?") !== -1 ? bUrl + "&download=1" : bUrl + "?download=1") : "";
+      var pUrl = rec.photoImgUrl || "";
+      var pDl = pUrl ? (pUrl.indexOf("?") !== -1 ? pUrl + "&download=1" : pUrl + "?download=1") : "";
+      var bName = (rec.billFileName || ("Bill_" + (rec.imei || rec.invoiceNo || "Invoice") + ".pdf")).replace(/'/g, "");
+      var pName = (rec.photoFileName || ("Photo_" + (rec.imei || rec.invoiceNo || "Product") + ".jpg")).replace(/'/g, "");
+      return '<div style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:10px;margin-bottom:8px;">' +
+        '<div style="font-size:13px;font-weight:800;color:#0f172a;">' + escapeHtmlSafe(rec.customerName || "--") + ' <span style="color:#0284c7;">(' + escapeHtmlSafe(rec.invoiceNo || "--") + ')</span></div>' +
+        '<div style="font-size:12px;color:#334155;margin-top:2px;">📱 ' + escapeHtmlSafe(rec.itemName || "--") + (rec.imei ? (' • IMEI: <b>' + escapeHtmlSafe(rec.imei) + '</b>') : '') + ' • ₹' + escapeHtmlSafe(rec.total || "0.00") + '</div>' +
+        (rec.purchaseDate ? ('<div style="font-size:11px;color:#64748b;margin-top:2px;">🕒 ' + escapeHtmlSafe(rec.purchaseDate) + '</div>') : '') +
+        '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">' +
+          (bUrl ? ('<button type="button" onclick="openDocumentPreviewFirst(\'' + bUrl + '\',\'बिल प्रीव्यू: ' + bName + '\',\'' + bName + '\',false,false,true)" style="flex:1;background:#0284c7;color:#fff;border:none;border-radius:7px;padding:7px;font-size:12px;font-weight:800;cursor:pointer;">👁️ बिल प्रीव्यू</button>' +
+                   '<a href="' + bDl + '" download="' + bName + '" target="_blank" style="flex:1;text-align:center;text-decoration:none;background:#10b981;color:#fff;border-radius:7px;padding:7px;font-size:12px;font-weight:800;">⬇ बिल डाउनलोड</a>') : '') +
+          (pUrl ? ('<button type="button" onclick="openDocumentPreviewFirst(\'' + pUrl + '\',\'प्रोडक्ट फोटो: ' + pName + '\',\'' + pName + '\',false,false,true)" style="flex:1;background:#6366f1;color:#fff;border:none;border-radius:7px;padding:7px;font-size:12px;font-weight:800;cursor:pointer;">🖼️ फोटो प्रीव्यू</button>' +
+                   '<a href="' + pDl + '" download="' + pName + '" target="_blank" style="flex:1;text-align:center;text-decoration:none;background:#0f172a;color:#fff;border-radius:7px;padding:7px;font-size:12px;font-weight:800;">⬇ फोटो डाउनलोड</a>') : '') +
+        '</div>' +
+      '</div>';
+    }).join("");
+  } catch (err) {
+    resBox.innerHTML = '<div style="font-size:12px;color:#dc2626;">त्रुटि: ' + escapeHtmlSafe(err.message || err) + '</div>';
+  }
+}
+
+function syncTrackBillSearch() {
+  var tInp = document.getElementById("trackBillSearchInput");
+  var bInp = document.getElementById("billPortalSearchInput");
+  var val = tInp ? tInp.value.trim() : "";
+  if (bInp) bInp.value = val;
+  switchView("billing");
+  runBillDownloadPortalSearch(!val);
+}
+
+async function saveBillAndPrint() {
       var name = document.getElementById('bCustomerName').value.trim();
       var addr = document.getElementById('bAddress').value.trim();
       var item = document.getElementById('bItemName').value.trim();
@@ -2528,7 +2634,6 @@ function saveBillAndPrint() {
 
       document.getElementById('printBillToName').innerText = name;
       document.getElementById('printBillToAddress').innerText = "Address- " + addr;
-
       document.getElementById('printDate').innerText = formattedDateTime;
       document.getElementById('printBalanceDue').innerText = balanceDue.toFixed(2);
       
@@ -2537,7 +2642,6 @@ function saveBillAndPrint() {
       document.getElementById('printQty').innerText = qty;
       document.getElementById('printRate').innerText = rate.toFixed(2);
       document.getElementById('printAmount').innerText = total.toFixed(2);
-      
       document.getElementById('printSubtotal').innerText = total.toFixed(2);
       document.getElementById('printTotal').innerText = total.toFixed(2);
       
@@ -2550,15 +2654,36 @@ function saveBillAndPrint() {
       } else {
         finalTermsText = upperDuration + " " + upperType + ". Brand warranty by company. ₹100 handling/transport fee applies for shop claim service.";
       }
-
       document.getElementById('printTerms').innerText = finalTermsText;
 
+      var safeName = sanitizeR2FilePart(name, "CUSTOMER");
+      var safeImei = sanitizeR2FilePart(imei || "BILL", "NO_IMEI");
+      var baseTag = safeName + "_" + safeImei;
+      var searchText = [imei, name, item, addr, finalTermsText].filter(Boolean).join(" ");
+
+      // Step 1: Upload Product Photo directly to Cloudflare R2 first so Apps Script GET URL stays small & fast
+      var uploadedPhotoUrl = "";
+      if (productImgData && navigator.onLine) {
+        try {
+          updateBillR2UiBar(15, "☁️ प्रोडक्ट फोटो R2 में अपलोड हो रही है...");
+          var pKey = "billing/" + baseTag + "_Photo.jpg";
+          var pRes = await uploadSingleFileToR2(pKey, baseTag + "_Photo.jpg", productImgData, "image/jpeg", searchText, function(p) {
+            updateBillR2UiBar(Math.min(45, Math.round(p * 0.45)), "☁️ प्रोडक्ट फोटो R2 अपलोड: " + p + "%");
+          });
+          uploadedPhotoUrl = pRes.url || (BILLING_R2_WORKER_URL + "/file?key=" + encodeURIComponent(pKey));
+        } catch (pErr) {
+          console.warn("Product photo R2 pre-upload queued:", pErr);
+        }
+      }
+
+      // Lightweight payload for Google Apps Script sequential invoice number (avoids URL length limit)
       var billPayload = {
         customerName: name,
         address: addr,
         itemName: item,
         imei: imei,
-        productImg: productImgData,
+        productImg: "",
+        r2ProductPhotoUrl: uploadedPhotoUrl,
         qty: qty,
         rate: rate,
         subtotal: subtotal.toFixed(2),
@@ -2595,6 +2720,7 @@ function saveBillAndPrint() {
           }
         } catch(e) {}
 
+        updateBillR2UiBar(55, "📄 बिल PDF तैयार हो रही है...");
         var capturedPdfDataUrl = await generateInvoicePdfDataUrl();
         var r2BillPkg = {
           invoiceNo: resp.invoiceNo,
@@ -2609,12 +2735,18 @@ function saveBillAndPrint() {
           warranty: finalTermsText,
           purchaseDate: formattedDateTime,
           billPdfBase64: capturedPdfDataUrl,
-          productImgBase64: productImgData
+          productImgBase64: uploadedPhotoUrl ? "" : productImgData,
+          existingPhotoUrl: uploadedPhotoUrl
         };
 
         try {
           if (navigator.onLine) {
-            await uploadBillingPackageToR2(r2BillPkg, function(msg) { btn.innerText = "☁️ R2 Saving (" + msg + ")..."; });
+            await uploadBillingPackageToR2(r2BillPkg, function(msg) {
+              btn.innerText = "☁️ R2 Saving (" + msg + ")...";
+              updateBillR2UiBar(80, "☁️ " + msg);
+            });
+            updateBillR2UiBar(100, "✅ बिल PDF और डेटा R2 में सेव हो गया!");
+            runBillDownloadPortalSearch(true);
           } else {
             savePendingR2BillUpload(r2BillPkg);
           }
