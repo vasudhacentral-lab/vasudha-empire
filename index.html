@@ -15,6 +15,8 @@
   <script defer src="https://unpkg.com/@zxing/library@latest"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/quagga/0.12.1/quagga.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous"></script>
 
@@ -2257,7 +2259,7 @@ function handleDirectProductImage(inp) {
         img.onload = function() {
           try {
             var canvas = document.createElement('canvas');
-            var maxDim = 600;
+            var maxDim = 1000;
             var w = img.width, h = img.height;
             if (w > h && w > maxDim) { 
               h = Math.round((h * maxDim) / w); 
@@ -2271,7 +2273,7 @@ function handleDirectProductImage(inp) {
             var ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, w, h);
             
-            imagesStore.productImg = canvas.toDataURL('image/jpeg', 0.60);
+            productImgData = canvas.toDataURL('image/jpeg', 0.82);
             
             if (btn) {
               btn.innerText = "✅ Photo le liya gaya (Snap OK)";
@@ -2323,6 +2325,146 @@ function calculateFromFinalTotal() {
         document.getElementById('bBalanceDue').placeholder = "0";
       }
     }
+const BILLING_R2_WORKER_URL = "https://vasudha-r2-worker.vasudhacentral.workers.dev";
+const BILLING_R2_BUCKET = "vasudha-permanent";
+const R2_BILL_QUEUE_KEY = "vk_pending_r2_bill_uploads_v1";
+
+function sanitizeR2FilePart(str, fallback) {
+  var s = String(str || "").trim().replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "");
+  return s || (fallback || "ITEM");
+}
+
+function savePendingR2BillUpload(item) {
+  try {
+    var q = JSON.parse(localStorage.getItem(R2_BILL_QUEUE_KEY) || "[]");
+    q.push(item);
+    localStorage.setItem(R2_BILL_QUEUE_KEY, JSON.stringify(q));
+  } catch (e) {}
+}
+
+async function uploadSingleFileToR2(key, fileName, base64Data, contentType, searchText) {
+  var resp = await fetch(BILLING_R2_WORKER_URL + "/upload", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      bucket: BILLING_R2_BUCKET,
+      key: key,
+      fileName: fileName,
+      contentType: contentType,
+      searchText: searchText,
+      uploadedAt: new Date().toISOString(),
+      base64Data: base64Data
+    })
+  });
+  if (!resp.ok) throw new Error("R2 upload failed: " + resp.status);
+  return await resp.json();
+}
+
+async function generateInvoicePdfDataUrl() {
+  var area = document.getElementById("printableInvoiceArea");
+  var box = area ? area.querySelector(".bill-box") : null;
+  if (!area || !box || !window.html2canvas || !window.jspdf) return "";
+
+  var prevAreaCss = area.getAttribute("style") || "";
+  area.style.cssText = "display:block !important; position:fixed; left:-9999px; top:0; width:794px; padding:24px; background:#fff; color:#000; z-index:-1;";
+  try {
+    await new Promise(function(r) { setTimeout(r, 80); });
+    var canvas = await window.html2canvas(box, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: "#ffffff"
+    });
+    var imgData = canvas.toDataURL("image/jpeg", 0.90);
+    var jsPDFCtor = window.jspdf.jsPDF;
+    var pdf = new jsPDFCtor({ orientation: "p", unit: "pt", format: "a4", compress: true });
+    var pageW = 595.28, pageH = 841.89, margin = 24;
+    var availW = pageW - margin * 2;
+    var renderH = (canvas.height * availW) / canvas.width;
+    if (renderH > pageH - margin * 2) {
+      renderH = pageH - margin * 2;
+    }
+    pdf.addImage(imgData, "JPEG", margin, margin, availW, renderH, undefined, "FAST");
+    return pdf.output("datauristring");
+  } catch (e) {
+    console.warn("Invoice PDF capture error:", e);
+    return "";
+  } finally {
+    area.setAttribute("style", prevAreaCss);
+  }
+}
+
+async function uploadBillingPackageToR2(pkg) {
+  var safeName = sanitizeR2FilePart(pkg.customerName, "CUSTOMER");
+  var safeImei = sanitizeR2FilePart(pkg.imei || ("INV_" + pkg.invoiceNo), "NO_IMEI");
+  var baseTag = safeName + "_" + safeImei;
+  var searchText = [
+    pkg.imei,
+    pkg.customerName,
+    pkg.itemName,
+    "#" + pkg.invoiceNo,
+    pkg.invoiceNo,
+    pkg.address,
+    pkg.warranty
+  ].filter(Boolean).join(" ");
+
+  var billPdfUrl = "";
+  var photoImgUrl = "";
+
+  if (pkg.billPdfBase64) {
+    var billFileName = baseTag + "_Bill.pdf";
+    var billKey = "billing/" + billFileName;
+    var r1 = await uploadSingleFileToR2(billKey, billFileName, pkg.billPdfBase64, "application/pdf", searchText);
+    billPdfUrl = r1.url || (BILLING_R2_WORKER_URL + "/file?key=" + encodeURIComponent(billKey));
+  }
+
+  if (pkg.productImgBase64) {
+    var photoFileName = baseTag + "_Photo.jpg";
+    var photoKey = "billing/" + photoFileName;
+    var r2 = await uploadSingleFileToR2(photoKey, photoFileName, pkg.productImgBase64, "image/jpeg", searchText);
+    photoImgUrl = r2.url || (BILLING_R2_WORKER_URL + "/file?key=" + encodeURIComponent(photoKey));
+  }
+
+  var metaPayload = {
+    invoiceNo: "#" + pkg.invoiceNo,
+    customerName: pkg.customerName,
+    address: pkg.address,
+    itemName: pkg.itemName,
+    imei: pkg.imei || "",
+    qty: pkg.qty,
+    rate: pkg.rate,
+    total: pkg.total,
+    balanceDue: pkg.balanceDue,
+    warranty: pkg.warranty,
+    purchaseDate: pkg.purchaseDate,
+    billPdfUrl: billPdfUrl,
+    billFileName: baseTag + "_Bill.pdf",
+    photoImgUrl: photoImgUrl,
+    photoFileName: baseTag + "_Photo.jpg"
+  };
+
+  var metaBase64 = "data:application/json;base64," + btoa(unescape(encodeURIComponent(JSON.stringify(metaPayload))));
+  var metaKey = "billing-meta/" + safeImei + "__" + safeName + "__INV_" + sanitizeR2FilePart(pkg.invoiceNo, "0") + ".json";
+  await uploadSingleFileToR2(metaKey, metaKey.split("/").pop(), metaBase64, "application/json", searchText);
+
+  return metaPayload;
+}
+
+async function flushPendingR2BillUploads() {
+  if (!navigator.onLine) return;
+  var q = [];
+  try { q = JSON.parse(localStorage.getItem(R2_BILL_QUEUE_KEY) || "[]"); } catch (e) { return; }
+  if (!q.length) return;
+  var rem = [];
+  for (var i = 0; i < q.length; i++) {
+    try { await uploadBillingPackageToR2(q[i]); } catch (e) { rem.push(q[i]); }
+  }
+  localStorage.setItem(R2_BILL_QUEUE_KEY, JSON.stringify(rem));
+}
+
+window.addEventListener("online", flushPendingR2BillUploads);
+window.addEventListener("load", flushPendingR2BillUploads);
+
 function saveBillAndPrint() {
       var name = document.getElementById('bCustomerName').value.trim();
       var addr = document.getElementById('bAddress').value.trim();
@@ -2410,21 +2552,18 @@ function saveBillAndPrint() {
         warranty: finalTermsText
       };
 
-// JSONP call to bypass CORS and receive real sequential Invoice Number
       var callbackName = "jsonp_bill_" + Date.now();
-      window[callbackName] = function(resp) {
+      window[callbackName] = async function(resp) {
         delete window[callbackName];
         if (script.parentNode) script.parentNode.removeChild(script);
 
-        btn.innerText = "💾 डेटा सेव करें एवं बिल प्रिंट करें";
-        btn.disabled = false;
-
         if (!resp || !resp.success) {
+          btn.innerText = "💾 डेटा सेव करें एवं बिल प्रिंट करें";
+          btn.disabled = false;
           alert("त्रुटि: डेटा सेव नहीं हो सका। " + (resp && resp.error ? resp.error : ""));
           return;
         }
 
-        // Sheet se aaya asli sequential invoice number
         document.getElementById('printInvoiceNo').innerText = "#" + resp.invoiceNo;
         var barcodeVal = imei ? ("" + imei) : ("INV" + resp.invoiceNo);
 
@@ -2439,6 +2578,37 @@ function saveBillAndPrint() {
             });
           }
         } catch(e) {}
+
+        var capturedPdfDataUrl = await generateInvoicePdfDataUrl();
+        var r2BillPkg = {
+          invoiceNo: resp.invoiceNo,
+          customerName: name,
+          address: addr,
+          itemName: item,
+          imei: imei,
+          qty: qty,
+          rate: rate.toFixed(2),
+          total: total.toFixed(2),
+          balanceDue: balanceDue.toFixed(2),
+          warranty: finalTermsText,
+          purchaseDate: formattedDateTime,
+          billPdfBase64: capturedPdfDataUrl,
+          productImgBase64: productImgData
+        };
+
+        try {
+          if (navigator.onLine) {
+            await uploadBillingPackageToR2(r2BillPkg);
+          } else {
+            savePendingR2BillUpload(r2BillPkg);
+          }
+        } catch (r2Err) {
+          console.warn("R2 billing upload queued:", r2Err);
+          savePendingR2BillUpload(r2BillPkg);
+        }
+
+        btn.innerText = "💾 डेटा सेव करें एवं बिल प्रिंट करें";
+        btn.disabled = false;
 
         setTimeout(function() {
           window.print();
@@ -2458,7 +2628,7 @@ function saveBillAndPrint() {
       document.body.appendChild(script);
     }
 
-    function updateOnlineStatus() {
+function updateOnlineStatus() {
       var el = document.getElementById('netStatusBadge'); if (!el) return;
       if (navigator.onLine) { el.innerText = '🟢 Live'; el.classList.remove('offline'); flushOfflineQueue(); }
       else { el.innerText = '🔴 Offline'; el.classList.add('offline'); }
@@ -2466,9 +2636,74 @@ function saveBillAndPrint() {
     window.addEventListener('online', updateOnlineStatus);
     window.addEventListener('offline', updateOnlineStatus);
 
-    function fetchStatus() {
+    async function searchR2BillingRecords(query) {
+      try {
+        var q = String(query || "").trim();
+        if (!q) return [];
+        var listResp = await fetch(BILLING_R2_WORKER_URL + "/list?bucket=" + encodeURIComponent(BILLING_R2_BUCKET) + "&prefix=" + encodeURIComponent("billing-meta/") + "&q=" + encodeURIComponent(q));
+        if (!listResp.ok) return [];
+        var listData = await listResp.json();
+        var items = Array.isArray(listData.items) ? listData.items : [];
+        if (!items.length) return [];
+
+        var detailed = await Promise.all(items.slice(0, 8).map(async function(it) {
+          try {
+            var fileUrl = it.url || (BILLING_R2_WORKER_URL + "/file?key=" + encodeURIComponent(it.key));
+            var r = await fetch(fileUrl);
+            if (!r.ok) return null;
+            return await r.json();
+          } catch (e) { return null; }
+        }));
+        return detailed.filter(Boolean);
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function renderR2BillCardHtml(rec) {
+      var billUrl = rec.billPdfUrl || "";
+      var billDlUrl = billUrl ? (billUrl.indexOf("?") !== -1 ? billUrl + "&download=1" : billUrl + "?download=1") : "";
+      var photoUrl = rec.photoImgUrl || "";
+      var photoDlUrl = photoUrl ? (photoUrl.indexOf("?") !== -1 ? photoUrl + "&download=1" : photoUrl + "?download=1") : "";
+      var safeBillName = (rec.billFileName || ("Bill_" + (rec.imei || rec.invoiceNo || "Invoice") + ".pdf")).replace(/'/g, "");
+      var safePhotoName = (rec.photoFileName || ("Photo_" + (rec.imei || rec.invoiceNo || "Product") + ".jpg")).replace(/'/g, "");
+
+      var billBtns = billUrl ? (
+        '<div style="display:flex;gap:6px;margin-top:8px;">' +
+          '<button type="button" onclick="openDocumentPreviewFirst(\'' + billUrl + '\',\'बिल प्रीव्यू: ' + safeBillName + '\',\'' + safeBillName + '\',false,false,true)" style="flex:1;background:#0284c7;color:#fff;border:none;border-radius:8px;padding:9px;font-size:12.5px;font-weight:800;cursor:pointer;">👁️ बिल प्रीव्यू</button>' +
+          '<a href="' + billDlUrl + '" download="' + safeBillName + '" target="_blank" style="flex:1;text-align:center;text-decoration:none;background:#10b981;color:#fff;border-radius:8px;padding:9px;font-size:12.5px;font-weight:800;">⬇️ बिल डाउनलोड</a>' +
+        '</div>'
+      ) : '';
+
+      var photoSection = photoUrl ? (
+        '<div style="margin-top:10px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:8px;text-align:center;">' +
+          '<img src="' + photoUrl + '" alt="Product Photo" onclick="openDocumentPreviewFirst(\'' + photoUrl + '\',\'प्रोडक्ट फोटो: ' + safePhotoName + '\',\'' + safePhotoName + '\',false,false,true)" style="max-width:100%;max-height:170px;object-fit:contain;border-radius:6px;cursor:pointer;">' +
+          '<div style="display:flex;gap:6px;margin-top:8px;">' +
+            '<button type="button" onclick="openDocumentPreviewFirst(\'' + photoUrl + '\',\'प्रोडक्ट फोटो: ' + safePhotoName + '\',\'' + safePhotoName + '\',false,false,true)" style="flex:1;background:#6366f1;color:#fff;border:none;border-radius:8px;padding:8px;font-size:12px;font-weight:800;cursor:pointer;">🖼️ फोटो प्रीव्यू</button>' +
+            '<a href="' + photoDlUrl + '" download="' + safePhotoName + '" target="_blank" style="flex:1;text-align:center;text-decoration:none;background:#0f172a;color:#fff;border-radius:8px;padding:8px;font-size:12px;font-weight:800;">⬇️ फोटो डाउनलोड</a>' +
+          '</div>' +
+        '</div>'
+      ) : '';
+
+      return '<div style="background:#f0fdf4;border:1.5px solid #86efac;padding:12px;border-radius:10px;margin-bottom:10px;">' +
+        '<h4 style="margin:0 0 6px;color:#15803d;">🛡️ प्रोडक्ट वारंटी एवं बिल विवरण (Cloudflare R2)</h4>' +
+        '<p style="margin:3px 0;font-size:13px;"><strong>इनवॉइस नंबर:</strong> ' + escapeHtmlSafe(rec.invoiceNo || '--') + '</p>' +
+        '<p style="margin:3px 0;font-size:13px;"><strong>खरीद की तारीख:</strong> ' + escapeHtmlSafe(rec.purchaseDate || '--') + '</p>' +
+        '<p style="margin:3px 0;font-size:13px;"><strong>ग्राहक का नाम:</strong> ' + escapeHtmlSafe(rec.customerName || '--') + '</p>' +
+        (rec.address ? ('<p style="margin:3px 0;font-size:13px;"><strong>पता:</strong> ' + escapeHtmlSafe(rec.address) + '</p>') : '') +
+        '<p style="margin:3px 0;font-size:13px;"><strong>डिवाइस / मोबाइल:</strong> ' + escapeHtmlSafe(rec.itemName || '--') + '</p>' +
+        '<p style="margin:3px 0;font-size:13px;"><strong>IMEI / Barcode:</strong> ' + escapeHtmlSafe(rec.imei || '--') + '</p>' +
+        '<p style="margin:3px 0;font-size:13px;"><strong>वारंटी प्रकार व अवधि:</strong> ' + escapeHtmlSafe(rec.warranty || '--') + '</p>' +
+        '<p style="margin:3px 0;font-size:13px;"><strong>कुल राशि:</strong> ₹' + escapeHtmlSafe(rec.total || '0.00') + (parseFloat(rec.balanceDue) > 0 ? (' (बकाया: ₹' + escapeHtmlSafe(rec.balanceDue) + ')') : '') + '</p>' +
+        billBtns +
+        photoSection +
+      '</div>';
+    }
+
+    async function fetchStatus() {
       var q = document.getElementById('trackQuery').value.trim(); if (!q) return;
       var b = document.getElementById('statusBox'); b.style.display = 'block'; b.innerHTML = "खोज रहा है...";
+
       var matchedLive = liveOrders.filter(function (o) { return ((o.token_label || '') + ' ' + (o.notes || '') + ' ' + (o.customer_name || '')).toLowerCase().indexOf(q.toLowerCase()) !== -1; });
       if (matchedLive.length > 0) {
         b.innerHTML = matchedLive.map(function (o) {
@@ -2478,13 +2713,20 @@ function saveBillAndPrint() {
         }).join('');
         return;
       }
+
+      var r2Bills = await searchR2BillingRecords(q);
+      if (r2Bills.length > 0) {
+        b.innerHTML = r2Bills.map(renderR2BillCardHtml).join('');
+        return;
+      }
+
       fetch(API_ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "trackOrder", data: { query: q } }) })
       .then(function (r) { return r.json(); })
       .then(function (res) {
         if (!res.found) { b.innerHTML = "<p style='color:#ef4444;font-size:13px'>कोई रिकॉर्ड नहीं मिला।</p>"; return; }
         if (res.type === "BILL") {
           var imgTag = res.productImg ? ('<p style="margin:6px 0"><a href="' + res.productImg + '" target="_blank" style="color:#0d6efd;font-weight:700">🖼️ प्रोडक्ट फोटो देखें</a></p>') : '';
-          b.innerHTML = '<div style="background:#f0fdf4;border:1px solid #86efac;padding:12px;border-radius:10px"><h4 style="margin:0 0 6px;color:#15803d">🛡️ प्रोडक्ट वारंटी एवं बिल विवरण</h4><p style="margin:3px 0;font-size:13px"><strong>इनवॉइस नंबर:</strong> ' + res.invoiceNo + '</p><p style="margin:3px 0;font-size:13px"><strong>ग्राहक:</strong> ' + res.name + '</p><p style="margin:3px 0;font-size:13px"><strong>डिवाइस:</strong> ' + res.item + '</p><p style="margin:3px 0;font-size:13px"><strong>IMEI:</strong> ' + res.imei + '</p><p style="margin:3px 0;font-size:13px"><strong>वारंटी:</strong> ' + res.warranty + '</p><p style="margin:3px 0;font-size:13px"><strong>कुल राशि:</strong> ₹' + res.total + '</p>' + imgTag + '</div>';
+          b.innerHTML = '<div style="background:#f0fdf4;border:1px solid #86efac;padding:12px;border-radius:10px"><h4 style="margin:0 0 6px;color:#15803d">🛡️ प्रोडक्ट वारंटी एवं बिल विवरण</h4><p style="margin:3px 0;font-size:13px"><strong>इनवॉइस नंबर:</strong> ' + res.invoiceNo + '</p><p style="margin:3px 0;font-size:13px"><strong>खरीद की तारीख:</strong> ' + (res.date || '--') + '</p><p style="margin:3px 0;font-size:13px"><strong>ग्राहक:</strong> ' + res.name + '</p><p style="margin:3px 0;font-size:13px"><strong>डिवाइस:</strong> ' + res.item + '</p><p style="margin:3px 0;font-size:13px"><strong>IMEI:</strong> ' + res.imei + '</p><p style="margin:3px 0;font-size:13px"><strong>वारंटी:</strong> ' + res.warranty + '</p><p style="margin:3px 0;font-size:13px"><strong>कुल राशि:</strong> ₹' + res.total + '</p>' + imgTag + '</div>';
           return;
         }
         var badge = (res.status === 'Completed' || res.status === 'COMPLETE') ? 'background:#d1fae5;color:#065f46' : 'background:#fef3c7;color:#92400e';
@@ -2497,7 +2739,7 @@ function saveBillAndPrint() {
       }).catch(function () { b.innerHTML = "<p style='color:#ef4444;font-size:13px'>त्रुटि: स्टेटस लोड नहीं हो सका।</p>"; });
     }
 
-    // --- Shared To-Do List (Operator & Admin Add/Check, Admin-Only Delete, Droplet Sounds, 8-9 AM Reminder) ---
+// --- Shared To-Do List (Operator & Admin Add/Check, Admin-Only Delete, Droplet Sounds, 8-9 AM Reminder) ---
     var todoItems = [];
     var todoMuteUntil = 0, todoMuteTimer = null, todoMuteUiInterval = null, lastTodoReminderMinute = '';
 
