@@ -237,48 +237,21 @@
     
     <!-- SECTION 3: CLOUDFLARE R2 PAN ARCHIVE & SEARCH -->
     <div class="section-title">☁️ 3. Cloudflare R2 स्थायी PAN संग्रह एवं सर्च (Permanent Archive)</div>
-    <div class="field-box" style="background:#f0f9ff; border-color:#7dd3fc;">
-      <label class="field-label" style="color:#0369a1;">R2 स्टोरेज स्टेटस (vasudha-permanent कनेक्टेड)</label>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
-        <input type="text" id="r2WorkerUrl" value="https://vasudha-r2-worker.vasudhacentral.workers.dev" placeholder="R2 Worker URL" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; width:100%;">
-        <input type="text" id="r2PublicBaseUrl" placeholder="R2 Public URL (ऐच्छिक / खाली छोड़ें)" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; width:100%;">
+    <details style="margin-bottom:10px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:10px; padding:8px 12px;">
+      <summary style="font-size:12px; font-weight:700; color:#0369a1; cursor:pointer;">⚙️ R2 स्टोरेज सेटिंग्स (पहले से सेट है • देखने/बदलने के लिए क्लिक करें)</summary>
+      <div style="margin-top:8px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+          <input type="text" id="r2WorkerUrl" value="https://vasudha-r2-worker.vasudhacentral.workers.dev" placeholder="R2 Worker URL" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; width:100%;">
+          <input type="text" id="r2PublicBaseUrl" placeholder="R2 Public URL (ऐच्छिक)" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; width:100%;">
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:center;">
+          <input type="text" id="r2BucketInput" value="vasudha-permanent" placeholder="Bucket Name" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; width:100%;">
+          <input type="password" id="r2WriteTokenInput" placeholder="Upload Token (ऐच्छिक)" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; width:100%;">
+          <button type="button" onclick="saveR2SettingsFromUi()" style="background:#0284c7; color:#fff; border:none; border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; cursor:pointer;">💾 सेव</button>
+        </div>
+        <div class="drop-hint" id="r2ConfigStatus">✅ R2 सक्रिय है (Bucket: <b>vasudha-permanent</b>) — फाइनल PDF उसी नाम से सेव होगी जिस नाम से डाउनलोड होती है।</div>
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:center;">
-        <input type="text" id="r2BucketInput" value="vasudha-permanent" placeholder="Bucket Name" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; width:100%;">
-        <input type="password" id="r2WriteTokenInput" placeholder="Upload Token (ऐच्छिक)" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; width:100%;">
-        <button type="button" onclick="saveR2SettingsFromUi()" style="background:#0284c7; color:#fff; border:none; border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; cursor:pointer;">💾 सेव</button>
-      </div>
-      <div class="drop-hint" id="r2ConfigStatus">✅ R2 सक्रिय है (Bucket: <b>vasudha-permanent</b>) — फाइनल PDF उसी नाम से सेव होगी जिस नाम से डाउनलोड होती है।</div>
-    </div>
-
-    <div class="field-box" style="background:#f8fafc; border-color:#cbd5e1;">
-      <label class="field-label" for="r2PanSearchInput">🔍 नाम या PAN रिसीविंग/एकनॉलेजमेंट नंबर से खोजें (Search by Name or Receipt/Ack No.)</label>
-      <div style="display:flex; gap:8px;">
-        <input type="text" id="r2PanSearchInput" placeholder="आवेदक का नाम या रिसीविंग नंबर लिखें..." onkeydown="if(event.key==='Enter') searchR2PanArchive()" style="flex:1; padding:9px 12px; border:1.5px solid #94a3b8; border-radius:8px; font-size:13px;">
-        <button type="button" onclick="searchR2PanArchive()" style="background:#0d6efd; color:#fff; border:none; border-radius:8px; padding:9px 14px; font-size:13px; font-weight:700; cursor:pointer;">खोजें</button>
-        <button type="button" onclick="loadR2PanArchiveList('')" style="background:#e2e8f0; color:#1e293b; border:none; border-radius:8px; padding:9px 10px; font-size:12px; font-weight:700; cursor:pointer;">सभी</button>
-      </div>
-      <div id="r2PanArchiveResults" style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
-        <div style="font-size:12px; color:#64748b;">⏳ R2 संग्रह से सूची लोड हो रही है...</div>
-      </div>
-    </div>
-
-    
-    <!-- SECTION 3: CLOUDFLARE R2 PAN ARCHIVE & SEARCH -->
-    <div class="section-title">☁️ 3. Cloudflare R2 स्थायी PAN संग्रह एवं सर्च (Permanent Archive)</div>
-    <div class="field-box" style="background:#f0f9ff; border-color:#7dd3fc;">
-      <label class="field-label" style="color:#0369a1;">R2 स्टोरेज स्टेटस (vasudha-permanent कनेक्टेड)</label>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
-        <input type="text" id="r2WorkerUrl" value="https://vasudha-r2-worker.vasudhacentral.workers.dev" placeholder="R2 Worker URL" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; width:100%;">
-        <input type="text" id="r2PublicBaseUrl" placeholder="R2 Public URL (ऐच्छिक / खाली छोड़ें)" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; width:100%;">
-      </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:center;">
-        <input type="text" id="r2BucketInput" value="vasudha-permanent" placeholder="Bucket Name" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; width:100%;">
-        <input type="password" id="r2WriteTokenInput" placeholder="Upload Token (ऐच्छिक)" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; width:100%;">
-        <button type="button" onclick="saveR2SettingsFromUi()" style="background:#0284c7; color:#fff; border:none; border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; cursor:pointer;">💾 सेव</button>
-      </div>
-      <div class="drop-hint" id="r2ConfigStatus">✅ R2 सक्रिय है (Bucket: <b>vasudha-permanent</b>) — फाइनल PDF उसी नाम से सेव होगी जिस नाम से डाउनलोड होती है।</div>
-    </div>
+    </details>
 
     <div class="field-box" style="background:#f8fafc; border-color:#cbd5e1;">
       <label class="field-label" for="r2PanSearchInput">🔍 नाम या PAN रिसीविंग/एकनॉलेजमेंट नंबर से खोजें (Search by Name or Receipt/Ack No.)</label>
@@ -323,20 +296,7 @@
     <iframe id="r2PreviewFrame" src="" style="width:100%; max-width:920px; flex:1; background:#fff; border:none; border-radius:10px;"></iframe>
   </div>
 
-  
-  <!-- R2 PAN PDF Preview Modal -->
-  <div id="r2PdfPreviewModal" onclick="if(event.target === this) closeR2PdfPreviewModal()" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.95); z-index:100001; flex-direction:column; align-items:center; justify-content:center; padding:14px;">
-    <div style="width:100%; max-width:920px; display:flex; justify-content:space-between; align-items:center; color:#fff; font-weight:700; font-size:14px; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
-      <span id="r2PreviewTitle">📄 PAN PDF प्रीव्यू</span>
-      <div style="display:flex; gap:8px;">
-        <a id="r2PreviewDownloadLink" href="#" download style="background:#10b981; color:#fff; text-decoration:none; padding:6px 14px; border-radius:6px; font-size:12px; font-weight:700;">⬇ डाउनलोड करें</a>
-        <button type="button" onclick="closeR2PdfPreviewModal()" style="background:#ef4444; color:#fff; border:none; padding:6px 14px; border-radius:6px; font-weight:bold; cursor:pointer;">✕ बंद करें</button>
-      </div>
-    </div>
-    <iframe id="r2PreviewFrame" src="" style="width:100%; max-width:920px; flex:1; background:#fff; border:none; border-radius:10px;"></iframe>
-  </div>
-
-    <!-- Crop Modal with Right-Side Compact Controls -->
+      <!-- Crop Modal with Right-Side Compact Controls -->
   <div id="cropModal">
     <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:6px;">
       <div style="color:#fff; font-size:13px; font-weight:bold;" id="cropTitle">क्रॉप एवं एडजस्ट करें</div>
@@ -1217,255 +1177,6 @@
     });
     window.addEventListener("online", flushPendingR2Uploads);
 
-
-    // =========================================================================
-    // CLOUDFLARE R2 PAN ARCHIVE INTEGRATION (Pre-configured Worker URL)
-    // =========================================================================
-    const R2_CONFIG_STORAGE_KEY = "vk_r2_pan_config_v1";
-    const R2_PENDING_QUEUE_KEY = "vk_pending_pan_r2_uploads_v1";
-
-    const DEFAULT_R2_CONFIG = {
-      workerUrl: "https://vasudha-r2-worker.vasudhacentral.workers.dev",
-      publicBaseUrl: "",
-      bucket: "vasudha-permanent",
-      writeToken: "",
-      prefix: "pan-pdfs/"
-    };
-
-    function getR2Config() {
-      let saved = {};
-      try {
-        saved = JSON.parse(localStorage.getItem(R2_CONFIG_STORAGE_KEY) || "{}");
-      } catch (e) {}
-      return {
-        workerUrl: (saved.workerUrl || DEFAULT_R2_CONFIG.workerUrl || "").trim().replace(/\/+$/, ""),
-        publicBaseUrl: (saved.publicBaseUrl || DEFAULT_R2_CONFIG.publicBaseUrl || "").trim().replace(/\/+$/, ""),
-        bucket: (saved.bucket || DEFAULT_R2_CONFIG.bucket || "vasudha-permanent").trim(),
-        writeToken: (saved.writeToken || DEFAULT_R2_CONFIG.writeToken || "").trim(),
-        prefix: (saved.prefix || DEFAULT_R2_CONFIG.prefix || "pan-pdfs/").replace(/^\/+/, "")
-      };
-    }
-
-    function loadR2SettingsIntoUi() {
-      const cfg = getR2Config();
-      const wEl = document.getElementById("r2WorkerUrl");
-      const pEl = document.getElementById("r2PublicBaseUrl");
-      const bEl = document.getElementById("r2BucketInput");
-      const tEl = document.getElementById("r2WriteTokenInput");
-      if (wEl) wEl.value = cfg.workerUrl;
-      if (pEl) pEl.value = cfg.publicBaseUrl;
-      if (bEl) bEl.value = cfg.bucket;
-      if (tEl) tEl.value = cfg.writeToken;
-      updateR2ConfigStatusText();
-      if (cfg.workerUrl) {
-        loadR2PanArchiveList("");
-      }
-    }
-
-    function saveR2SettingsFromUi() {
-      const workerUrl = (document.getElementById("r2WorkerUrl")?.value || DEFAULT_R2_CONFIG.workerUrl).trim().replace(/\/+$/, "");
-      const publicBaseUrl = (document.getElementById("r2PublicBaseUrl")?.value || "").trim().replace(/\/+$/, "");
-      const bucket = (document.getElementById("r2BucketInput")?.value || "vasudha-permanent").trim();
-      const writeToken = (document.getElementById("r2WriteTokenInput")?.value || "").trim();
-
-      localStorage.setItem(R2_CONFIG_STORAGE_KEY, JSON.stringify({
-        workerUrl,
-        publicBaseUrl,
-        bucket,
-        writeToken,
-        prefix: "pan-pdfs/"
-      }));
-      updateR2ConfigStatusText();
-      if (workerUrl) {
-        flushPendingR2Uploads();
-        loadR2PanArchiveList("");
-      }
-    }
-
-    function updateR2ConfigStatusText() {
-      const cfg = getR2Config();
-      const st = document.getElementById("r2ConfigStatus");
-      if (!st) return;
-      st.innerHTML = "✅ R2 सक्रिय है (Bucket: <b>" + escapeHtmlR2(cfg.bucket) + "</b>) — PDF उसी नाम से सेव होगी जिस नाम से डाउनलोड होती है।";
-    }
-
-    function escapeHtmlR2(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function extractPanSearchTokens(fileName) {
-      const clean = String(fileName || "").replace(/\.pdf$/i, "").replace(/_final\s*upload$/i, "");
-      const ackMatch = clean.match(/\b[A-Z0-9]{8,20}\b/gi) || [];
-      return Array.from(new Set([clean, ...ackMatch])).filter(Boolean);
-    }
-
-    function savePendingR2Upload(payload) {
-      try {
-        const q = JSON.parse(localStorage.getItem(R2_PENDING_QUEUE_KEY) || "[]");
-        q.push(payload);
-        localStorage.setItem(R2_PENDING_QUEUE_KEY, JSON.stringify(q));
-      } catch (e) {}
-    }
-
-    async function uploadFinalPanPdfToR2(payload) {
-      const cfg = getR2Config();
-      if (!cfg.workerUrl) return { skipped: true };
-
-      const objectKey = cfg.prefix + payload.fileName;
-      const headers = { "Content-Type": "application/json" };
-      if (cfg.writeToken) {
-        headers["Authorization"] = "Bearer " + cfg.writeToken;
-        headers["X-R2-Token"] = cfg.writeToken;
-      }
-
-      const body = {
-        action: "upload_pan_pdf",
-        bucket: cfg.bucket,
-        key: objectKey,
-        fileName: payload.fileName,
-        formType: payload.formType || "",
-        searchText: payload.fileName + " " + extractPanSearchTokens(payload.fileName).join(" "),
-        uploadedAt: new Date().toISOString(),
-        base64Data: payload.base64Data
-      };
-
-      const resp = await fetch(cfg.workerUrl + "/upload", {
-        method: "POST",
-        headers,
-        body: JSON.stringify(body)
-      });
-
-      if (!resp.ok) {
-        const errText = await resp.text().catch(() => resp.statusText);
-        throw new Error("R2 Upload failed (" + resp.status + "): " + errText);
-      }
-
-      const data = await resp.json().catch(() => ({}));
-      return { ok: true, key: objectKey, fileName: payload.fileName, url: data.url || "" };
-    }
-
-    async function flushPendingR2Uploads() {
-      if (!navigator.onLine) return;
-      const cfg = getR2Config();
-      if (!cfg.workerUrl) return;
-
-      let queue = [];
-      try {
-        queue = JSON.parse(localStorage.getItem(R2_PENDING_QUEUE_KEY) || "[]");
-      } catch (e) { return; }
-      if (!queue.length) return;
-
-      const remaining = [];
-      for (const item of queue) {
-        try {
-          await uploadFinalPanPdfToR2(item);
-        } catch (e) {
-          remaining.push(item);
-        }
-      }
-      localStorage.setItem(R2_PENDING_QUEUE_KEY, JSON.stringify(remaining));
-      if (remaining.length < queue.length) {
-        loadR2PanArchiveList(document.getElementById("r2PanSearchInput")?.value || "");
-      }
-    }
-
-    async function loadR2PanArchiveList(queryText) {
-      const cfg = getR2Config();
-      const box = document.getElementById("r2PanArchiveResults");
-      if (!box) return;
-
-      box.innerHTML = '<div style="font-size:12px; color:#0284c7;">⏳ R2 संग्रह से सूची लोड हो रही है...</div>';
-
-      try {
-        const qParam = encodeURIComponent((queryText || "").trim());
-        const bParam = encodeURIComponent(cfg.bucket);
-        const pParam = encodeURIComponent(cfg.prefix);
-        const url = `${cfg.workerUrl}/list?bucket=${bParam}&prefix=${pParam}&q=${qParam}`;
-
-        const headers = {};
-        if (cfg.writeToken) headers["X-R2-Token"] = cfg.writeToken;
-
-        const resp = await fetch(url, { headers });
-        if (!resp.ok) throw new Error("List request failed (" + resp.status + ")");
-        const data = await resp.json();
-        const items = Array.isArray(data.items) ? data.items : (Array.isArray(data) ? data : []);
-
-        const filtered = (queryText || "").trim()
-          ? items.filter(it => {
-              const hay = ((it.fileName || "") + " " + (it.key || "") + " " + (it.searchText || "")).toLowerCase();
-              return hay.includes(queryText.trim().toLowerCase());
-            })
-          : items;
-
-        if (!filtered.length) {
-          box.innerHTML = '<div style="font-size:12px; color:#64748b;">कोई मेल खाती PAN PDF नहीं मिली।</div>';
-          return;
-        }
-
-        box.innerHTML = filtered.map(it => {
-          const name = it.fileName || (it.key || "").split("/").pop() || "document.pdf";
-          const key = it.key || (cfg.prefix + name);
-          const viewUrl = it.url || (cfg.publicBaseUrl ? `${cfg.publicBaseUrl}/${key}` : `${cfg.workerUrl}/file?key=${encodeURIComponent(key)}`);
-          const dlUrl = viewUrl.includes("?") ? `${viewUrl}&download=1` : `${viewUrl}?download=1`;
-          const dateLabel = it.uploadedAt ? new Date(it.uploadedAt).toLocaleString("hi-IN") : "";
-          return `
-            <div style="background:#ffffff; border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-              <div style="min-width:0; flex:1;">
-                <div style="font-size:12.5px; font-weight:700; color:#0f172a; word-break:break-all;">📄 ${escapeHtmlR2(name)}</div>
-                ${dateLabel ? `<div style="font-size:11px; color:#64748b;">${escapeHtmlR2(dateLabel)}</div>` : ""}
-              </div>
-              <div style="display:flex; gap:6px;">
-                <button type="button" onclick="openR2PdfPreviewModal('${encodeURIComponent(name)}', '${encodeURIComponent(viewUrl)}', '${encodeURIComponent(dlUrl)}')" style="background:#0284c7; color:#fff; border:none; border-radius:6px; padding:5px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">👁 प्रीव्यू</button>
-                <a href="${escapeHtmlR2(dlUrl)}" download="${escapeHtmlR2(name)}" target="_blank" style="background:#10b981; color:#fff; text-decoration:none; border-radius:6px; padding:5px 10px; font-size:11.5px; font-weight:700;">⬇ डाउनलोड</a>
-              </div>
-            </div>
-          `;
-        }).join("");
-      } catch (err) {
-        console.error("R2 List Error:", err);
-        box.innerHTML = `<div style="font-size:12px; color:#dc2626;">R2 सूची पढ़ने में त्रुटि: ${escapeHtmlR2(err.message)}</div>`;
-      }
-    }
-
-    function searchR2PanArchive() {
-      const val = document.getElementById("r2PanSearchInput")?.value || "";
-      loadR2PanArchiveList(val);
-    }
-
-    function openR2PdfPreviewModal(encodedName, encodedUrl, encodedDlUrl) {
-      const name = decodeURIComponent(encodedName || "PAN.pdf");
-      const url = decodeURIComponent(encodedUrl || "");
-      const dlUrl = decodeURIComponent(encodedDlUrl || url);
-      const modal = document.getElementById("r2PdfPreviewModal");
-      const title = document.getElementById("r2PreviewTitle");
-      const frame = document.getElementById("r2PreviewFrame");
-      const dlLink = document.getElementById("r2PreviewDownloadLink");
-      if (!modal || !frame) return;
-      if (title) title.innerText = "📄 " + name;
-      if (dlLink) {
-        dlLink.href = dlUrl;
-        dlLink.setAttribute("download", name);
-      }
-      frame.src = url;
-      modal.style.display = "flex";
-    }
-
-    function closeR2PdfPreviewModal() {
-      const modal = document.getElementById("r2PdfPreviewModal");
-      const frame = document.getElementById("r2PreviewFrame");
-      if (frame) frame.src = "";
-      if (modal) modal.style.display = "none";
-    }
-
-    window.addEventListener("load", function() {
-      loadR2SettingsIntoUi();
-      flushPendingR2Uploads();
-    });
-    window.addEventListener("online", flushPendingR2Uploads);
 
   </script>
 </body>
