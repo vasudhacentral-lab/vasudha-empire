@@ -2342,11 +2342,9 @@ function savePendingR2BillUpload(item) {
   } catch (e) {}
 }
 
-async function uploadSingleFileToR2(key, fileName, base64Data, contentType, searchText) {
-  var resp = await fetch(BILLING_R2_WORKER_URL + "/upload", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
+function uploadSingleFileToR2(key, fileName, base64Data, contentType, searchText, onProgress) {
+  return new Promise(function(resolve, reject) {
+    var payloadStr = JSON.stringify({
       bucket: BILLING_R2_BUCKET,
       key: key,
       fileName: fileName,
@@ -2354,10 +2352,28 @@ async function uploadSingleFileToR2(key, fileName, base64Data, contentType, sear
       searchText: searchText,
       uploadedAt: new Date().toISOString(),
       base64Data: base64Data
-    })
+    });
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", BILLING_R2_WORKER_URL + "/upload", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    if (onProgress) onProgress(5);
+    xhr.upload.onprogress = function(e) {
+      if (e.lengthComputable && onProgress) {
+        var pct = Math.min(98, Math.max(5, Math.round((e.loaded / e.total) * 98)));
+        onProgress(pct);
+      }
+    };
+    xhr.onload = function() {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        if (onProgress) onProgress(100);
+        try { resolve(JSON.parse(xhr.responseText || "{}")); } catch (e) { resolve({ ok: true }); }
+      } else {
+        reject(new Error("R2 upload failed: " + xhr.status));
+      }
+    };
+    xhr.onerror = function() { reject(new Error("Network error uploading to R2")); };
+    xhr.send(payloadStr);
   });
-  if (!resp.ok) throw new Error("R2 upload failed: " + resp.status);
-  return await resp.json();
 }
 
 async function generateInvoicePdfDataUrl() {
@@ -2394,7 +2410,7 @@ async function generateInvoicePdfDataUrl() {
   }
 }
 
-async function uploadBillingPackageToR2(pkg) {
+async function uploadBillingPackageToR2(pkg, onStepProgress) {
   var safeName = sanitizeR2FilePart(pkg.customerName, "CUSTOMER");
   var safeImei = sanitizeR2FilePart(pkg.imei || ("INV_" + pkg.invoiceNo), "NO_IMEI");
   var baseTag = safeName + "_" + safeImei;
@@ -2414,14 +2430,14 @@ async function uploadBillingPackageToR2(pkg) {
   if (pkg.billPdfBase64) {
     var billFileName = baseTag + "_Bill.pdf";
     var billKey = "billing/" + billFileName;
-    var r1 = await uploadSingleFileToR2(billKey, billFileName, pkg.billPdfBase64, "application/pdf", searchText);
+    var r1 = await uploadSingleFileToR2(billKey, billFileName, pkg.billPdfBase64, "application/pdf", searchText, function(p) { if (onStepProgress) onStepProgress("Bill PDF: " + p + "%"); });
     billPdfUrl = r1.url || (BILLING_R2_WORKER_URL + "/file?key=" + encodeURIComponent(billKey));
   }
 
   if (pkg.productImgBase64) {
     var photoFileName = baseTag + "_Photo.jpg";
     var photoKey = "billing/" + photoFileName;
-    var r2 = await uploadSingleFileToR2(photoKey, photoFileName, pkg.productImgBase64, "image/jpeg", searchText);
+    var r2 = await uploadSingleFileToR2(photoKey, photoFileName, pkg.productImgBase64, "image/jpeg", searchText, function(p) { if (onStepProgress) onStepProgress("Product Photo: " + p + "%"); });
     photoImgUrl = r2.url || (BILLING_R2_WORKER_URL + "/file?key=" + encodeURIComponent(photoKey));
   }
 
@@ -2598,7 +2614,7 @@ function saveBillAndPrint() {
 
         try {
           if (navigator.onLine) {
-            await uploadBillingPackageToR2(r2BillPkg);
+            await uploadBillingPackageToR2(r2BillPkg, function(msg) { btn.innerText = "☁️ R2 Saving (" + msg + ")..."; });
           } else {
             savePendingR2BillUpload(r2BillPkg);
           }
