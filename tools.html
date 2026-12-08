@@ -269,6 +269,16 @@
       ⚡ प्रोसेस करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)
     </button>
 
+    <div id="r2TransferBox" style="display:none; margin-top:12px; background:#eff6ff; border:1.5px solid #93c5fd; border-radius:10px; padding:10px 12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; font-weight:800; color:#1e3a8a; margin-bottom:6px;">
+        <span id="r2TransferLabel">☁️ Cloudflare R2 पर अपलोड हो रहा है...</span>
+        <span id="r2TransferPct" style="background:#0d6efd; color:#fff; padding:2px 8px; border-radius:99px; font-size:11.5px;">0%</span>
+      </div>
+      <div style="width:100%; height:10px; background:#dbeafe; border-radius:99px; overflow:hidden;">
+        <div id="r2TransferBar" style="width:0%; height:100%; background:linear-gradient(90deg, #0d6efd, #10b981); transition:width 0.15s ease;"></div>
+      </div>
+      <div id="r2TransferBytes" style="font-size:11px; color:#475569; margin-top:5px; text-align:right;">0 KB / 0 KB</div>
+    </div>
     <div id="statusBox"></div>
   </div>
 
@@ -808,7 +818,7 @@
 
       try {
         btn.disabled = true;
-        btn.innerText = "⏳ फाइलें प्रोसेस एवं ड्राइव पर अपलोड हो रही हैं...";
+        btn.innerText = "⏳ फाइल प्रोसेस हो रही है...";
         status.style.color = "#0284c7";
         status.innerText = (formType === 'CSF_PAN' ? "CSF Correction" : "PAN 49A") + " फॉर्म को B&W में बदलकर रंगीन फोटो व सिग्नेचर स्टैम्प किए जा रहे हैं...";
 
@@ -834,7 +844,6 @@
               ctx.drawImage(finalSignImg, 17 * sx, 207 * sy, 103 * sx, 50 * sy);
               ctx.drawImage(finalPhotoImg, 483 * sx, 125 * sy, 97 * sx, 125 * sy);
             } else {
-              // Exact working Form 49A coordinates
               ctx.drawImage(finalPhotoImg, 13 * sx, 110 * sy, 98 * sx, 126 * sy);
               ctx.drawImage(finalSignImg, 10 * sx, 192 * sy, 104 * sx, 52 * sy);
               ctx.drawImage(finalPhotoImg, 484 * sx, 110 * sy, 98 * sx, 126 * sy);
@@ -854,42 +863,50 @@
         }
 
         appendScannedDocToPdf(finalPdf, finalAadhaarImg);
-
-        if (finalSupport1Img) {
-          appendScannedDocToPdf(finalPdf, finalSupport1Img);
-        }
-
-        if (finalSupport2Img) {
-          appendScannedDocToPdf(finalPdf, finalSupport2Img);
-        }
+        if (finalSupport1Img) appendScannedDocToPdf(finalPdf, finalSupport1Img);
+        if (finalSupport2Img) appendScannedDocToPdf(finalPdf, finalSupport2Img);
 
         const rawBaseName = pdfFile.name.replace(/\.pdf$/i, '');
         const outFileName = rawBaseName + "_final upload.pdf";
 
+        // 1. Local download immediately
         finalPdf.save(outFileName);
 
-        status.innerText = "✅ फाइल डाउनलोड हो गई! गूगल ड्राइव फोल्डर में सुरक्षित सेव किया जा रहा है...";
         const finalPdfBase64 = finalPdf.output('datauristring');
         const uploadPayload = { fileName: outFileName, base64Data: finalPdfBase64, formType: formType };
 
+        // 2. Upload to Cloudflare R2 with real-time progress bar (awaited before reload)
+        let r2UploadOk = false;
+        let r2ErrorMsg = "";
         if (getR2Config().workerUrl) {
           if (!navigator.onLine) {
             savePendingR2Upload(uploadPayload);
+            r2ErrorMsg = "इंटरनेट ऑफलाइन है — ऑनलाइन आते ही R2 में अपलोड होगी।";
           } else {
-            uploadFinalPanPdfToR2(uploadPayload).then(() => {
-              loadR2PanArchiveList(document.getElementById('r2PanSearchInput')?.value || '');
-            }).catch((r2Err) => {
-              console.warn('R2 upload queued:', r2Err);
+            btn.innerText = "☁️ Cloudflare R2 पर अपलोड हो रहा है (0%)...";
+            status.style.color = "#0284c7";
+            status.innerText = "✅ PDF डाउनलोड हो गई! अब Cloudflare R2 (vasudha-permanent) में सेव हो रही है...";
+            try {
+              await uploadFinalPanPdfToR2(uploadPayload, function(pct, loadedBytes, totalBytes) {
+                btn.innerText = "☁️ Cloudflare R2 अपलोड: " + pct + "%";
+                updateR2TransferProgress(pct, loadedBytes, totalBytes, outFileName);
+              });
+              r2UploadOk = true;
+              await loadR2PanArchiveList(document.getElementById('r2PanSearchInput')?.value || '');
+            } catch (r2Err) {
+              console.error("R2 upload error:", r2Err);
+              r2ErrorMsg = r2Err && r2Err.message ? r2Err.message : String(r2Err);
               savePendingR2Upload(uploadPayload);
-            });
+            }
           }
         }
 
+        // 3. Google Drive backup (if running inside Google Apps Script)
         if (window.google && google.script && google.script.run) {
           if (!navigator.onLine) {
             savePendingDriveUpload(uploadPayload);
             status.style.color = "#f59e0b";
-            status.innerText = "✅ फाइल डाउनलोड हो गई! इंटरनेट ऑफलाइन है — ऑनलाइन आते ही ड्राइव पर अपलोड हो जाएगी।";
+            status.innerText = "✅ फाइल डाउनलोड हो गई! इंटरनेट ऑफलाइन है — ऑनलाइन आते ही अपलोड हो जाएगी।";
             btn.disabled = false;
             btn.innerText = "⚡ प्रोसेस करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
             return;
@@ -897,26 +914,33 @@
 
           google.script.run
             .withSuccessHandler(function() {
-              status.style.color = "#15803d";
-              status.innerText = "✅ सम्पूर्ण सेट डाउनलोड हो गया और ड्राइव में सुरक्षित सेव हो गया!";
-              setTimeout(function() {
-                window.location.reload();
-              }, 2500);
+              status.style.color = r2UploadOk ? "#15803d" : "#b45309";
+              status.innerText = r2UploadOk
+                ? ("✅ सम्पूर्ण सेट डाउनलोड हुआ, Cloudflare R2 (100%) और Drive में सेव हो गया!")
+                : ("⚠️ Drive में सेव हुआ, लेकिन R2 त्रुटि: " + r2ErrorMsg);
+              btn.disabled = false;
+              btn.innerText = "⚡ प्रोसेस करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
             })
             .withFailureHandler(function() {
               savePendingDriveUpload(uploadPayload);
-              status.style.color = "#f59e0b";
-              status.innerText = "✅ फाइल डाउनलोड हो गई! नेटवर्क त्रुटि के कारण कतार (Queue) में सेव है — इंटरनेट सही होते ही अपलोड होगी।";
+              status.style.color = r2UploadOk ? "#15803d" : "#f59e0b";
+              status.innerText = r2UploadOk
+                ? "✅ Cloudflare R2 (100%) में सेव हो गया! (Drive कतार में है)"
+                : ("⚠️ R2 त्रुटि: " + r2ErrorMsg);
               btn.disabled = false;
               btn.innerText = "⚡ प्रोसेस करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
             })
             .uploadFinalPanPdfToDrive(uploadPayload);
         } else {
-          status.style.color = "#15803d";
-          status.innerText = "✅ फाइल सफलतापूर्वक डाउनलोड हो गई!";
-          setTimeout(function() {
-            window.location.reload();
-          }, 2500);
+          if (r2UploadOk) {
+            status.style.color = "#15803d";
+            status.innerText = "✅ फाइल डाउनलोड हो गई और Cloudflare R2 (100%) में स्थायी रूप से सेव हो गई!";
+          } else {
+            status.style.color = "#dc2626";
+            status.innerText = "⚠️ फाइल डाउनलोड हो गई, लेकिन R2 अपलोड विफल रहा: " + r2ErrorMsg;
+          }
+          btn.disabled = false;
+          btn.innerText = "⚡ प्रोसेस करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
         }
 
       } catch (err) {
@@ -929,7 +953,7 @@
     }
 
     // =========================================================================
-    // CLOUDFLARE R2 PAN ARCHIVE INTEGRATION (Pre-configured Worker URL)
+    // CLOUDFLARE R2 PAN ARCHIVE INTEGRATION (Real-Time Progress + PAN-Only List)
     // =========================================================================
     const R2_CONFIG_STORAGE_KEY = "vk_r2_pan_config_v1";
     const R2_PENDING_QUEUE_KEY = "vk_pending_pan_r2_uploads_v1";
@@ -941,6 +965,36 @@
       writeToken: "",
       prefix: "pan-pdfs/"
     };
+
+    function formatBytesHuman(bytes) {
+      if (!bytes || bytes <= 0) return "0 KB";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+    }
+
+    function updateR2TransferProgress(pct, loadedBytes, totalBytes, fileName) {
+      const box = document.getElementById("r2TransferBox");
+      const lbl = document.getElementById("r2TransferLabel");
+      const pctEl = document.getElementById("r2TransferPct");
+      const bar = document.getElementById("r2TransferBar");
+      const bytesEl = document.getElementById("r2TransferBytes");
+      if (!box) return;
+      box.style.display = "block";
+      const safePct = Math.max(0, Math.min(100, Math.round(pct)));
+      if (lbl) {
+        lbl.innerText = safePct >= 100
+          ? ("✅ R2 में सेव पूर्ण: " + (fileName || "PAN PDF"))
+          : ("☁️ R2 में ट्रांसफर हो रहा है: " + (fileName || "PAN PDF"));
+      }
+      if (pctEl) {
+        pctEl.innerText = safePct + "%";
+        pctEl.style.background = safePct >= 100 ? "#10b981" : "#0d6efd";
+      }
+      if (bar) bar.style.width = safePct + "%";
+      if (bytesEl && totalBytes > 0) {
+        bytesEl.innerText = formatBytesHuman(loadedBytes) + " / " + formatBytesHuman(totalBytes);
+      }
+    }
 
     function getR2Config() {
       let saved = {};
@@ -1016,46 +1070,69 @@
     function savePendingR2Upload(payload) {
       try {
         const q = JSON.parse(localStorage.getItem(R2_PENDING_QUEUE_KEY) || "[]");
-        q.push(payload);
-        localStorage.setItem(R2_PENDING_QUEUE_KEY, JSON.stringify(q));
+        if (!q.some(x => x.fileName === payload.fileName)) {
+          q.push(payload);
+          localStorage.setItem(R2_PENDING_QUEUE_KEY, JSON.stringify(q));
+        }
       } catch (e) {}
     }
 
-    async function uploadFinalPanPdfToR2(payload) {
-      const cfg = getR2Config();
-      if (!cfg.workerUrl) return { skipped: true };
+    function uploadFinalPanPdfToR2(payload, onProgress) {
+      return new Promise((resolve, reject) => {
+        const cfg = getR2Config();
+        if (!cfg.workerUrl) {
+          resolve({ skipped: true });
+          return;
+        }
 
-      const objectKey = cfg.prefix + payload.fileName;
-      const headers = { "Content-Type": "application/json" };
-      if (cfg.writeToken) {
-        headers["Authorization"] = "Bearer " + cfg.writeToken;
-        headers["X-R2-Token"] = cfg.writeToken;
-      }
+        const objectKey = cfg.prefix + payload.fileName;
+        const bodyObj = {
+          action: "upload_pan_pdf",
+          bucket: cfg.bucket,
+          key: objectKey,
+          fileName: payload.fileName,
+          contentType: "application/pdf",
+          formType: payload.formType || "",
+          searchText: payload.fileName + " " + extractPanSearchTokens(payload.fileName).join(" "),
+          uploadedAt: new Date().toISOString(),
+          base64Data: payload.base64Data
+        };
 
-      const body = {
-        action: "upload_pan_pdf",
-        bucket: cfg.bucket,
-        key: objectKey,
-        fileName: payload.fileName,
-        formType: payload.formType || "",
-        searchText: payload.fileName + " " + extractPanSearchTokens(payload.fileName).join(" "),
-        uploadedAt: new Date().toISOString(),
-        base64Data: payload.base64Data
-      };
+        const jsonStr = JSON.stringify(bodyObj);
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", cfg.workerUrl + "/upload", true);
+        xhr.setRequestHeader("Content-Type", "application/json");
+        if (cfg.writeToken) {
+          xhr.setRequestHeader("Authorization", "Bearer " + cfg.writeToken);
+          xhr.setRequestHeader("X-R2-Token", cfg.writeToken);
+        }
 
-      const resp = await fetch(cfg.workerUrl + "/upload", {
-        method: "POST",
-        headers,
-        body: JSON.stringify(body)
+        if (onProgress) onProgress(1, 0, jsonStr.length);
+
+        xhr.upload.onprogress = function(e) {
+          if (e.lengthComputable && onProgress) {
+            const pct = Math.min(98, Math.max(1, Math.round((e.loaded / e.total) * 98)));
+            onProgress(pct, e.loaded, e.total);
+          }
+        };
+
+        xhr.onload = function() {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            if (onProgress) onProgress(100, jsonStr.length, jsonStr.length);
+            let data = {};
+            try { data = JSON.parse(xhr.responseText || "{}"); } catch (e) {}
+            resolve({ ok: true, key: objectKey, fileName: payload.fileName, url: data.url || "" });
+          } else {
+            reject(new Error("HTTP " + xhr.status + ": " + (xhr.responseText || xhr.statusText)));
+          }
+        };
+
+        xhr.onerror = function() {
+          reject(new Error("Network error while connecting to R2 Worker"));
+        };
+
+        xhr.send(jsonStr);
       });
-
-      if (!resp.ok) {
-        const errText = await resp.text().catch(() => resp.statusText);
-        throw new Error("R2 Upload failed (" + resp.status + "): " + errText);
-      }
-
-      const data = await resp.json().catch(() => ({}));
-      return { ok: true, key: objectKey, fileName: payload.fileName, url: data.url || "" };
     }
 
     async function flushPendingR2Uploads() {
@@ -1072,7 +1149,9 @@
       const remaining = [];
       for (const item of queue) {
         try {
-          await uploadFinalPanPdfToR2(item);
+          await uploadFinalPanPdfToR2(item, function(pct, loaded, total) {
+            updateR2TransferProgress(pct, loaded, total, item.fileName);
+          });
         } catch (e) {
           remaining.push(item);
         }
@@ -1088,35 +1167,54 @@
       const box = document.getElementById("r2PanArchiveResults");
       if (!box) return;
 
-      box.innerHTML = '<div style="font-size:12px; color:#0284c7;">⏳ R2 संग्रह से सूची लोड हो रही है...</div>';
+      const trimmedQ = (queryText || "").trim();
+      if (!trimmedQ) {
+        const sInp = document.getElementById("r2PanSearchInput");
+        if (sInp) sInp.value = "";
+      }
+
+      box.innerHTML = '<div style="font-size:12px; color:#0284c7;">⏳ R2 संग्रह से PAN PDF सूची लोड हो रही है...</div>';
 
       try {
-        const qParam = encodeURIComponent((queryText || "").trim());
+        const qParam = encodeURIComponent(trimmedQ);
         const bParam = encodeURIComponent(cfg.bucket);
         const pParam = encodeURIComponent(cfg.prefix);
-        const url = `${cfg.workerUrl}/list?bucket=${bParam}&prefix=${pParam}&q=${qParam}`;
+        const url = `${cfg.workerUrl}/list?bucket=${bParam}&prefix=${pParam}&q=${qParam}&t=${Date.now()}`;
 
         const headers = {};
         if (cfg.writeToken) headers["X-R2-Token"] = cfg.writeToken;
 
-        const resp = await fetch(url, { headers });
+        const resp = await fetch(url, { headers, cache: "no-store" });
         if (!resp.ok) throw new Error("List request failed (" + resp.status + ")");
         const data = await resp.json();
-        const items = Array.isArray(data.items) ? data.items : (Array.isArray(data) ? data : []);
+        const rawItems = Array.isArray(data.items) ? data.items : (Array.isArray(data) ? data : []);
 
-        const filtered = (queryText || "").trim()
-          ? items.filter(it => {
+        // Strictly keep ONLY PAN PDFs (under pan-pdfs/ and ending with .pdf)
+        const panOnlyItems = rawItems.filter(it => {
+          const k = String(it.key || "");
+          const n = String(it.fileName || k);
+          return k.startsWith(cfg.prefix) && /\.pdf$/i.test(n);
+        });
+
+        const filtered = trimmedQ
+          ? panOnlyItems.filter(it => {
               const hay = ((it.fileName || "") + " " + (it.key || "") + " " + (it.searchText || "")).toLowerCase();
-              return hay.includes(queryText.trim().toLowerCase());
+              return hay.includes(trimmedQ.toLowerCase());
             })
-          : items;
+          : panOnlyItems;
+
+        // Sort newest first
+        filtered.sort((a, b) => String(b.uploadedAt || "").localeCompare(String(a.uploadedAt || "")));
 
         if (!filtered.length) {
-          box.innerHTML = '<div style="font-size:12px; color:#64748b;">कोई मेल खाती PAN PDF नहीं मिली।</div>';
+          box.innerHTML = trimmedQ
+            ? `<div style="font-size:12px; color:#64748b;">"<b>${escapeHtmlR2(trimmedQ)}</b>" से मेल खाती कोई PAN PDF नहीं मिली। (कुल सेव PAN PDFs: ${panOnlyItems.length})</div>`
+            : '<div style="font-size:12px; color:#64748b;">अभी तक कोई PAN PDF सेव नहीं है। ऊपर फॉर्म प्रोसेस करते ही यहाँ दिखेगी।</div>';
           return;
         }
 
-        box.innerHTML = filtered.map(it => {
+        const headerInfo = `<div style="font-size:11.5px; font-weight:700; color:#0369a1;">📂 कुल PAN PDFs: ${filtered.length}</div>`;
+        box.innerHTML = headerInfo + filtered.map(it => {
           const name = it.fileName || (it.key || "").split("/").pop() || "document.pdf";
           const key = it.key || (cfg.prefix + name);
           const viewUrl = it.url || (cfg.publicBaseUrl ? `${cfg.publicBaseUrl}/${key}` : `${cfg.workerUrl}/file?key=${encodeURIComponent(key)}`);
@@ -1126,7 +1224,7 @@
             <div style="background:#ffffff; border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
               <div style="min-width:0; flex:1;">
                 <div style="font-size:12.5px; font-weight:700; color:#0f172a; word-break:break-all;">📄 ${escapeHtmlR2(name)}</div>
-                ${dateLabel ? `<div style="font-size:11px; color:#64748b;">${escapeHtmlR2(dateLabel)}</div>` : ""}
+                ${dateLabel ? `<div style="font-size:11px; color:#64748b;">🕒 ${escapeHtmlR2(dateLabel)}</div>` : ""}
               </div>
               <div style="display:flex; gap:6px;">
                 <button type="button" onclick="openR2PdfPreviewModal('${encodeURIComponent(name)}', '${encodeURIComponent(viewUrl)}', '${encodeURIComponent(dlUrl)}')" style="background:#0284c7; color:#fff; border:none; border-radius:6px; padding:5px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">👁 प्रीव्यू</button>
@@ -1176,7 +1274,6 @@
       flushPendingR2Uploads();
     });
     window.addEventListener("online", flushPendingR2Uploads);
-
 
   </script>
 </body>
