@@ -461,20 +461,6 @@
         </div>
       </div>
 
-      <div style="margin-top:18px;padding-top:14px;border-top:1.5px dashed #cbd5e1;">
-        <h4 style="margin:0 0 8px;font-size:14px;font-weight:800;color:#0f172a;">📥 Bill Download (IMEI स्कैन या नाम से खोजें)</h4>
-        <div style="display:flex;gap:5px;flex-wrap:wrap;">
-          <input type="text" id="billPortalSearchInput" placeholder="IMEI नंबर या ग्राहक का नाम लिखें..." onkeydown="if(event.key==='Enter'){event.preventDefault();runBillDownloadPortalSearch();}" style="flex:1 1 180px;padding:9px 11px;font-size:14px!important;">
-          <label for="fSnapBillPortalBarcode" id="lblBillPortalSnap" style="background:#0284c7;color:#fff;padding:9px 10px;border-radius:10px;font-weight:800;font-size:12px;cursor:pointer;display:flex;align-items:center;white-space:nowrap;">📷 स्कैन</label>
-          <button type="button" onclick="openWebcamModal('barcode','billPortalSearchInput','lblBillPortalSnap')" style="background:#0f172a;color:#fff;border:none;border-radius:10px;padding:9px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💻 वेबकैम</button>
-          <input type="file" id="fSnapBillPortalBarcode" accept="image/*" capture="environment" style="display:none" onchange="startBarcodeCropProcess(this,'billPortalSearchInput','lblBillPortalSnap')">
-        </div>
-        <div style="display:flex;gap:6px;margin-top:7px;">
-          <button type="button" onclick="runBillDownloadPortalSearch()" style="flex:1.4;background:#0d6efd;color:#fff;border:none;border-radius:10px;padding:9px 13px;font-size:13px;font-weight:800;cursor:pointer;">🔍 खोजें</button>
-          <button type="button" onclick="document.getElementById('billPortalSearchInput').value='';runBillDownloadPortalSearch(true);" style="flex:0.7;background:#e2e8f0;color:#1e293b;border:none;border-radius:10px;padding:9px 10px;font-size:12.5px;font-weight:800;cursor:pointer;">सभी</button>
-        </div>
-        <div id="billPortalResults" style="margin-top:10px;"></div>
-      </div>
     </div>
 
     <div class="app-card" id="trackView" style="display:none">
@@ -784,32 +770,87 @@
       } catch (e) {}
     }
 
+    function createLoudCompressedOutput(ctx) {
+      var compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.setValueAtTime(-18, ctx.currentTime);
+      compressor.knee.setValueAtTime(6, ctx.currentTime);
+      compressor.ratio.setValueAtTime(12, ctx.currentTime);
+      compressor.attack.setValueAtTime(0.002, ctx.currentTime);
+      compressor.release.setValueAtTime(0.08, ctx.currentTime);
+
+      var shaper = ctx.createWaveShaper();
+      var samples = 256;
+      var curve = new Float32Array(samples);
+      for (var i = 0; i < samples; ++i) {
+        var x = (i * 2) / samples - 1;
+        curve[i] = Math.tanh(2.6 * x);
+      }
+      shaper.curve = curve;
+      shaper.oversample = '2x';
+
+      var masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(1.0, ctx.currentTime);
+
+      shaper.connect(compressor);
+      compressor.connect(masterGain);
+      masterGain.connect(ctx.destination);
+      return shaper;
+    }
+
     function playLoudNotificationAlarm() {
       if (isSoundMuted) return;
       try {
         if (!sharedAudioCtx) sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
         var ctx = sharedAudioCtx;
-        var pattern = [
-          { f: 987.77, t: 0.00, d: 0.22 },
-          { f: 1318.51, t: 0.18, d: 0.25 },
-          { f: 1567.98, t: 0.38, d: 0.32 },
-          { f: 1318.51, t: 0.68, d: 0.22 },
-          { f: 1567.98, t: 0.88, d: 0.45 }
-        ];
-        pattern.forEach(function (n) {
-          var osc = ctx.createOscillator(), osc2 = ctx.createOscillator(), gain = ctx.createGain();
-          osc.type = 'sawtooth'; osc2.type = 'square';
-          osc.frequency.setValueAtTime(n.f, ctx.currentTime + n.t);
-          osc2.frequency.setValueAtTime(n.f * 1.005, ctx.currentTime + n.t);
-          gain.gain.setValueAtTime(0.001, ctx.currentTime + n.t);
-          gain.gain.exponentialRampToValueAtTime(0.95, ctx.currentTime + n.t + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + n.t + n.d);
-          osc.connect(gain); osc2.connect(gain); gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + n.t); osc2.start(ctx.currentTime + n.t);
-          osc.stop(ctx.currentTime + n.t + n.d + 0.02); osc2.stop(ctx.currentTime + n.t + n.d + 0.02);
+        var now = ctx.currentTime;
+        var outNode = createLoudCompressedOutput(ctx);
+
+        var bursts = [0.0, 0.36, 0.72, 1.08, 1.44, 1.80];
+        bursts.forEach(function (offset) {
+          var osc1 = ctx.createOscillator();
+          var osc2 = ctx.createOscillator();
+          var osc3 = ctx.createOscillator();
+          var gainNode = ctx.createGain();
+
+          osc1.type = 'sawtooth';
+          osc2.type = 'square';
+          osc3.type = 'sawtooth';
+
+          osc1.frequency.setValueAtTime(1150, now + offset);
+          osc1.frequency.linearRampToValueAtTime(2150, now + offset + 0.14);
+          osc1.frequency.linearRampToValueAtTime(1350, now + offset + 0.28);
+
+          osc2.frequency.setValueAtTime(1210, now + offset);
+          osc2.frequency.linearRampToValueAtTime(2220, now + offset + 0.14);
+          osc2.frequency.linearRampToValueAtTime(1420, now + offset + 0.28);
+
+          osc3.frequency.setValueAtTime(1850, now + offset);
+          osc3.frequency.linearRampToValueAtTime(980, now + offset + 0.14);
+          osc3.frequency.linearRampToValueAtTime(1950, now + offset + 0.28);
+
+          gainNode.gain.setValueAtTime(0.001, now + offset);
+          gainNode.gain.linearRampToValueAtTime(1.0, now + offset + 0.015);
+          gainNode.gain.setValueAtTime(0.95, now + offset + 0.15);
+          gainNode.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.29);
+
+          osc1.connect(gainNode);
+          osc2.connect(gainNode);
+          osc3.connect(gainNode);
+          gainNode.connect(outNode);
+
+          osc1.start(now + offset);
+          osc2.start(now + offset);
+          osc3.start(now + offset);
+
+          osc1.stop(now + offset + 0.31);
+          osc2.stop(now + offset + 0.31);
+          osc3.stop(now + offset + 0.31);
         });
-        if (navigator.vibrate) navigator.vibrate([300, 100, 300, 100, 450]);
+
+        if (navigator.vibrate) {
+          navigator.vibrate([400, 120, 400, 120, 400, 120, 500]);
+        }
       } catch (e) {}
     }
 
@@ -2434,14 +2475,14 @@ async function generateInvoicePdfDataUrl() {
   var prevAreaCss = area.getAttribute("style") || "";
   area.style.cssText = "display:block !important; position:fixed; left:-9999px; top:0; width:794px; padding:24px; background:#fff; color:#000; z-index:-1;";
   try {
-    await new Promise(function(r) { setTimeout(r, 80); });
+    await new Promise(function(r) { setTimeout(r, 20); });
     var canvas = await window.html2canvas(box, {
-      scale: 2,
+      scale: 1.5,
       useCORS: true,
       allowTaint: true,
       backgroundColor: "#ffffff"
     });
-    var imgData = canvas.toDataURL("image/jpeg", 0.90);
+    var imgData = canvas.toDataURL("image/jpeg", 0.84);
     var jsPDFCtor = window.jspdf.jsPDF;
     var pdf = new jsPDFCtor({ orientation: "p", unit: "pt", format: "a4", compress: true });
     var pageW = 595.28, pageH = 841.89, margin = 24;
@@ -2531,7 +2572,6 @@ async function flushPendingR2BillUploads() {
 window.addEventListener("online", flushPendingR2BillUploads);
 window.addEventListener("load", function() {
   flushPendingR2BillUploads();
-  runBillDownloadPortalSearch(true);
   runTrackBillDownloadSearch(true);
   if (location.hash === "#billing") switchView("billing");
   else if (location.hash === "#track") switchView("track");
@@ -2969,22 +3009,42 @@ function updateOnlineStatus() {
     }
 
     function playTodoMorningReminderSound() {
+      if (isSoundMuted) return;
       try {
         if (!sharedAudioCtx) sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
-        var ctx = sharedAudioCtx, now = ctx.currentTime;
-        [{ f1: 587.33, f2: 1174.66, t: 0.00 }, { f1: 783.99, f2: 1567.98, t: 0.20 }, { f1: 987.77, f2: 1975.53, t: 0.40 }].forEach(function (n) {
-          var osc = ctx.createOscillator(), gain = ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(n.f1, now + n.t);
-          osc.frequency.exponentialRampToValueAtTime(n.f2, now + n.t + 0.16);
-          gain.gain.setValueAtTime(0.001, now + n.t);
-          gain.gain.exponentialRampToValueAtTime(0.95, now + n.t + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + 0.18);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(now + n.t); osc.stop(now + n.t + 0.2);
-        });
-        if (navigator.vibrate) navigator.vibrate([250, 90, 250]);
+        var ctx = sharedAudioCtx;
+        var now = ctx.currentTime;
+        var outNode = createLoudCompressedOutput(ctx);
+
+        for (var i = 0; i < 6; i++) {
+          var t = now + (i * 0.24);
+          var osc1 = ctx.createOscillator();
+          var osc2 = ctx.createOscillator();
+          var gain = ctx.createGain();
+
+          osc1.type = 'sawtooth';
+          osc2.type = 'square';
+
+          osc1.frequency.setValueAtTime(1550, t);
+          osc1.frequency.linearRampToValueAtTime(2400, t + 0.11);
+          osc2.frequency.setValueAtTime(1620, t);
+          osc2.frequency.linearRampToValueAtTime(2480, t + 0.11);
+
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(1.0, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+
+          osc1.connect(gain);
+          osc2.connect(gain);
+          gain.connect(outNode);
+
+          osc1.start(t);
+          osc2.start(t);
+          osc1.stop(t + 0.18);
+          osc2.stop(t + 0.18);
+        }
+        if (navigator.vibrate) navigator.vibrate([450, 100, 450, 100, 450]);
       } catch (e) {}
     }
 
