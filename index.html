@@ -253,7 +253,10 @@
         </div>
       </div>
       <div class="header-right-pills">
-        <span id="netStatusBadge" class="live-net-badge">🟢 Live</span>
+        <div style="display:flex;align-items:center;gap:5px;">
+          <button type="button" onclick="openVasudhaRulesModal()" style="background:#f59e0b;color:#0f172a;border:none;border-radius:20px;padding:3px 9px;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;">📝 नियम व नोट</button>
+          <span id="netStatusBadge" class="live-net-badge">🟢 Live</span>
+        </div>
         <div id="adminSoundPillGroup" style="display:inline-flex;align-items:center;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,0.45);background:rgba(16,185,129,0.92);">
           <span id="compactSoundToggle" style="font-size:10.5px;font-weight:800;padding:3px 6px 3px 8px;color:#fff;white-space:nowrap;">🔔</span>
           <select id="adminMuteMinutes" onchange="onSoundModeDropdownChange('admin',this.value)" onclick="event.stopPropagation()" style="width:auto!important;padding:2px 6px!important;font-size:10.5px!important;font-weight:800;border:none!important;border-left:1px solid rgba(255,255,255,0.35)!important;border-radius:0!important;background:rgba(0,0,0,0.18)!important;color:#fff!important;cursor:pointer;outline:none;">
@@ -479,15 +482,15 @@
         <div style="font-size:13px;font-weight:800;color:#1e3a8a;margin-bottom:7px;">📥 Bill Download (R2 से IMEI स्कैन या नाम द्वारा बिल व फोटो)</div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;">
           <input type="text" id="trackBillSearchInput" placeholder="IMEI स्कैन करें या ग्राहक का नाम लिखें..." onkeydown="if(event.key==='Enter'){event.preventDefault();runTrackBillDownloadSearch();}" style="flex:1 1 170px;padding:8px 10px;font-size:14px!important;">
-          <label for="fSnapTrackBillBarcode" id="lblTrackBillSnap" style="background:#0284c7;color:#fff;padding:8px 10px;border-radius:9px;font-weight:800;font-size:12px;cursor:pointer;display:flex;align-items:center;white-space:nowrap;">📷 स्कैन</label>
-          <button type="button" onclick="openWebcamModal('barcode','trackBillSearchInput','lblTrackBillSnap')" style="background:#0f172a;color:#fff;border:none;border-radius:9px;padding:8px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💻 वेबकैम</button>
+          <label id="lblTrackBillSnap" onclick="highlightClickedActionBtn(this,'#0284c7');triggerFileSelect('fSnapTrackBillBarcode');" style="background:#0284c7;color:#fff;padding:8px 10px;border-radius:9px;font-weight:800;font-size:12px;cursor:pointer;display:flex;align-items:center;white-space:nowrap;">📷 स्कैन</label>
+          <button type="button" id="btnTrackBillWebcam" onclick="highlightClickedActionBtn(this,'#0f172a');openWebcamModal('barcode','trackBillSearchInput','lblTrackBillSnap');" style="background:#0f172a;color:#fff;border:none;border-radius:9px;padding:8px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💻 वेबकैम</button>
           <input type="file" id="fSnapTrackBillBarcode" accept="image/*" capture="environment" style="display:none" onchange="startBarcodeCropProcess(this,'trackBillSearchInput','lblTrackBillSnap')">
         </div>
         <div style="display:flex;gap:6px;margin-top:7px;">
-          <button type="button" onclick="runTrackBillDownloadSearch()" style="flex:1.4;background:#10b981;color:#fff;border:none;border-radius:9px;padding:9px 12px;font-size:12.5px;font-weight:800;cursor:pointer;">🔍 बिल खोजें</button>
-          <button type="button" onclick="document.getElementById('trackBillSearchInput').value='';runTrackBillDownloadSearch(true);" style="flex:0.7;background:#e2e8f0;color:#1e293b;border:none;border-radius:9px;padding:9px 10px;font-size:12px;font-weight:800;cursor:pointer;">सभी</button>
+          <button type="button" id="btnTrackBillFind" onclick="highlightClickedActionBtn(this,'#10b981');runTrackBillDownloadSearch(false);" style="flex:1.4;background:#10b981;color:#fff;border:none;border-radius:9px;padding:9px 12px;font-size:12.5px;font-weight:800;cursor:pointer;">🔍 बिल खोजें</button>
+          <button type="button" id="btnTrackBillAll" onclick="highlightClickedActionBtn(this,'#4f46e5');document.getElementById('trackBillSearchInput').value='';runTrackBillDownloadSearch(true);" style="flex:0.7;background:#e2e8f0;color:#1e293b;border:none;border-radius:9px;padding:9px 10px;font-size:12px;font-weight:800;cursor:pointer;">सभी</button>
         </div>
-        <div id="trackBillResults" style="margin-top:10px;"></div>
+        <div id="trackBillResults" style="margin-top:10px;display:none;"></div>
       </div>
       <div id="statusBox" style="margin-top:16px;border-top:1px solid #e2e8f0;padding-top:12px;display:none"></div>
     </div>
@@ -2572,7 +2575,6 @@ async function flushPendingR2BillUploads() {
 window.addEventListener("online", flushPendingR2BillUploads);
 window.addEventListener("load", function() {
   flushPendingR2BillUploads();
-  runTrackBillDownloadSearch(true);
   if (location.hash === "#billing") switchView("billing");
   else if (location.hash === "#track") switchView("track");
 });
@@ -2590,11 +2592,36 @@ function updateBillR2UiBar(pct, text) {
   if (txtEl && text) txtEl.innerText = text;
 }
 
+var lastHighlightedActionBtn = null;
+var lastHighlightedDefaultBg = "";
+var lastHighlightedDefaultColor = "";
+
+function highlightClickedActionBtn(el, activeBg) {
+  if (!el) return;
+  if (lastHighlightedActionBtn && lastHighlightedActionBtn !== el) {
+    lastHighlightedActionBtn.style.background = lastHighlightedDefaultBg;
+    lastHighlightedActionBtn.style.color = lastHighlightedDefaultColor;
+  }
+  if (lastHighlightedActionBtn !== el) {
+    lastHighlightedDefaultBg = el.style.background || "";
+    lastHighlightedDefaultColor = el.style.color || "#fff";
+  }
+  lastHighlightedActionBtn = el;
+  el.style.background = activeBg || "#1d4ed8";
+  el.style.color = "#ffffff";
+}
+
 async function runBillDownloadPortalSearch(showAll, inputId, resultBoxId) {
-  var inp = document.getElementById(inputId || "billPortalSearchInput");
-  var resBox = document.getElementById(resultBoxId || "billPortalResults");
+  var inp = document.getElementById(inputId || "trackBillSearchInput");
+  var resBox = document.getElementById(resultBoxId || "trackBillResults");
   if (!resBox) return;
   var q = showAll ? "" : String(inp ? inp.value : "").trim();
+  if (!showAll && !q) {
+    resBox.style.display = "none";
+    resBox.innerHTML = "";
+    return;
+  }
+  resBox.style.display = "block";
   resBox.innerHTML = '<div style="font-size:12px;color:#0284c7;font-weight:700;">⏳ R2 बिल सूची लोड हो रही है...</div>';
   try {
     var listUrl = BILLING_R2_WORKER_URL + "/list?bucket=" + encodeURIComponent(BILLING_R2_BUCKET) + "&prefix=" + encodeURIComponent("billing-meta/") + "&q=" + encodeURIComponent(q) + "&t=" + Date.now();
@@ -2602,7 +2629,7 @@ async function runBillDownloadPortalSearch(showAll, inputId, resultBoxId) {
     if (!r.ok) throw new Error("HTTP " + r.status);
     var d = await r.json();
     var items = Array.isArray(d.items) ? d.items : [];
-    var records = (await Promise.all(items.slice(0, 15).map(async function(it) {
+    var records = (await Promise.all(items.map(async function(it) {
       try {
         var fUrl = it.url || (BILLING_R2_WORKER_URL + "/file?key=" + encodeURIComponent(it.key));
         var jr = await fetch(fUrl, { cache: "no-store" });
@@ -2620,7 +2647,7 @@ async function runBillDownloadPortalSearch(showAll, inputId, resultBoxId) {
     }
 
     if (!records.length) {
-      resBox.innerHTML = '<div style="font-size:12px;color:#64748b;">कोई मैचिंग बिल नहीं मिला।</div>';
+      resBox.innerHTML = '<div style="font-size:12.5px;font-weight:700;color:#dc2626;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:9px;">कोई मैचिंग बिल नहीं मिला।</div>';
       return;
     }
 
@@ -2646,6 +2673,217 @@ async function runBillDownloadPortalSearch(showAll, inputId, resultBoxId) {
   } catch (err) {
     resBox.innerHTML = '<div style="font-size:12px;color:#dc2626;">त्रुटि: ' + escapeHtmlSafe(err.message || err) + '</div>';
   }
+}
+
+const VR_CREDS_KEY = "vasudha_rules_auth_v1";
+const VR_SESSION_KEY = "vasudha_rules_unlocked_v1";
+const VR_NOTES_KEY = "vasudha_rules_notes_v1";
+const VR_CLOUD_KEY = "shared-state/vasudha_rules_meta.json";
+
+function getVasudhaAuthRecord() {
+  try {
+    return JSON.parse(localStorage.getItem(VR_CREDS_KEY) || "null");
+  } catch (e) {
+    return null;
+  }
+}
+
+async function syncVasudhaRulesCloud(authObj, notesText) {
+  if (!navigator.onLine) return;
+  try {
+    var payload = JSON.stringify({
+      userId: "Vasudha",
+      password: authObj ? authObj.password : "",
+      question: authObj ? authObj.question : "",
+      answer: authObj ? authObj.answer : "",
+      notes: notesText || ""
+    });
+    var b64 = "data:application/json;base64," + btoa(unescape(encodeURIComponent(payload)));
+    await fetch(BILLING_R2_WORKER_URL + "/upload", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        bucket: BILLING_R2_BUCKET,
+        key: VR_CLOUD_KEY,
+        fileName: "vasudha_rules_meta.json",
+        contentType: "application/json",
+        uploadedAt: new Date().toISOString(),
+        base64Data: b64
+      })
+    });
+  } catch (e) {}
+}
+
+async function pullVasudhaRulesCloudIfNeeded() {
+  if (!navigator.onLine) return;
+  try {
+    var r = await fetch(BILLING_R2_WORKER_URL + "/file?key=" + encodeURIComponent(VR_CLOUD_KEY) + "&t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return;
+    var data = await r.json();
+    if (data && data.password && !getVasudhaAuthRecord()) {
+      localStorage.setItem(VR_CREDS_KEY, JSON.stringify({
+        password: data.password,
+        question: data.question || "",
+        answer: data.answer || ""
+      }));
+    }
+    if (data && typeof data.notes === "string" && !localStorage.getItem(VR_NOTES_KEY)) {
+      localStorage.setItem(VR_NOTES_KEY, data.notes);
+    }
+  } catch (e) {}
+}
+
+function showVasudhaSubScreen(mode) {
+  document.getElementById("vrSetupView").style.display = (mode === "setup") ? "block" : "none";
+  document.getElementById("vrLoginView").style.display = (mode === "login") ? "block" : "none";
+  document.getElementById("vrForgotView").style.display = (mode === "forgot") ? "block" : "none";
+  document.getElementById("vrUnlockedView").style.display = (mode === "unlocked") ? "block" : "none";
+  var lErr = document.getElementById("vrLoginErrorMsg");
+  var fErr = document.getElementById("vrForgotErrorMsg");
+  if (lErr) lErr.style.display = "none";
+  if (fErr) fErr.style.display = "none";
+}
+
+async function openVasudhaRulesModal() {
+  await pullVasudhaRulesCloudIfNeeded();
+  var modal = document.getElementById("vasudhaRulesModal");
+  if (!modal) return;
+  modal.style.display = "flex";
+  var auth = getVasudhaAuthRecord();
+  var unlocked = (sessionStorage.getItem(VR_SESSION_KEY) === "1");
+  if (!auth || !auth.password) {
+    showVasudhaSubScreen("setup");
+  } else if (unlocked) {
+    populateUnlockedRulesScreen(auth);
+    showVasudhaSubScreen("unlocked");
+  } else {
+    document.getElementById("vrLoginPassInput").value = "";
+    showVasudhaSubScreen("login");
+  }
+}
+
+function closeVasudhaRulesModal() {
+  var modal = document.getElementById("vasudhaRulesModal");
+  if (modal) modal.style.display = "none";
+}
+
+function populateUnlockedRulesScreen(auth) {
+  var savedNote = localStorage.getItem(VR_NOTES_KEY) || "";
+  var ta = document.getElementById("vrNotesTextarea");
+  if (ta) ta.value = savedNote;
+  var qInp = document.getElementById("vrUpdateQuestion");
+  var aInp = document.getElementById("vrUpdateAnswer");
+  var pInp = document.getElementById("vrUpdateNewPass");
+  if (pInp) pInp.value = "";
+  if (qInp) qInp.value = (auth && auth.question) || "";
+  if (aInp) aInp.value = (auth && auth.answer) || "";
+  var sbB = document.getElementById("vrNoteSavedBanner");
+  if (sbB) sbB.style.display = "none";
+}
+
+function saveInitialVasudhaCredentials() {
+  var pass = (document.getElementById("vrSetupPass").value || "").trim();
+  var ques = (document.getElementById("vrSetupQuestion").value || "").trim();
+  var ans = (document.getElementById("vrSetupAnswer").value || "").trim();
+  if (!pass || !ques || !ans) {
+    alert("कृपया पासवर्ड, सुरक्षा प्रश्न और उत्तर तीनों भरें!");
+    return;
+  }
+  var rec = { password: pass, question: ques, answer: ans.toLowerCase() };
+  localStorage.setItem(VR_CREDS_KEY, JSON.stringify(rec));
+  sessionStorage.setItem(VR_SESSION_KEY, "1");
+  syncVasudhaRulesCloud(rec, localStorage.getItem(VR_NOTES_KEY) || "");
+  populateUnlockedRulesScreen(rec);
+  showVasudhaSubScreen("unlocked");
+}
+
+function submitVasudhaRulesLogin() {
+  var auth = getVasudhaAuthRecord();
+  var entered = (document.getElementById("vrLoginPassInput").value || "").trim();
+  var errBox = document.getElementById("vrLoginErrorMsg");
+  if (!auth) {
+    showVasudhaSubScreen("setup");
+    return;
+  }
+  if (entered === auth.password) {
+    sessionStorage.setItem(VR_SESSION_KEY, "1");
+    populateUnlockedRulesScreen(auth);
+    showVasudhaSubScreen("unlocked");
+  } else {
+    if (errBox) {
+      errBox.style.display = "block";
+      errBox.innerText = "❌ पासवर्ड मैच नहीं हुआ! सही पासवर्ड डालें या 'पासवर्ड रीसेट' पर क्लिक करें।";
+    }
+  }
+}
+
+function openVasudhaForgotView() {
+  var auth = getVasudhaAuthRecord();
+  if (!auth || !auth.question) {
+    showVasudhaSubScreen("setup");
+    return;
+  }
+  document.getElementById("vrSecurityQuestionDisplay").innerText = auth.question;
+  document.getElementById("vrForgotAnswerInput").value = "";
+  document.getElementById("vrForgotNewPassInput").value = "";
+  showVasudhaSubScreen("forgot");
+}
+
+function verifySecurityAndChangePass() {
+  var auth = getVasudhaAuthRecord();
+  var ans = (document.getElementById("vrForgotAnswerInput").value || "").trim().toLowerCase();
+  var newPass = (document.getElementById("vrForgotNewPassInput").value || "").trim();
+  var errBox = document.getElementById("vrForgotErrorMsg");
+  if (!auth) return;
+  if (!ans || ans !== String(auth.answer || "").trim().toLowerCase()) {
+    if (errBox) {
+      errBox.style.display = "block";
+      errBox.innerText = "❌ सुरक्षा प्रश्न का उत्तर सही नहीं है!";
+    }
+    return;
+  }
+  if (!newPass) {
+    if (errBox) {
+      errBox.style.display = "block";
+      errBox.innerText = "❌ कृपया नया पासवर्ड लिखें!";
+    }
+    return;
+  }
+  auth.password = newPass;
+  localStorage.setItem(VR_CREDS_KEY, JSON.stringify(auth));
+  sessionStorage.setItem(VR_SESSION_KEY, "1");
+  syncVasudhaRulesCloud(auth, localStorage.getItem(VR_NOTES_KEY) || "");
+  alert("✅ पासवर्ड सफलतापूर्वक बदल गया है! अब नए पासवर्ड से लॉगिन हो गया है।");
+  populateUnlockedRulesScreen(auth);
+  showVasudhaSubScreen("unlocked");
+}
+
+function saveVasudhaRulesNote() {
+  var noteText = document.getElementById("vrNotesTextarea").value || "";
+  localStorage.setItem(VR_NOTES_KEY, noteText);
+  syncVasudhaRulesCloud(getVasudhaAuthRecord(), noteText);
+  var b = document.getElementById("vrNoteSavedBanner");
+  if (b) b.style.display = "block";
+}
+
+function updateVasudhaCredentials() {
+  var auth = getVasudhaAuthRecord() || { password: "", question: "", answer: "" };
+  var np = (document.getElementById("vrUpdateNewPass").value || "").trim();
+  var nq = (document.getElementById("vrUpdateQuestion").value || "").trim();
+  var na = (document.getElementById("vrUpdateAnswer").value || "").trim();
+  if (np) auth.password = np;
+  if (nq) auth.question = nq;
+  if (na) auth.answer = na.toLowerCase();
+  localStorage.setItem(VR_CREDS_KEY, JSON.stringify(auth));
+  syncVasudhaRulesCloud(auth, localStorage.getItem(VR_NOTES_KEY) || "");
+  document.getElementById("vrUpdateNewPass").value = "";
+  alert("✅ पासवर्ड व सुरक्षा प्रश्न अपडेट हो गया!");
+}
+
+function lockVasudhaRulesSession() {
+  sessionStorage.removeItem(VR_SESSION_KEY);
+  document.getElementById("vrLoginPassInput").value = "";
+  showVasudhaSubScreen("login");
 }
 
 function runTrackBillDownloadSearch(showAll) {
@@ -3396,6 +3634,83 @@ function updateOnlineStatus() {
           <button type="button" class="todo-add-btn" onclick="addTodoTask()">➕ Add</button>
         </div>
         <div id="todoList"></div>
+      </div>
+    </div>
+  </div>
+
+
+  <div id="vasudhaRulesModal" onclick="if(event.target===this)closeVasudhaRulesModal()" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.88);z-index:99999;justify-content:center;align-items:center;padding:12px;">
+    <div style="width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;background:#fff;border-radius:16px;padding:16px;box-shadow:0 15px 35px rgba(0,0,0,0.35);">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;">
+        <h3 style="margin:0;font-size:16px;font-weight:800;color:#0f172a;">📝 नियम व नोट (Vasudha Portal)</h3>
+        <button type="button" onclick="closeVasudhaRulesModal()" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:8px;padding:5px 10px;font-weight:800;cursor:pointer;">✕ बंद करें</button>
+      </div>
+
+      <div id="vrSetupView" style="display:none;">
+        <div style="background:#eff6ff;border:1.5px solid #93c5fd;border-radius:12px;padding:12px;margin-bottom:10px;">
+          <div style="font-size:13.5px;font-weight:800;color:#1e3a8a;margin-bottom:6px;">🆕 पहली बार सुरक्षा प्रश्न व पासवर्ड सेट करें</div>
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">User ID</label>
+          <input type="text" value="Vasudha" readonly style="background:#e2e8f0;font-weight:800;margin-bottom:8px;">
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">नया पासवर्ड (New Password) *</label>
+          <input type="password" id="vrSetupPass" placeholder="पासवर्ड लिखें..." style="margin-bottom:8px;">
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">सुरक्षा प्रश्न (Security Question) *</label>
+          <input type="text" id="vrSetupQuestion" placeholder="उदा. मेरे पिता का नाम क्या है?" style="margin-bottom:8px;">
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">सुरक्षा उत्तर (Security Answer) *</label>
+          <input type="text" id="vrSetupAnswer" placeholder="अपना गुप्त उत्तर लिखें..." style="margin-bottom:10px;">
+          <button type="button" onclick="saveInitialVasudhaCredentials()" style="width:100%;background:#10b981;color:#fff;border:none;border-radius:10px;padding:11px;font-size:13.5px;font-weight:800;cursor:pointer;">💾 रजिस्टर व पासवर्ड सेव करें</button>
+        </div>
+      </div>
+
+      <div id="vrLoginView" style="display:none;">
+        <div style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:12px;">
+          <div style="font-size:13.5px;font-weight:800;color:#0f172a;margin-bottom:8px;">🔐 Vasudha लॉगिन</div>
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">User ID</label>
+          <input type="text" value="Vasudha" readonly style="background:#e2e8f0;font-weight:800;margin-bottom:8px;">
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">पासवर्ड (Password)</label>
+          <input type="password" id="vrLoginPassInput" placeholder="पासवर्ड डालें..." onkeydown="if(event.key==='Enter'){event.preventDefault();submitVasudhaRulesLogin();}" style="margin-bottom:10px;">
+          <div id="vrLoginErrorMsg" style="display:none;background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:700;margin-bottom:10px;"></div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" onclick="submitVasudhaRulesLogin()" style="flex:1.4;background:#0d6efd;color:#fff;border:none;border-radius:10px;padding:10px;font-size:13px;font-weight:800;cursor:pointer;">🔓 लॉगिन करें</button>
+            <button type="button" onclick="openVasudhaForgotView()" style="flex:0.9;background:#f59e0b;color:#0f172a;border:none;border-radius:10px;padding:10px;font-size:12.5px;font-weight:800;cursor:pointer;">🔁 पासवर्ड रीसेट</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="vrForgotView" style="display:none;">
+        <div style="background:#fffbeb;border:1.5px solid #fbbf24;border-radius:12px;padding:12px;">
+          <div style="font-size:13.5px;font-weight:800;color:#92400e;margin-bottom:6px;">🔁 पासवर्ड रीसेट (Security Question सत्यापन)</div>
+          <div style="font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">सुरक्षा प्रश्न:</div>
+          <div id="vrSecurityQuestionDisplay" style="background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:800;color:#0f172a;margin-bottom:8px;"></div>
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">आपका उत्तर (Security Answer) *</label>
+          <input type="text" id="vrForgotAnswerInput" placeholder="रजिस्ट्रेशन के समय दिया गया उत्तर लिखें..." style="margin-bottom:8px;">
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">नया पासवर्ड (New Password) *</label>
+          <input type="password" id="vrForgotNewPassInput" placeholder="नया पासवर्ड डालें..." style="margin-bottom:10px;">
+          <div id="vrForgotErrorMsg" style="display:none;background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:700;margin-bottom:10px;"></div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" onclick="verifySecurityAndChangePass()" style="flex:1.4;background:#10b981;color:#fff;border:none;border-radius:10px;padding:10px;font-size:13px;font-weight:800;cursor:pointer;">✅ पासवर्ड बदलें व लॉगिन करें</button>
+            <button type="button" onclick="showVasudhaSubScreen('login')" style="flex:0.7;background:#e2e8f0;color:#1e293b;border:none;border-radius:10px;padding:10px;font-size:12px;font-weight:800;cursor:pointer;">← वापस</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="vrUnlockedView" style="display:none;">
+        <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;padding:12px;margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <span style="font-size:13px;font-weight:800;color:#166534;">📌 वसुधा नियम व ज़रूरी नोट (Vasudha)</span>
+            <button type="button" onclick="lockVasudhaRulesSession()" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:7px;padding:4px 9px;font-size:11.5px;font-weight:800;cursor:pointer;">🔒 लॉक</button>
+          </div>
+          <textarea id="vrNotesTextarea" rows="5" placeholder="यहाँ वसुधा केंद्र के नियम या महत्वपूर्ण नोट लिखें..." style="width:100%;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;color:#0f172a;background:#fff;resize:vertical;"></textarea>
+          <button type="button" onclick="saveVasudhaRulesNote()" style="margin-top:8px;width:100%;background:#0284c7;color:#fff;border:none;border-radius:10px;padding:10px;font-size:13px;font-weight:800;cursor:pointer;">💾 नोट सेव करें</button>
+          <div id="vrNoteSavedBanner" style="display:none;margin-top:6px;font-size:12px;font-weight:800;color:#15803d;text-align:center;">✅ नोट सेव हो गया!</div>
+        </div>
+
+        <div style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:12px;">
+          <div style="font-size:13px;font-weight:800;color:#1e3a8a;margin-bottom:8px;">🔑 पासवर्ड व सुरक्षा प्रश्न अपडेट करें</div>
+          <input type="password" id="vrUpdateNewPass" placeholder="नया पासवर्ड (खाली छोड़ने पर पुराना रहेगा)" style="margin-bottom:8px;">
+          <input type="text" id="vrUpdateQuestion" placeholder="नया सुरक्षा प्रश्न" style="margin-bottom:8px;">
+          <input type="text" id="vrUpdateAnswer" placeholder="नया सुरक्षा उत्तर" style="margin-bottom:8px;">
+          <button type="button" onclick="updateVasudhaCredentials()" style="width:100%;background:#0d6efd;color:#fff;border:none;border-radius:10px;padding:9px;font-size:12.5px;font-weight:800;cursor:pointer;">🔄 क्रेडेंशियल अपडेट करें</button>
+        </div>
       </div>
     </div>
   </div>
