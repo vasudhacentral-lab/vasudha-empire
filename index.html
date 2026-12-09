@@ -1500,7 +1500,7 @@
           await uploadOrderRecordToSupabase(orderObj, function (done, total, pct) {
             subBtn.innerText = total > 0 ? ('⏳ Uploading ' + done + '/' + total + ' • ' + pct + '%') : ('⏳ Sending • ' + pct + '%');
           });
-          subBtn.innerText = "✅ Sent (100%)!";
+          subBtn.innerText = "✅ Sent (100%)!"; sendBackgroundAndPopupAlert("📤 आवेदन भेजा गया (Operator)", orderObj.service_type || "नया आवेदन भेजा गया");
           setTimeout(function () { subBtn.disabled = false; subBtn.innerText = "⚡ तुरंत भेजें (Instant Send)"; }, 900);
           fetchLiveDeskOrders();
           return;
@@ -1825,7 +1825,7 @@
       if (!uploadedReceipts) return;
       var updRes = await sb.from('vasudha_orders').update({ status: 'completed', receipt_docs: uploadedReceipts, completed_at: new Date().toISOString() }).eq('id', orderId);
       if (updRes.error) { alert('Error: ' + updRes.error.message); return; }
-      delete adminStagedReceipts[orderId]; fetchLiveDeskOrders();
+      delete adminStagedReceipts[orderId]; sendBackgroundAndPopupAlert("✅ कार्य पूर्ण (Admin)", "आवेदन पूर्ण चिह्नित किया गया"); fetchLiveDeskOrders();
     }
 
     async function renderLiveDeskLists() {
@@ -2912,9 +2912,23 @@ function updateOnlineStatus() {
       }).catch(function () { b.innerHTML = "<p style='color:#ef4444;font-size:13px'>त्रुटि: स्टेटस लोड नहीं हो सका।</p>"; });
     }
 
-// --- Shared To-Do List (Operator & Admin Add/Check, Admin-Only Delete, Droplet Sounds, 8-9 AM Reminder) ---
+// --- Shared To-Do List (Cross-Device Sync via Supabase + R2 Fallback + 8-9 AM Alarm + 10m Mute) ---
     var todoItems = [];
     var todoMuteUntil = 0, todoMuteTimer = null, todoMuteUiInterval = null, lastTodoReminderMinute = '';
+    const TODO_R2_KEY = "shared-state/vasudha_todos.json";
+    const TODO_MUTE_STORAGE_KEY = "vasudha_todo_mute_until_v1";
+
+    function loadSavedMuteUntil() {
+      try {
+        var v = parseInt(localStorage.getItem(TODO_MUTE_STORAGE_KEY) || "0", 10) || 0;
+        if (v > Date.now()) {
+          todoMuteUntil = v;
+          startTodoMuteCountdown();
+        } else {
+          localStorage.removeItem(TODO_MUTE_STORAGE_KEY);
+        }
+      } catch (e) {}
+    }
 
     function playTodoAddDropletSound() {
       try {
@@ -2959,18 +2973,18 @@ function updateOnlineStatus() {
         if (!sharedAudioCtx) sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
         var ctx = sharedAudioCtx, now = ctx.currentTime;
-        [{ f1: 580, f2: 1240, t: 0 }, { f1: 580, f2: 1240, t: 0.22 }, { f1: 740, f2: 1560, t: 0.44 }].forEach(function (n) {
+        [{ f1: 587.33, f2: 1174.66, t: 0.00 }, { f1: 783.99, f2: 1567.98, t: 0.20 }, { f1: 987.77, f2: 1975.53, t: 0.40 }].forEach(function (n) {
           var osc = ctx.createOscillator(), gain = ctx.createGain();
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(n.f1, now + n.t);
           osc.frequency.exponentialRampToValueAtTime(n.f2, now + n.t + 0.16);
           gain.gain.setValueAtTime(0.001, now + n.t);
-          gain.gain.exponentialRampToValueAtTime(0.85, now + n.t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.95, now + n.t + 0.02);
           gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + 0.18);
           osc.connect(gain); gain.connect(ctx.destination);
           osc.start(now + n.t); osc.stop(now + n.t + 0.2);
         });
-        if (navigator.vibrate) navigator.vibrate([200, 80, 200]);
+        if (navigator.vibrate) navigator.vibrate([250, 90, 250]);
       } catch (e) {}
     }
 
@@ -2990,25 +3004,70 @@ function updateOnlineStatus() {
       try { localStorage.setItem('vasudha_todo_items', JSON.stringify(list)); } catch (e) {}
     }
 
+    async function syncTodosToCloudR2(list) {
+      if (!navigator.onLine) return;
+      try {
+        var jsonStr = JSON.stringify(list || []);
+        var b64 = "data:application/json;base64," + btoa(unescape(encodeURIComponent(jsonStr)));
+        await fetch(BILLING_R2_WORKER_URL + "/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            bucket: BILLING_R2_BUCKET,
+            key: TODO_R2_KEY,
+            fileName: "vasudha_todos.json",
+            contentType: "application/json",
+            uploadedAt: new Date().toISOString(),
+            base64Data: b64
+          })
+        });
+      } catch (e) {}
+    }
+
+    async function fetchTodosFromCloudR2() {
+      try {
+        var url = BILLING_R2_WORKER_URL + "/file?key=" + encodeURIComponent(TODO_R2_KEY) + "&t=" + Date.now();
+        var r = await fetch(url, { cache: "no-store" });
+        if (!r.ok) return null;
+        var arr = await r.json();
+        return Array.isArray(arr) ? arr : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
     async function fetchTodoItems() {
       todoItems = loadLocalTodos();
       renderTodoLists();
-      if (!sb) return;
-      try {
-        var res = await sb.from('vasudha_todos').select('*').order('created_at', { ascending: false }).limit(100);
-        if (!res.error && Array.isArray(res.data)) {
-          todoItems = res.data;
+
+      var sbLoaded = false;
+      if (sb) {
+        try {
+          var res = await sb.from('vasudha_todos').select('*').order('created_at', { ascending: false }).limit(100);
+          if (!res.error && Array.isArray(res.data)) {
+            todoItems = res.data;
+            saveLocalTodos(todoItems);
+            renderTodoLists();
+            sbLoaded = true;
+          }
+        } catch (e) {}
+      }
+
+      if (!sbLoaded) {
+        var r2List = await fetchTodosFromCloudR2();
+        if (Array.isArray(r2List) && r2List.length > 0) {
+          todoItems = r2List;
           saveLocalTodos(todoItems);
           renderTodoLists();
         }
-      } catch (e) {}
+      }
     }
 
     function openFullScreenTodo() {
       unlockAudioContext();
       var m = document.getElementById('todoFullScreenModal');
       if (m) m.style.display = 'flex';
-      renderTodoLists();
+      fetchTodoItems();
       var inp = document.getElementById('todoInput');
       if (inp) setTimeout(function () { inp.focus(); }, 50);
     }
@@ -3032,6 +3091,7 @@ function updateOnlineStatus() {
       saveLocalTodos(todoItems);
       renderTodoLists();
       playTodoAddDropletSound();
+
       if (sb) {
         try {
           var ins = await sb.from('vasudha_todos').insert({ task_text: text, is_done: false, created_by: role, created_at: nowIso }).select();
@@ -3042,6 +3102,7 @@ function updateOnlineStatus() {
           }
         } catch (e) {}
       }
+      syncTodosToCloudR2(todoItems);
     }
 
     async function toggleTodoDone(todoId) {
@@ -3052,11 +3113,13 @@ function updateOnlineStatus() {
       saveLocalTodos(todoItems);
       renderTodoLists();
       if (nextDone) playTodoDoneDropletSound();
+
       if (sb && String(todoId).indexOf('todo_') !== 0) {
         try {
           await sb.from('vasudha_todos').update({ is_done: nextDone }).eq('id', todoId);
         } catch (e) {}
       }
+      syncTodosToCloudR2(todoItems);
     }
 
     async function removeTodoByAdmin(todoId, e) {
@@ -3068,11 +3131,13 @@ function updateOnlineStatus() {
       todoItems = todoItems.filter(function (t) { return String(t.id) !== String(todoId); });
       saveLocalTodos(todoItems);
       renderTodoLists();
+
       if (sb && String(todoId).indexOf('todo_') !== 0) {
         try {
           await sb.from('vasudha_todos').delete().eq('id', todoId);
         } catch (e) {}
       }
+      syncTodosToCloudR2(todoItems);
     }
 
     function escapeHtmlSafe(str) {
@@ -3123,16 +3188,14 @@ function updateOnlineStatus() {
       }
     }
 
-    function muteTodoMorningReminder(e) {
-      if (e) e.stopPropagation();
-      unlockAudioContext();
-      todoMuteUntil = Date.now() + (10 * 60000);
+    function startTodoMuteCountdown() {
       if (todoMuteTimer) clearTimeout(todoMuteTimer);
       if (todoMuteUiInterval) clearInterval(todoMuteUiInterval);
       updateTodoMuteButtonsUI();
       todoMuteUiInterval = setInterval(function () {
         if (Date.now() >= todoMuteUntil) {
           todoMuteUntil = 0;
+          localStorage.removeItem(TODO_MUTE_STORAGE_KEY);
           clearInterval(todoMuteUiInterval);
           updateTodoMuteButtonsUI();
         } else {
@@ -3141,15 +3204,32 @@ function updateOnlineStatus() {
       }, 1000);
       todoMuteTimer = setTimeout(function () {
         todoMuteUntil = 0;
+        localStorage.removeItem(TODO_MUTE_STORAGE_KEY);
         clearInterval(todoMuteUiInterval);
         updateTodoMuteButtonsUI();
-      }, 10 * 60000);
+      }, Math.max(1000, todoMuteUntil - Date.now()));
+    }
+
+    function muteTodoMorningReminder(e) {
+      if (e) e.stopPropagation();
+      unlockAudioContext();
+      if (Date.now() < todoMuteUntil) {
+        todoMuteUntil = 0;
+        localStorage.removeItem(TODO_MUTE_STORAGE_KEY);
+        if (todoMuteTimer) clearTimeout(todoMuteTimer);
+        if (todoMuteUiInterval) clearInterval(todoMuteUiInterval);
+        updateTodoMuteButtonsUI();
+        return;
+      }
+      todoMuteUntil = Date.now() + (10 * 60000);
+      try { localStorage.setItem(TODO_MUTE_STORAGE_KEY, String(todoMuteUntil)); } catch (err) {}
+      startTodoMuteCountdown();
     }
 
     function checkTodoMorningReminder() {
       var now = new Date();
       var hr = now.getHours();
-      if (hr !== 8) return; // Active strictly from 8:00 AM to 8:59 AM (8:00 a.m. to 9:00 a.m.)
+      if (hr !== 8) return; // Strictly 8:00 AM to 8:59 AM every minute
       if (Date.now() < todoMuteUntil) return;
       var hasPending = todoItems.some(function (t) { return !t.is_done; });
       if (!hasPending) return;
@@ -3159,33 +3239,86 @@ function updateOnlineStatus() {
       playTodoMorningReminderSound();
     }
 
+    loadSavedMuteUntil();
     onServiceTypeChanged();
     fetchTodoItems();
-    setInterval(checkTodoMorningReminder, 5000);
-
+    setInterval(checkTodoMorningReminder, 2000);
+    setInterval(function () { if (navigator.onLine) fetchTodoItems(); }, 8000);
 
     onServiceTypeChanged();
     updateOnlineStatus();
 
+    var seenOrderStatuses = {};
+    var hasInitializedOrderBaseline = false;
+
+    function triggerCrossEndSoundForOrder(eventType, rowData) {
+      if (!rowData) return;
+      var idKey = String(rowData.id || "");
+      var stKey = String(rowData.status || "pending");
+      var tok = rowData.token_label || rowData.customer_name || "Vasudha Order";
+      var svc = rowData.service_type || "कार्य अपडेट";
+
+      if (!hasInitializedOrderBaseline) {
+        if (idKey) seenOrderStatuses[idKey] = stKey;
+        return;
+      }
+
+      if (eventType === "INSERT") {
+        if (idKey && seenOrderStatuses[idKey]) return;
+        if (idKey) seenOrderStatuses[idKey] = stKey;
+        sendBackgroundAndPopupAlert("🆕 नया कार्य (Admin): " + tok, svc);
+      } else if (eventType === "UPDATE") {
+        var prevSt = idKey ? seenOrderStatuses[idKey] : "";
+        if (idKey) seenOrderStatuses[idKey] = stKey;
+        if (prevSt === stKey) return;
+        if (stKey === "completed") {
+          sendBackgroundAndPopupAlert("✅ कार्य पूर्ण (Operator): " + tok, "रसीद तैयार है — डाउनलोड करने के लिए खोलें");
+        } else if (stKey === "hold") {
+          sendBackgroundAndPopupAlert("⚠️ कार्य Hold पर (Admin Query): " + tok, rowData.notes || "Admin ने दस्तावेज पर टिप्पणी भेजी है");
+        }
+      }
+    }
+
+    async function pollOrdersAndTriggerSounds() {
+      if (!sb || !navigator.onLine) return;
+      try {
+        var res = await sb.from("vasudha_orders").select("*").order("created_at", { ascending: false }).limit(80);
+        if (!res.error && Array.isArray(res.data)) {
+          var rows = res.data.slice().reverse();
+          rows.forEach(function (row) {
+            var k = String(row.id || "");
+            if (!k) return;
+            if (!hasInitializedOrderBaseline) {
+              seenOrderStatuses[k] = String(row.status || "pending");
+            } else if (!seenOrderStatuses.hasOwnProperty(k)) {
+              triggerCrossEndSoundForOrder("INSERT", row);
+            } else if (seenOrderStatuses[k] !== String(row.status || "pending")) {
+              triggerCrossEndSoundForOrder("UPDATE", row);
+            }
+          });
+          hasInitializedOrderBaseline = true;
+          liveOrders = res.data;
+          renderLiveDeskLists();
+        }
+      } catch (e) {}
+    }
+
     if (sb) {
-      fetchLiveDeskOrders();
+      pollOrdersAndTriggerSounds();
       setInterval(function () { if (navigator.onLine) flushOfflineQueue(); }, 4000);
+      setInterval(function () { if (navigator.onLine) pollOrdersAndTriggerSounds(); }, 4000);
       sb.channel('vasudha-todos-live').on('postgres_changes',{event:'*',schema:'public',table:'vasudha_todos'},function(){fetchTodoItems()}).subscribe();
       sb.channel('vasudha-main-live')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'vasudha_orders' }, function (payload) {
           fetchLiveDeskOrders();
           if (payload.eventType === 'INSERT') {
-            sendBackgroundAndPopupAlert('🆕 नया कार्य (Admin): ' + (payload.new.token_label || 'Vasudha Order'), payload.new.service_type || 'नया आवेदन प्राप्त हुआ है');
+            triggerCrossEndSoundForOrder('INSERT', payload.new);
           } else if (payload.eventType === 'UPDATE') {
-            if (payload.new.status === 'completed') {
-              sendBackgroundAndPopupAlert('✅ कार्य पूर्ण (Operator): ' + (payload.new.token_label || 'Vasudha Order'), 'रसीद तैयार है — डाउनलोड करने के लिए खोलें');
-            } else if (payload.new.status === 'hold') {
-              sendBackgroundAndPopupAlert('⚠️ कार्य Hold पर (Admin Query): ' + (payload.new.token_label || 'Vasudha Order'), payload.new.notes || 'Admin ने दस्तावेज पर टिप्पणी भेजी है');
-            }
+            triggerCrossEndSoundForOrder('UPDATE', payload.new);
           }
         }).subscribe();
     }
-  </script>
+    </script>
 
   <div id="todoFullScreenModal">
     <div class="todo-fs-header">
