@@ -134,14 +134,31 @@
     }
   </style>
 </head>
-<body class="mode-card">
-  <div class="card">
-    <div class="nav-bar">
-      <a href="?">Home</a>
-      <a href="?page=tools">tools</a>
-      <a href="?page=aadhar" class="active">ADHAR / PAN / RATION A4</a>
-      <a href="?page=passport">Passport 4×6</a>
+<body style="background:#eef2f6;margin:0;padding:0;display:block;color:#1e293b;">
+  <div style="background:linear-gradient(135deg,#0d6efd,#0b5ed7);color:#fff;padding:12px 14px 14px;border-radius:0 0 20px 20px;box-shadow:0 4px 15px rgba(13,110,253,0.25);margin-bottom:14px;">
+    <div style="max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <img src="https://lh3.googleusercontent.com/d/1_HuK6cSbUY8NRMBwvvO7feSnNOowD42v" style="width:46px;height:46px;object-fit:contain;background:#fff;border-radius:50%;padding:3px;" alt="वसुधा केंद्र लोगो">
+          <div>
+            <div style="font-size:19px;font-weight:800;line-height:1.15;">वसुधा केंद्र</div>
+            <div style="font-size:11px;opacity:0.95;">अकबरपुर, पूर्णिया | ऑनलाइन एवं इंस्टेंट प्रिंट डेस्क</div>
+          </div>
+        </div>
+        <span style="font-size:10.5px;font-weight:800;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,0.22);color:#fff;">🪪 ADHAR / PAN A4</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;background:rgba(255,255,255,0.14);padding:6px;border-radius:12px;border:1px solid rgba(255,255,255,0.22);">
+        <a href="index.html" style="flex:1 1 30%;min-width:105px;text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 6px;border-radius:8px;font-size:12px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;">📝 नया आवेदन करें</a>
+        <a href="index.html#billing" style="flex:1 1 30%;min-width:105px;text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 6px;border-radius:8px;font-size:12px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;">🧾 नया बिलिंग करें</a>
+        <a href="index.html#track" style="flex:1 1 30%;min-width:105px;text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 6px;border-radius:8px;font-size:12px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;">🔍 स्थिति जांचें</a>
+        <a href="adhar.html" style="flex:1 1 30%;min-width:105px;text-align:center;background:#fff;color:#0d6efd;padding:8px 6px;border-radius:8px;font-size:12px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.12);">🪪 आधार/पैन A4</a>
+        <a href="passport.html" style="flex:1 1 30%;min-width:105px;text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 6px;border-radius:8px;font-size:12px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;">📸 फोटो स्टूडियो</a>
+        <a href="tools.html" style="flex:1 1 30%;min-width:105px;text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 6px;border-radius:8px;font-size:12px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;">🛠️ टूल्स डेस्क</a>
+      </div>
     </div>
+  </div>
+  <div style="padding:0 12px 30px;display:flex;justify-content:center;">
+  <div class="card">
     <h2>🆔 आधार, पैन एवं राशन/पासबुक A4 प्रिंटिंग</h2>
     <p>ऑटो-क्रॉप, 4-Corner Deskew, e-Aadhaar Auto-Split, Laser Toner Clean एवं KB/MB साइज़ कंट्रोल प्रिंटिंग।</p>
 
@@ -214,24 +231,7 @@
       <button type="button" id="btnPrintSubmit" class="btn-submit" onclick="submitAndPrint()">🖨️ A4 शीट पर प्रिंट निकालें</button>
       <button type="button" id="btnShareSheet" class="btn-share-sheet" onclick="openExportDownloadModal()">📤 डाउनलोड / शेयर (PDF/JPG/PNG)</button>
     </div>
-    <div id="aR2StatusBox" style="display:none;margin-top:10px;background:#eff6ff;border:1.5px solid #93c5fd;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:800;color:#1e3a8a;">
-      <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
-        <span id="aR2StatusText">☁️ Cloudflare R2 में अपलोड हो रहा है...</span>
-        <span id="aR2StatusPct">0%</span>
-      </div>
-      <div style="width:100%;height:8px;background:#dbeafe;border-radius:99px;overflow:hidden;">
-        <div id="aR2StatusBar" style="width:0%;height:100%;background:linear-gradient(90deg,#0d6efd,#10b981);transition:width 0.15s ease;"></div>
-      </div>
-    </div>
-    <div style="margin-top:14px;padding-top:12px;border-top:1.5px dashed #cbd5e1;">
-      <div style="font-size:13px;font-weight:800;color:#0f172a;margin-bottom:6px;">☁️ A4 Card / Doc R2 संग्रह (सर्च / प्रीव्यू / डाउनलोड)</div>
-      <div style="display:flex;gap:6px;">
-        <input type="text" id="aR2SearchInput" placeholder="फ़ाइल नाम या प्रकार से खोजें..." onkeydown="if(event.key==='Enter'){event.preventDefault();searchAdharR2();}" style="flex:1;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13px;font-weight:600;">
-        <button type="button" onclick="searchAdharR2()" style="background:#0d6efd;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;">🔍 खोजें</button>
-        <button type="button" onclick="document.getElementById('aR2SearchInput').value='';loadAdharR2List('');" style="background:#e2e8f0;color:#1e293b;border:none;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:700;cursor:pointer;">सभी</button>
-      </div>
-      <div id="aR2Results" style="margin-top:8px;"></div>
-    </div>
+  </div>
   </div>
 
   <div id="exportModal">
@@ -973,7 +973,6 @@
         if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:currentExportFileName});return;}catch(e){if(e&&e.name==='AbortError')return;}}
       }
       const url=URL.createObjectURL(currentExportBlob),a=document.createElement('a');a.href=url;a.download=currentExportFileName;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(url),2000);
-      if(navigator.onLine){uploadBlobToAdharR2(currentExportBlob,currentExportFileName).catch(function(e){console.warn("Adhar R2 upload:",e);});}
     }
 
     function submitAndPrint(){
@@ -1024,103 +1023,6 @@
       const items=(e.clipboardData||e.originalEvent.clipboardData).items;
       for(let item of items)if(item.type.indexOf('image')!==-1){const f=document.getElementById('docFormat').value;processFile(item.getAsFile(),(f==='full-a4'||!docs.front)?'front':'back');break;}
     });
-
-    const ADHAR_R2_WORKER = "https://vasudha-r2-worker.vasudhacentral.workers.dev";
-    const ADHAR_R2_BUCKET = "vasudha-permanent";
-    const ADHAR_R2_PREFIX = "a4-cards/";
-
-    function setAdharR2Progress(pct, label) {
-      var box = document.getElementById("aR2StatusBox");
-      var bar = document.getElementById("aR2StatusBar");
-      var pctEl = document.getElementById("aR2StatusPct");
-      var txtEl = document.getElementById("aR2StatusText");
-      if (!box) return;
-      box.style.display = "block";
-      var p = Math.max(0, Math.min(100, Math.round(pct)));
-      if (bar) bar.style.width = p + "%";
-      if (pctEl) pctEl.innerText = p + "%";
-      if (txtEl && label) txtEl.innerText = label;
-    }
-
-    function uploadBlobToAdharR2(blob, fileName) {
-      return new Promise(function(resolve, reject) {
-        var reader = new FileReader();
-        reader.onload = function() {
-          var key = ADHAR_R2_PREFIX + fileName;
-          var payload = JSON.stringify({
-            bucket: ADHAR_R2_BUCKET,
-            key: key,
-            fileName: fileName,
-            contentType: blob.type || "application/octet-stream",
-            searchText: fileName,
-            uploadedAt: new Date().toISOString(),
-            base64Data: reader.result
-          });
-          var xhr = new XMLHttpRequest();
-          xhr.open("POST", ADHAR_R2_WORKER + "/upload", true);
-          xhr.setRequestHeader("Content-Type", "application/json");
-          setAdharR2Progress(5, "☁️ R2 में अपलोड हो रहा है: " + fileName);
-          xhr.upload.onprogress = function(e) {
-            if (e.lengthComputable) {
-              setAdharR2Progress(Math.min(98, Math.max(5, Math.round((e.loaded / e.total) * 98))), "☁️ R2 अपलोड: " + fileName);
-            }
-          };
-          xhr.onload = function() {
-            if (xhr.status >= 200 && xhr.status < 300) {
-              setAdharR2Progress(100, "✅ R2 में सेव हो गया: " + fileName);
-              loadAdharR2List(document.getElementById("aR2SearchInput") ? document.getElementById("aR2SearchInput").value : "");
-              resolve(true);
-            } else {
-              reject(new Error("HTTP " + xhr.status));
-            }
-          };
-          xhr.onerror = function() { reject(new Error("Network error")); };
-          xhr.send(payload);
-        };
-        reader.readAsDataURL(blob);
-      });
-    }
-
-    async function loadAdharR2List(qText) {
-      var box = document.getElementById("aR2Results");
-      if (!box) return;
-      var q = String(qText || "").trim().toLowerCase();
-      try {
-        var url = ADHAR_R2_WORKER + "/list?bucket=" + encodeURIComponent(ADHAR_R2_BUCKET) + "&prefix=" + encodeURIComponent(ADHAR_R2_PREFIX) + "&t=" + Date.now();
-        var r = await fetch(url, { cache: "no-store" });
-        if (!r.ok) return;
-        var d = await r.json();
-        var items = (Array.isArray(d.items) ? d.items : []).filter(function(it) {
-          var n = String(it.fileName || it.key || "");
-          return !q || n.toLowerCase().indexOf(q) !== -1;
-        });
-        if (!items.length) {
-          box.innerHTML = '<div style="font-size:11.5px;color:#64748b;">कोई सेव A4 कार्ड/दस्तावेज नहीं मिला।</div>';
-          return;
-        }
-        box.innerHTML = items.slice(0, 10).map(function(it) {
-          var name = it.fileName || String(it.key || "").split("/").pop() || "card.pdf";
-          var key = it.key || (ADHAR_R2_PREFIX + name);
-          var fUrl = it.url || (ADHAR_R2_WORKER + "/file?key=" + encodeURIComponent(key));
-          var dlUrl = fUrl.indexOf("?") !== -1 ? (fUrl + "&download=1") : (fUrl + "?download=1");
-          return '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:7px 9px;display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;">' +
-            '<span style="font-size:12px;font-weight:700;color:#0f172a;word-break:break-all;">📄 ' + name + '</span>' +
-            '<div style="display:flex;gap:5px;">' +
-              '<a href="' + fUrl + '" target="_blank" style="background:#0284c7;color:#fff;text-decoration:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;">👁 प्रीव्यू</a>' +
-              '<a href="' + dlUrl + '" download="' + name + '" target="_blank" style="background:#10b981;color:#fff;text-decoration:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;">⬇ डाउनलोड</a>' +
-            '</div>' +
-          '</div>';
-        }).join("");
-      } catch (e) {}
-    }
-
-    function searchAdharR2() {
-      var v = document.getElementById("aR2SearchInput") ? document.getElementById("aR2SearchInput").value : "";
-      loadAdharR2List(v);
-    }
-
-    window.addEventListener("load", function() { loadAdharR2List(""); });
-
   </script>
 </body>
 </html>
