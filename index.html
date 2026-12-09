@@ -240,6 +240,16 @@
     .todo-meta { font-size: 10px; opacity: 0.8; margin-top: 2px; font-weight: 600; }
     .todo-del-btn { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 6px; width: 24px; height: 24px; font-size: 12px; font-weight: 800; cursor: pointer; flex-shrink: 0; }
 
+
+    .btn-clicked-flash {
+      background-color: #1d4ed8 !important;
+      background-image: none !important;
+      color: #ffffff !important;
+      border-color: #93c5fd !important;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.35) !important;
+      transform: scale(0.985);
+      transition: all 0.15s ease !important;
+    }
   </style>
 </head>
 <body onclick="unlockAudioContext()">
@@ -2675,10 +2685,46 @@ async function runBillDownloadPortalSearch(showAll, inputId, resultBoxId) {
   }
 }
 
-const VR_CREDS_KEY = "vasudha_rules_auth_v1";
-const VR_SESSION_KEY = "vasudha_rules_unlocked_v1";
-const VR_NOTES_KEY = "vasudha_rules_notes_v1";
-const VR_CLOUD_KEY = "shared-state/vasudha_rules_meta.json";
+const VR_CREDS_KEY = "vasudha_rules_auth_v2";
+const VR_SESSION_KEY = "vasudha_rules_unlocked_v2";
+const VR_NOTES_KEY = "vasudha_rules_notes_list_v2";
+const VR_CLOUD_KEY = "shared-state/vasudha_rules_meta_v2.json";
+
+const VASUDHA_SECURITY_QUESTIONS = [
+  "1. आपके पिताजी का नाम क्या है? (What is your father's name?)",
+  "2. आपकी माताजी का नाम क्या है? (What is your mother's name?)",
+  "3. आपके जन्म स्थान / गाँव का नाम क्या है? (What is your birth village/town?)",
+  "4. आपके पहले स्कूल का नाम क्या था? (What was your first school's name?)",
+  "5. आपका पसंदीदा रंग कौन सा है? (What is your favorite color?)",
+  "6. आपके बचपन के सबसे अच्छे दोस्त का नाम क्या है? (Childhood best friend's name?)",
+  "7. आपकी पहली बाइक या गाड़ी का नंबर क्या है? (First vehicle number?)",
+  "8. आपका पसंदीदा भोजन / मिठाई क्या है? (What is your favorite food/sweet?)",
+  "9. आपके पालतू जानवर का नाम क्या है? (What is your pet's name?)",
+  "10. आपका गुप्त लकी नंबर या कोड शब्द क्या है? (What is your secret lucky word/number?)"
+];
+
+function populateSecurityQuestionDropdowns() {
+  ["vrSetupQuestion", "vrForgotQuestionSelect", "vrUpdateQuestion"].forEach(function(id) {
+    var sel = document.getElementById(id);
+    if (!sel) return;
+    sel.innerHTML = VASUDHA_SECURITY_QUESTIONS.map(function(q) {
+      var esc = q.replace(/"/g, "&quot;");
+      return '<option value="' + esc + '">' + q + '</option>';
+    }).join("");
+  });
+}
+
+function togglePasswordEye(inputId, btnEl) {
+  var inp = document.getElementById(inputId);
+  if (!inp) return;
+  if (inp.type === "password") {
+    inp.type = "text";
+    if (btnEl) btnEl.innerText = "🙈";
+  } else {
+    inp.type = "password";
+    if (btnEl) btnEl.innerText = "👁️";
+  }
+}
 
 function getVasudhaAuthRecord() {
   try {
@@ -2688,15 +2734,30 @@ function getVasudhaAuthRecord() {
   }
 }
 
-async function syncVasudhaRulesCloud(authObj, notesText) {
+function getVasudhaNotesArray() {
+  try {
+    var arr = JSON.parse(localStorage.getItem(VR_NOTES_KEY) || "[]");
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveVasudhaNotesArray(arr) {
+  try {
+    localStorage.setItem(VR_NOTES_KEY, JSON.stringify(arr || []));
+  } catch (e) {}
+}
+
+async function syncVasudhaRulesCloud(authObj, notesArr) {
   if (!navigator.onLine) return;
   try {
     var payload = JSON.stringify({
-      userId: "Vasudha",
+      username: authObj ? authObj.username : "",
       password: authObj ? authObj.password : "",
       question: authObj ? authObj.question : "",
       answer: authObj ? authObj.answer : "",
-      notes: notesText || ""
+      notesList: Array.isArray(notesArr) ? notesArr : getVasudhaNotesArray()
     });
     var b64 = "data:application/json;base64," + btoa(unescape(encodeURIComponent(payload)));
     await fetch(BILLING_R2_WORKER_URL + "/upload", {
@@ -2705,7 +2766,7 @@ async function syncVasudhaRulesCloud(authObj, notesText) {
       body: JSON.stringify({
         bucket: BILLING_R2_BUCKET,
         key: VR_CLOUD_KEY,
-        fileName: "vasudha_rules_meta.json",
+        fileName: "vasudha_rules_meta_v2.json",
         contentType: "application/json",
         uploadedAt: new Date().toISOString(),
         base64Data: b64
@@ -2720,15 +2781,16 @@ async function pullVasudhaRulesCloudIfNeeded() {
     var r = await fetch(BILLING_R2_WORKER_URL + "/file?key=" + encodeURIComponent(VR_CLOUD_KEY) + "&t=" + Date.now(), { cache: "no-store" });
     if (!r.ok) return;
     var data = await r.json();
-    if (data && data.password && !getVasudhaAuthRecord()) {
+    if (data && data.username && data.password && !getVasudhaAuthRecord()) {
       localStorage.setItem(VR_CREDS_KEY, JSON.stringify({
+        username: data.username,
         password: data.password,
-        question: data.question || "",
+        question: data.question || VASUDHA_SECURITY_QUESTIONS[0],
         answer: data.answer || ""
       }));
     }
-    if (data && typeof data.notes === "string" && !localStorage.getItem(VR_NOTES_KEY)) {
-      localStorage.setItem(VR_NOTES_KEY, data.notes);
+    if (data && Array.isArray(data.notesList) && getVasudhaNotesArray().length === 0) {
+      saveVasudhaNotesArray(data.notesList);
     }
   } catch (e) {}
 }
@@ -2744,19 +2806,27 @@ function showVasudhaSubScreen(mode) {
   if (fErr) fErr.style.display = "none";
 }
 
+function toggleVrSecurityDrawer() {
+  var d = document.getElementById("vrSecuritySettingsDrawer");
+  if (!d) return;
+  d.style.display = (d.style.display === "none" || !d.style.display) ? "block" : "none";
+}
+
 async function openVasudhaRulesModal() {
+  populateSecurityQuestionDropdowns();
   await pullVasudhaRulesCloudIfNeeded();
   var modal = document.getElementById("vasudhaRulesModal");
   if (!modal) return;
   modal.style.display = "flex";
   var auth = getVasudhaAuthRecord();
   var unlocked = (sessionStorage.getItem(VR_SESSION_KEY) === "1");
-  if (!auth || !auth.password) {
+  if (!auth || !auth.username || !auth.password) {
     showVasudhaSubScreen("setup");
   } else if (unlocked) {
     populateUnlockedRulesScreen(auth);
     showVasudhaSubScreen("unlocked");
   } else {
+    document.getElementById("vrLoginUserInput").value = "";
     document.getElementById("vrLoginPassInput").value = "";
     showVasudhaSubScreen("login");
   }
@@ -2768,62 +2838,61 @@ function closeVasudhaRulesModal() {
 }
 
 function populateUnlockedRulesScreen(auth) {
-  var savedNote = localStorage.getItem(VR_NOTES_KEY) || "";
-  var ta = document.getElementById("vrNotesTextarea");
-  if (ta) ta.value = savedNote;
-  var qInp = document.getElementById("vrUpdateQuestion");
-  var aInp = document.getElementById("vrUpdateAnswer");
-  var pInp = document.getElementById("vrUpdateNewPass");
-  if (pInp) pInp.value = "";
-  if (qInp) qInp.value = (auth && auth.question) || "";
-  if (aInp) aInp.value = (auth && auth.answer) || "";
-  var sbB = document.getElementById("vrNoteSavedBanner");
-  if (sbB) sbB.style.display = "none";
+  var badge = document.getElementById("vrWelcomeUserBadge");
+  if (badge) badge.innerText = "👤 User: " + ((auth && auth.username) || "Vasudha");
+  var drawer = document.getElementById("vrSecuritySettingsDrawer");
+  if (drawer) drawer.style.display = "none";
+  var qSel = document.getElementById("vrUpdateQuestion");
+  if (qSel && auth && auth.question) qSel.value = auth.question;
+  cancelEditVasudhaNote();
+  renderVasudhaNotesList();
 }
 
 function saveInitialVasudhaCredentials() {
+  var user = (document.getElementById("vrSetupUser").value || "").trim();
   var pass = (document.getElementById("vrSetupPass").value || "").trim();
   var ques = (document.getElementById("vrSetupQuestion").value || "").trim();
   var ans = (document.getElementById("vrSetupAnswer").value || "").trim();
-  if (!pass || !ques || !ans) {
-    alert("कृपया पासवर्ड, सुरक्षा प्रश्न और उत्तर तीनों भरें!");
+  if (!user || !pass || !ques || !ans) {
+    alert("कृपया Username, पासवर्ड, सुरक्षा प्रश्न और उत्तर सभी भरें!");
     return;
   }
-  var rec = { password: pass, question: ques, answer: ans.toLowerCase() };
+  var rec = { username: user, password: pass, question: ques, answer: ans.toLowerCase() };
   localStorage.setItem(VR_CREDS_KEY, JSON.stringify(rec));
   sessionStorage.setItem(VR_SESSION_KEY, "1");
-  syncVasudhaRulesCloud(rec, localStorage.getItem(VR_NOTES_KEY) || "");
+  syncVasudhaRulesCloud(rec, getVasudhaNotesArray());
   populateUnlockedRulesScreen(rec);
   showVasudhaSubScreen("unlocked");
 }
 
 function submitVasudhaRulesLogin() {
   var auth = getVasudhaAuthRecord();
-  var entered = (document.getElementById("vrLoginPassInput").value || "").trim();
+  var enteredUser = (document.getElementById("vrLoginUserInput").value || "").trim();
+  var enteredPass = (document.getElementById("vrLoginPassInput").value || "").trim();
   var errBox = document.getElementById("vrLoginErrorMsg");
   if (!auth) {
     showVasudhaSubScreen("setup");
     return;
   }
-  if (entered === auth.password) {
+  if (enteredUser.toLowerCase() === String(auth.username || "").toLowerCase() && enteredPass === auth.password) {
     sessionStorage.setItem(VR_SESSION_KEY, "1");
     populateUnlockedRulesScreen(auth);
     showVasudhaSubScreen("unlocked");
   } else {
     if (errBox) {
       errBox.style.display = "block";
-      errBox.innerText = "❌ पासवर्ड मैच नहीं हुआ! सही पासवर्ड डालें या 'पासवर्ड रीसेट' पर क्लिक करें।";
+      errBox.innerText = "❌ Username या पासवर्ड गलत है! सही विवरण डालें या 'पासवर्ड रीसेट' पर क्लिक करें।";
     }
   }
 }
 
 function openVasudhaForgotView() {
+  populateSecurityQuestionDropdowns();
   var auth = getVasudhaAuthRecord();
   if (!auth || !auth.question) {
     showVasudhaSubScreen("setup");
     return;
   }
-  document.getElementById("vrSecurityQuestionDisplay").innerText = auth.question;
   document.getElementById("vrForgotAnswerInput").value = "";
   document.getElementById("vrForgotNewPassInput").value = "";
   showVasudhaSubScreen("forgot");
@@ -2831,14 +2900,15 @@ function openVasudhaForgotView() {
 
 function verifySecurityAndChangePass() {
   var auth = getVasudhaAuthRecord();
+  var selectedQ = (document.getElementById("vrForgotQuestionSelect").value || "").trim();
   var ans = (document.getElementById("vrForgotAnswerInput").value || "").trim().toLowerCase();
   var newPass = (document.getElementById("vrForgotNewPassInput").value || "").trim();
   var errBox = document.getElementById("vrForgotErrorMsg");
   if (!auth) return;
-  if (!ans || ans !== String(auth.answer || "").trim().toLowerCase()) {
+  if (selectedQ !== auth.question || !ans || ans !== String(auth.answer || "").trim().toLowerCase()) {
     if (errBox) {
       errBox.style.display = "block";
-      errBox.innerText = "❌ सुरक्षा प्रश्न का उत्तर सही नहीं है!";
+      errBox.innerText = "❌ चुना हुआ सुरक्षा प्रश्न या उत्तर मेल नहीं खाया!";
     }
     return;
   }
@@ -2852,36 +2922,161 @@ function verifySecurityAndChangePass() {
   auth.password = newPass;
   localStorage.setItem(VR_CREDS_KEY, JSON.stringify(auth));
   sessionStorage.setItem(VR_SESSION_KEY, "1");
-  syncVasudhaRulesCloud(auth, localStorage.getItem(VR_NOTES_KEY) || "");
-  alert("✅ पासवर्ड सफलतापूर्वक बदल गया है! अब नए पासवर्ड से लॉगिन हो गया है।");
+  syncVasudhaRulesCloud(auth, getVasudhaNotesArray());
+  alert("✅ पासवर्ड बदल गया है! अब नए पासवर्ड से लॉगिन हो गया है।");
   populateUnlockedRulesScreen(auth);
   showVasudhaSubScreen("unlocked");
 }
 
-function saveVasudhaRulesNote() {
-  var noteText = document.getElementById("vrNotesTextarea").value || "";
-  localStorage.setItem(VR_NOTES_KEY, noteText);
-  syncVasudhaRulesCloud(getVasudhaAuthRecord(), noteText);
-  var b = document.getElementById("vrNoteSavedBanner");
-  if (b) b.style.display = "block";
+function saveStructuredVasudhaNote() {
+  var editId = (document.getElementById("vrEditingNoteId").value || "").trim();
+  var header = (document.getElementById("vrNoteHeaderInput").value || "").trim();
+  var body = (document.getElementById("vrNoteBodyInput").value || "").trim();
+  if (!header && !body) {
+    alert("कृपया नोट का Header या विवरण लिखें!");
+    return;
+  }
+  var list = getVasudhaNotesArray();
+  var nowStr = new Date().toLocaleString("hi-IN");
+  if (editId) {
+    list = list.map(function(n) {
+      if (String(n.id) === editId) {
+        return { id: n.id, header: header || "बिना शीर्षक नोट", body: body, updatedAt: nowStr };
+      }
+      return n;
+    });
+  } else {
+    list.push({
+      id: "note_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+      header: header || "नियम / नोट #" + (list.length + 1),
+      body: body,
+      updatedAt: nowStr
+    });
+  }
+  saveVasudhaNotesArray(list);
+  syncVasudhaRulesCloud(getVasudhaAuthRecord(), list);
+  cancelEditVasudhaNote();
+  renderVasudhaNotesList();
+}
+
+function editVasudhaNoteById(noteId) {
+  var list = getVasudhaNotesArray();
+  var found = list.find(function(n) { return String(n.id) === String(noteId); });
+  if (!found) return;
+  document.getElementById("vrEditingNoteId").value = found.id;
+  document.getElementById("vrNoteHeaderInput").value = found.header || "";
+  document.getElementById("vrNoteBodyInput").value = found.body || "";
+  document.getElementById("vrNoteFormHeading").innerText = "✏️ नोट एडिट करें";
+  document.getElementById("vrSaveNoteBtn").innerText = "✅ बदलाव सेव करें";
+  document.getElementById("vrCancelEditBtn").style.display = "inline-block";
+  document.getElementById("vrNoteHeaderInput").focus();
+}
+
+function cancelEditVasudhaNote() {
+  var eEl = document.getElementById("vrEditingNoteId");
+  if (eEl) eEl.value = "";
+  var hEl = document.getElementById("vrNoteHeaderInput");
+  if (hEl) hEl.value = "";
+  var bEl = document.getElementById("vrNoteBodyInput");
+  if (bEl) bEl.value = "";
+  var hd = document.getElementById("vrNoteFormHeading");
+  if (hd) hd.innerText = "➕ नया नियम / नोट जोड़ें (Header सहित)";
+  var sbBtn = document.getElementById("vrSaveNoteBtn");
+  if (sbBtn) sbBtn.innerText = "💾 नंबर सहित सेव करें";
+  var cBtn = document.getElementById("vrCancelEditBtn");
+  if (cBtn) cBtn.style.display = "none";
+}
+
+function deleteVasudhaNoteById(noteId) {
+  if (!confirm("क्या आप इस नोट को हटाना चाहते हैं?")) return;
+  var list = getVasudhaNotesArray().filter(function(n) { return String(n.id) !== String(noteId); });
+  saveVasudhaNotesArray(list);
+  syncVasudhaRulesCloud(getVasudhaAuthRecord(), list);
+  renderVasudhaNotesList();
+}
+
+function jumpToVasudhaNoteCard(noteId) {
+  var el = document.getElementById("vrNoteCard_" + noteId);
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.style.borderColor = "#0d6efd";
+  el.style.background = "#eff6ff";
+  setTimeout(function() {
+    el.style.borderColor = "#cbd5e1";
+    el.style.background = "#fff";
+  }, 1400);
+}
+
+function renderVasudhaNotesList() {
+  var container = document.getElementById("vrStructuredNotesList");
+  if (!container) return;
+  var q = String((document.getElementById("vrNotesSearchInput") || {}).value || "").trim().toLowerCase();
+  var allNotes = getVasudhaNotesArray();
+
+  var indexed = allNotes.map(function(item, idx) {
+    return { num: idx + 1, item: item };
+  });
+
+  var filtered = q
+    ? indexed.filter(function(entry) {
+        var hay = ((entry.item.header || "") + " " + (entry.item.body || "") + " " + entry.num).toLowerCase();
+        return hay.indexOf(q) !== -1;
+      })
+    : indexed;
+
+  if (!filtered.length) {
+    container.innerHTML = '<div style="font-size:12px;color:#64748b;text-align:center;padding:10px 0;">कोई नोट नहीं मिला।</div>';
+    return;
+  }
+
+  var quickChips = q
+    ? ('<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">' +
+        filtered.map(function(entry) {
+          var sid = String(entry.item.id).replace(/'/g, "");
+          return '<button type="button" onclick="jumpToVasudhaNoteCard(\'' + sid + '\')" style="background:#dbeafe;color:#1e40af;border:1px solid #93c5fd;border-radius:99px;padding:3px 9px;font-size:11px;font-weight:800;cursor:pointer;">↪ #' + entry.num + ' ' + escapeHtmlSafe(entry.item.header) + '</button>';
+        }).join("") +
+      '</div>')
+    : '';
+
+  container.innerHTML = quickChips + filtered.map(function(entry) {
+    var n = entry.item;
+    var sid = String(n.id).replace(/'/g, "");
+    return '<div id="vrNoteCard_' + sid + '" style="background:#fff;border:1.5px solid #cbd5e1;border-radius:10px;padding:10px;margin-bottom:8px;transition:all 0.25s ease;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">' +
+        '<div style="font-size:13.5px;font-weight:800;color:#0d6efd;">#' + entry.num + '. ' + escapeHtmlSafe(n.header || "नोट") + '</div>' +
+        '<div style="display:flex;gap:4px;flex-shrink:0;">' +
+          '<button type="button" onclick="editVasudhaNoteById(\'' + sid + '\')" style="background:#e0f2fe;color:#0369a1;border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer;">✏️ Edit</button>' +
+          '<button type="button" onclick="deleteVasudhaNoteById(\'' + sid + '\')" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:6px;padding:4px 7px;font-size:11px;font-weight:800;cursor:pointer;">✕</button>' +
+        '</div>' +
+      '</div>' +
+      (n.body ? ('<div style="font-size:12.5px;color:#1e293b;margin-top:5px;white-space:pre-wrap;line-height:1.45;">' + escapeHtmlSafe(n.body) + '</div>') : '') +
+      (n.updatedAt ? ('<div style="font-size:10.5px;color:#64748b;margin-top:5px;">🕒 ' + escapeHtmlSafe(n.updatedAt) + '</div>') : '') +
+    '</div>';
+  }).join("");
 }
 
 function updateVasudhaCredentials() {
-  var auth = getVasudhaAuthRecord() || { password: "", question: "", answer: "" };
+  var auth = getVasudhaAuthRecord() || { username: "Vasudha", password: "", question: VASUDHA_SECURITY_QUESTIONS[0], answer: "" };
+  var nu = (document.getElementById("vrUpdateUser").value || "").trim();
   var np = (document.getElementById("vrUpdateNewPass").value || "").trim();
   var nq = (document.getElementById("vrUpdateQuestion").value || "").trim();
   var na = (document.getElementById("vrUpdateAnswer").value || "").trim();
+  if (nu) auth.username = nu;
   if (np) auth.password = np;
   if (nq) auth.question = nq;
   if (na) auth.answer = na.toLowerCase();
   localStorage.setItem(VR_CREDS_KEY, JSON.stringify(auth));
-  syncVasudhaRulesCloud(auth, localStorage.getItem(VR_NOTES_KEY) || "");
+  syncVasudhaRulesCloud(auth, getVasudhaNotesArray());
+  document.getElementById("vrUpdateUser").value = "";
   document.getElementById("vrUpdateNewPass").value = "";
-  alert("✅ पासवर्ड व सुरक्षा प्रश्न अपडेट हो गया!");
+  document.getElementById("vrUpdateAnswer").value = "";
+  populateUnlockedRulesScreen(auth);
+  alert("✅ Username, पासवर्ड व सुरक्षा प्रश्न अपडेट हो गया!");
 }
 
 function lockVasudhaRulesSession() {
   sessionStorage.removeItem(VR_SESSION_KEY);
+  document.getElementById("vrLoginUserInput").value = "";
   document.getElementById("vrLoginPassInput").value = "";
   showVasudhaSubScreen("login");
 }
@@ -3616,6 +3811,17 @@ function updateOnlineStatus() {
           }
         }).subscribe();
     }
+
+    document.addEventListener("click", function (e) {
+      var targetBtn = e.target.closest("button, .touch-upload-btn, .app-tab, .desk-sub-btn, label[onclick], label[for]");
+      if (!targetBtn) return;
+      if (targetBtn.id === "tabApply" || targetBtn.id === "tabBilling" || targetBtn.id === "tabTrack") return;
+      targetBtn.classList.add("btn-clicked-flash");
+      setTimeout(function () {
+        targetBtn.classList.remove("btn-clicked-flash");
+      }, 650);
+    }, true);
+
     </script>
 
   <div id="todoFullScreenModal">
@@ -3640,51 +3846,78 @@ function updateOnlineStatus() {
 
 
   <div id="vasudhaRulesModal" onclick="if(event.target===this)closeVasudhaRulesModal()" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.88);z-index:99999;justify-content:center;align-items:center;padding:12px;">
-    <div style="width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;background:#fff;border-radius:16px;padding:16px;box-shadow:0 15px 35px rgba(0,0,0,0.35);">
+    <div style="width:100%;max-width:560px;max-height:92dvh;overflow-y:auto;background:#fff;border-radius:16px;padding:16px;box-shadow:0 15px 35px rgba(0,0,0,0.35);">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;">
         <h3 style="margin:0;font-size:16px;font-weight:800;color:#0f172a;">📝 नियम व नोट (Vasudha Portal)</h3>
         <button type="button" onclick="closeVasudhaRulesModal()" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:8px;padding:5px 10px;font-weight:800;cursor:pointer;">✕ बंद करें</button>
       </div>
 
+      <!-- STEP 1: FIRST-TIME ACCOUNT REGISTRATION (CUSTOM USERNAME + PASSWORD + 10 SECURITY QUESTIONS) -->
       <div id="vrSetupView" style="display:none;">
-        <div style="background:#eff6ff;border:1.5px solid #93c5fd;border-radius:12px;padding:12px;margin-bottom:10px;">
-          <div style="font-size:13.5px;font-weight:800;color:#1e3a8a;margin-bottom:6px;">🆕 पहली बार सुरक्षा प्रश्न व पासवर्ड सेट करें</div>
-          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">User ID</label>
-          <input type="text" value="Vasudha" readonly style="background:#e2e8f0;font-weight:800;margin-bottom:8px;">
-          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">नया पासवर्ड (New Password) *</label>
-          <input type="password" id="vrSetupPass" placeholder="पासवर्ड लिखें..." style="margin-bottom:8px;">
-          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">सुरक्षा प्रश्न (Security Question) *</label>
-          <input type="text" id="vrSetupQuestion" placeholder="उदा. मेरे पिता का नाम क्या है?" style="margin-bottom:8px;">
-          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">सुरक्षा उत्तर (Security Answer) *</label>
-          <input type="text" id="vrSetupAnswer" placeholder="अपना गुप्त उत्तर लिखें..." style="margin-bottom:10px;">
-          <button type="button" onclick="saveInitialVasudhaCredentials()" style="width:100%;background:#10b981;color:#fff;border:none;border-radius:10px;padding:11px;font-size:13.5px;font-weight:800;cursor:pointer;">💾 रजिस्टर व पासवर्ड सेव करें</button>
+        <div style="background:#eff6ff;border:1.5px solid #93c5fd;border-radius:12px;padding:12px;">
+          <div style="font-size:14px;font-weight:800;color:#1e3a8a;margin-bottom:8px;">🆕 नया अकाउंट रजिस्टर करें (Username & Password बनाएं)</div>
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">अपना Username बनाएं *</label>
+          <input type="text" id="vrSetupUser" placeholder="उदा. Vasudha या अपना नाम" autocomplete="off" style="margin-bottom:8px;">
+
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">पासवर्ड बनाएं (Password) *</label>
+          <div style="position:relative;margin-bottom:8px;">
+            <input type="password" id="vrSetupPass" placeholder="पासवर्ड लिखें..." style="padding-right:42px;">
+            <button type="button" onclick="togglePasswordEye('vrSetupPass',this)" title="पासवर्ड देखें / छुपाएं" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:17px;cursor:pointer;padding:2px 4px;">👁️</button>
+          </div>
+
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">सुरक्षा प्रश्न चुनें (10 Security Questions) *</label>
+          <select id="vrSetupQuestion" style="margin-bottom:8px;font-size:13.5px!important;"></select>
+
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">सुरक्षा प्रश्न का उत्तर (Security Answer) *</label>
+          <div style="position:relative;margin-bottom:10px;">
+            <input type="password" id="vrSetupAnswer" placeholder="अपना गुप्त उत्तर लिखें..." style="padding-right:42px;">
+            <button type="button" onclick="togglePasswordEye('vrSetupAnswer',this)" title="उत्तर देखें / छुपाएं" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:17px;cursor:pointer;padding:2px 4px;">👁️</button>
+          </div>
+
+          <button type="button" onclick="saveInitialVasudhaCredentials()" style="width:100%;background:#10b981;color:#fff;border:none;border-radius:10px;padding:11px;font-size:13.5px;font-weight:800;cursor:pointer;">💾 अकाउंट सेव करें व लॉगिन करें</button>
         </div>
       </div>
 
+      <!-- STEP 2: LOGIN SCREEN -->
       <div id="vrLoginView" style="display:none;">
         <div style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:12px;">
-          <div style="font-size:13.5px;font-weight:800;color:#0f172a;margin-bottom:8px;">🔐 Vasudha लॉगिन</div>
-          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">User ID</label>
-          <input type="text" value="Vasudha" readonly style="background:#e2e8f0;font-weight:800;margin-bottom:8px;">
-          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">पासवर्ड (Password)</label>
-          <input type="password" id="vrLoginPassInput" placeholder="पासवर्ड डालें..." onkeydown="if(event.key==='Enter'){event.preventDefault();submitVasudhaRulesLogin();}" style="margin-bottom:10px;">
+          <div style="font-size:14px;font-weight:800;color:#0f172a;margin-bottom:8px;">🔐 अकाउंट लॉगिन करें</div>
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">Username *</label>
+          <input type="text" id="vrLoginUserInput" placeholder="अपना Username लिखें..." autocomplete="off" style="margin-bottom:8px;">
+
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">पासवर्ड (Password) *</label>
+          <div style="position:relative;margin-bottom:10px;">
+            <input type="password" id="vrLoginPassInput" placeholder="पासवर्ड डालें..." onkeydown="if(event.key==='Enter'){event.preventDefault();submitVasudhaRulesLogin();}" style="padding-right:42px;">
+            <button type="button" onclick="togglePasswordEye('vrLoginPassInput',this)" title="पासवर्ड देखें / छुपाएं" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:17px;cursor:pointer;padding:2px 4px;">👁️</button>
+          </div>
+
           <div id="vrLoginErrorMsg" style="display:none;background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:700;margin-bottom:10px;"></div>
           <div style="display:flex;gap:8px;">
             <button type="button" onclick="submitVasudhaRulesLogin()" style="flex:1.4;background:#0d6efd;color:#fff;border:none;border-radius:10px;padding:10px;font-size:13px;font-weight:800;cursor:pointer;">🔓 लॉगिन करें</button>
-            <button type="button" onclick="openVasudhaForgotView()" style="flex:0.9;background:#f59e0b;color:#0f172a;border:none;border-radius:10px;padding:10px;font-size:12.5px;font-weight:800;cursor:pointer;">🔁 पासवर्ड रीसेट</button>
+            <button type="button" onclick="openVasudhaForgotView()" style="flex:0.95;background:#f59e0b;color:#0f172a;border:none;border-radius:10px;padding:10px;font-size:12.5px;font-weight:800;cursor:pointer;">🔁 पासवर्ड रीसेट</button>
           </div>
         </div>
       </div>
 
+      <!-- STEP 3: FORGOT PASSWORD / SECURITY QUESTION RESET (10 QUESTIONS LIST) -->
       <div id="vrForgotView" style="display:none;">
         <div style="background:#fffbeb;border:1.5px solid #fbbf24;border-radius:12px;padding:12px;">
           <div style="font-size:13.5px;font-weight:800;color:#92400e;margin-bottom:6px;">🔁 पासवर्ड रीसेट (Security Question सत्यापन)</div>
-          <div style="font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">सुरक्षा प्रश्न:</div>
-          <div id="vrSecurityQuestionDisplay" style="background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:800;color:#0f172a;margin-bottom:8px;"></div>
-          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">आपका उत्तर (Security Answer) *</label>
-          <input type="text" id="vrForgotAnswerInput" placeholder="रजिस्ट्रेशन के समय दिया गया उत्तर लिखें..." style="margin-bottom:8px;">
-          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">नया पासवर्ड (New Password) *</label>
-          <input type="password" id="vrForgotNewPassInput" placeholder="नया पासवर्ड डालें..." style="margin-bottom:10px;">
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">अपना चुना हुआ सुरक्षा प्रश्न चुनें *</label>
+          <select id="vrForgotQuestionSelect" style="margin-bottom:8px;font-size:13px!important;"></select>
+
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">सुरक्षा प्रश्न का उत्तर (Security Answer) *</label>
+          <div style="position:relative;margin-bottom:8px;">
+            <input type="password" id="vrForgotAnswerInput" placeholder="अपना गुप्त उत्तर लिखें..." style="padding-right:42px;">
+            <button type="button" onclick="togglePasswordEye('vrForgotAnswerInput',this)" title="उत्तर देखें / छुपाएं" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:17px;cursor:pointer;padding:2px 4px;">👁️</button>
+          </div>
+
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">नया पासवर्ड लिखें (New Password) *</label>
+          <div style="position:relative;margin-bottom:10px;">
+            <input type="password" id="vrForgotNewPassInput" placeholder="नया पासवर्ड डालें..." style="padding-right:42px;">
+            <button type="button" onclick="togglePasswordEye('vrForgotNewPassInput',this)" title="पासवर्ड देखें / छुपाएं" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:17px;cursor:pointer;padding:2px 4px;">👁️</button>
+          </div>
+
           <div id="vrForgotErrorMsg" style="display:none;background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:700;margin-bottom:10px;"></div>
           <div style="display:flex;gap:8px;">
             <button type="button" onclick="verifySecurityAndChangePass()" style="flex:1.4;background:#10b981;color:#fff;border:none;border-radius:10px;padding:10px;font-size:13px;font-weight:800;cursor:pointer;">✅ पासवर्ड बदलें व लॉगिन करें</button>
@@ -3693,23 +3926,52 @@ function updateOnlineStatus() {
         </div>
       </div>
 
+      <!-- STEP 4: UNLOCKED NOTES & RULES WORKSPACE (PASSWORD/SECURITY HIDDEN BY DEFAULT!) -->
       <div id="vrUnlockedView" style="display:none;">
-        <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;padding:12px;margin-bottom:12px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-            <span style="font-size:13px;font-weight:800;color:#166534;">📌 वसुधा नियम व ज़रूरी नोट (Vasudha)</span>
-            <button type="button" onclick="lockVasudhaRulesSession()" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:7px;padding:4px 9px;font-size:11.5px;font-weight:800;cursor:pointer;">🔒 लॉक</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+          <span id="vrWelcomeUserBadge" style="font-size:12.5px;font-weight:800;color:#1e3a8a;background:#eff6ff;padding:4px 10px;border-radius:20px;border:1px solid #bfdbfe;">👤 Logged in</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" onclick="toggleVrSecurityDrawer()" style="background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;padding:5px 9px;font-size:11.5px;font-weight:800;cursor:pointer;">⚙️ पासवर्ड / सुरक्षा सेटिंग्स</button>
+            <button type="button" onclick="lockVasudhaRulesSession()" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:800;cursor:pointer;">🔒 लॉक</button>
           </div>
-          <textarea id="vrNotesTextarea" rows="5" placeholder="यहाँ वसुधा केंद्र के नियम या महत्वपूर्ण नोट लिखें..." style="width:100%;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;color:#0f172a;background:#fff;resize:vertical;"></textarea>
-          <button type="button" onclick="saveVasudhaRulesNote()" style="margin-top:8px;width:100%;background:#0284c7;color:#fff;border:none;border-radius:10px;padding:10px;font-size:13px;font-weight:800;cursor:pointer;">💾 नोट सेव करें</button>
-          <div id="vrNoteSavedBanner" style="display:none;margin-top:6px;font-size:12px;font-weight:800;color:#15803d;text-align:center;">✅ नोट सेव हो गया!</div>
         </div>
 
-        <div style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:12px;">
-          <div style="font-size:13px;font-weight:800;color:#1e3a8a;margin-bottom:8px;">🔑 पासवर्ड व सुरक्षा प्रश्न अपडेट करें</div>
-          <input type="password" id="vrUpdateNewPass" placeholder="नया पासवर्ड (खाली छोड़ने पर पुराना रहेगा)" style="margin-bottom:8px;">
-          <input type="text" id="vrUpdateQuestion" placeholder="नया सुरक्षा प्रश्न" style="margin-bottom:8px;">
-          <input type="text" id="vrUpdateAnswer" placeholder="नया सुरक्षा उत्तर" style="margin-bottom:8px;">
+        <!-- COLLAPSED SECURITY SETTINGS (NEVER VISIBLE WHILE WRITING NOTES UNLESS CLICKED) -->
+        <div id="vrSecuritySettingsDrawer" style="display:none;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:12px;margin-bottom:12px;">
+          <div style="font-size:13px;font-weight:800;color:#1e3a8a;margin-bottom:8px;">🔑 Username, पासवर्ड व सुरक्षा प्रश्न बदलें</div>
+          <input type="text" id="vrUpdateUser" placeholder="नया Username (खाली छोड़ने पर पुराना रहेगा)" style="margin-bottom:8px;">
+          <div style="position:relative;margin-bottom:8px;">
+            <input type="password" id="vrUpdateNewPass" placeholder="नया पासवर्ड (खाली छोड़ने पर पुराना रहेगा)" style="padding-right:42px;">
+            <button type="button" onclick="togglePasswordEye('vrUpdateNewPass',this)" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:17px;cursor:pointer;">👁️</button>
+          </div>
+          <select id="vrUpdateQuestion" style="margin-bottom:8px;font-size:13px!important;"></select>
+          <div style="position:relative;margin-bottom:8px;">
+            <input type="password" id="vrUpdateAnswer" placeholder="नया सुरक्षा उत्तर (खाली छोड़ने पर पुराना रहेगा)" style="padding-right:42px;">
+            <button type="button" onclick="togglePasswordEye('vrUpdateAnswer',this)" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:17px;cursor:pointer;">👁️</button>
+          </div>
           <button type="button" onclick="updateVasudhaCredentials()" style="width:100%;background:#0d6efd;color:#fff;border:none;border-radius:10px;padding:9px;font-size:12.5px;font-weight:800;cursor:pointer;">🔄 क्रेडेंशियल अपडेट करें</button>
+        </div>
+
+        <!-- ADD / EDIT NUMBERED RULE OR NOTE WITH HEADER -->
+        <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;padding:12px;margin-bottom:12px;">
+          <div style="font-size:13px;font-weight:800;color:#166534;margin-bottom:6px;" id="vrNoteFormHeading">➕ नया नियम / नोट जोड़ें (Header सहित)</div>
+          <input type="hidden" id="vrEditingNoteId" value="">
+          <input type="text" id="vrNoteHeaderInput" placeholder="नोट का Header / शीर्षक लिखें (उदा. PAN नियम, जाति प्रमाण पत्र)..." style="margin-bottom:7px;background:#fff;font-weight:700;">
+          <textarea id="vrNoteBodyInput" rows="3" placeholder="यहाँ नियम या नोट का पूरा विवरण लिखें..." style="width:100%;padding:9px 11px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;color:#0f172a;background:#fff;resize:vertical;"></textarea>
+          <div style="display:flex;gap:6px;margin-top:8px;">
+            <button type="button" id="vrSaveNoteBtn" onclick="saveStructuredVasudhaNote()" style="flex:1.4;background:#0284c7;color:#fff;border:none;border-radius:10px;padding:10px;font-size:13px;font-weight:800;cursor:pointer;">💾 नंबर सहित सेव करें</button>
+            <button type="button" id="vrCancelEditBtn" onclick="cancelEditVasudhaNote()" style="display:none;flex:0.6;background:#e2e8f0;color:#1e293b;border:none;border-radius:10px;padding:10px;font-size:12.5px;font-weight:800;cursor:pointer;">रद्द करें</button>
+          </div>
+        </div>
+
+        <!-- INSTANT SEARCH BY HEADER OR ANY WORD INSIDE NOTE -->
+        <div style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:10px 12px;">
+          <div style="font-size:12.5px;font-weight:800;color:#0f172a;margin-bottom:6px;">🔍 Header या नोट के किसी भी शब्द से तुरंत खोजें</div>
+          <div style="display:flex;gap:6px;margin-bottom:9px;">
+            <input type="text" id="vrNotesSearchInput" placeholder="Header या कोई शब्द लिखें..." oninput="renderVasudhaNotesList()" style="flex:1;padding:8px 10px;font-size:13.5px!important;background:#fff;">
+            <button type="button" onclick="document.getElementById('vrNotesSearchInput').value='';renderVasudhaNotesList();" style="background:#e2e8f0;color:#1e293b;border:none;border-radius:9px;padding:0 11px;font-size:12px;font-weight:800;cursor:pointer;">सभी</button>
+          </div>
+          <div id="vrStructuredNotesList"></div>
         </div>
       </div>
     </div>
