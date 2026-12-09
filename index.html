@@ -243,37 +243,36 @@
   </style>
 </head>
 <body onclick="unlockAudioContext()">
-  <div class="app-header">
-    <div class="header-left">
-      <img src="https://lh3.googleusercontent.com/d/1_HuK6cSbUY8NRMBwvvO7feSnNOowD42v" class="header-logo-img" alt="वसुधा केंद्र लोगो">
-      <div>
-        <h1 class="brand-title">वसुधा केंद्र</h1>
-        <p class="brand-sub">अकबरपुर, पूर्णिया | ऑनलाइन एवं बिलिंग पोर्टल</p>
+  <div class="app-header" style="flex-direction:column;align-items:stretch;gap:10px;margin-bottom:12px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <div class="header-left">
+        <img src="https://lh3.googleusercontent.com/d/1_HuK6cSbUY8NRMBwvvO7feSnNOowD42v" class="header-logo-img" alt="वसुधा केंद्र लोगो">
+        <div>
+          <h1 class="brand-title">वसुधा केंद्र</h1>
+          <p class="brand-sub">अकबरपुर, पूर्णिया | ऑनलाइन एवं बिलिंग पोर्टल</p>
+        </div>
+      </div>
+      <div class="header-right-pills">
+        <span id="netStatusBadge" class="live-net-badge">🟢 Live</span>
+        <div id="adminSoundPillGroup" style="display:inline-flex;align-items:center;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,0.45);background:rgba(16,185,129,0.92);">
+          <span id="compactSoundToggle" style="font-size:10.5px;font-weight:800;padding:3px 6px 3px 8px;color:#fff;white-space:nowrap;">🔔</span>
+          <select id="adminMuteMinutes" onchange="onSoundModeDropdownChange('admin',this.value)" onclick="event.stopPropagation()" style="width:auto!important;padding:2px 6px!important;font-size:10.5px!important;font-weight:800;border:none!important;border-left:1px solid rgba(255,255,255,0.35)!important;border-radius:0!important;background:rgba(0,0,0,0.18)!important;color:#fff!important;cursor:pointer;outline:none;">
+            <option value="0" selected>On</option>
+            <option value="10">10 min</option>
+            <option value="30">30 min</option>
+          </select>
+        </div>
       </div>
     </div>
-    <div class="header-right-pills">
-      <span id="netStatusBadge" class="live-net-badge">🟢 Live</span>
-      <div id="adminSoundPillGroup" style="display:inline-flex;align-items:center;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,0.45);background:rgba(16,185,129,0.92);">
-        <span id="compactSoundToggle" style="font-size:10.5px;font-weight:800;padding:3px 6px 3px 8px;color:#fff;white-space:nowrap;">🔔</span>
-        <select id="adminMuteMinutes" onchange="onSoundModeDropdownChange('admin',this.value)" onclick="event.stopPropagation()" style="width:auto!important;padding:2px 6px!important;font-size:10.5px!important;font-weight:800;border:none!important;border-left:1px solid rgba(255,255,255,0.35)!important;border-radius:0!important;background:rgba(0,0,0,0.18)!important;color:#fff!important;cursor:pointer;outline:none;">
-          <option value="0" selected>On</option>
-          <option value="10">10 min</option>
-          <option value="30">30 min</option>
-        </select>
-      </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:6px;background:rgba(255,255,255,0.14);padding:6px;border-radius:12px;border:1px solid rgba(255,255,255,0.22);max-width:780px;width:100%;margin:0 auto;">
+      <button id="tabApply" type="button" onclick="switchView('apply')" style="flex:1 1 30%;min-width:105px;padding:8px 6px;border:none;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;background:#fff;color:#0d6efd;box-shadow:0 2px 6px rgba(0,0,0,0.12);">📝 नया आवेदन करें</button>
+      <button id="tabBilling" type="button" onclick="switchView('billing')" style="flex:1 1 30%;min-width:105px;padding:8px 6px;border:none;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;background:rgba(255,255,255,0.16);color:#fff;">🧾 नया बिलिंग करें</button>
+      <button id="tabTrack" type="button" onclick="switchView('track')" style="flex:1 1 30%;min-width:105px;padding:8px 6px;border:none;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;background:rgba(255,255,255,0.16);color:#fff;">🔍 स्थिति जांचें</button>
+      <a href="adhar.html" style="flex:1 1 30%;min-width:105px;text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 6px;border-radius:8px;font-size:12px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;">🪪 आधार/पैन A4</a>
+      <a href="passport.html" style="flex:1 1 30%;min-width:105px;text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 6px;border-radius:8px;font-size:12px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;">📸 फोटो स्टूडियो</a>
+      <a href="tools.html" style="flex:1 1 30%;min-width:105px;text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 6px;border-radius:8px;font-size:12px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;">🛠️ टूल्स डेस्क</a>
     </div>
-  </div>
-
-  <div class="tab-container">
-    <button id="tabApply" class="app-tab active" type="button" onclick="switchView('apply')">नया आवेदन</button>
-    <button id="tabBilling" class="app-tab inactive" type="button" onclick="switchView('billing')">🧾 नया बिलिंग करें</button>
-    <button id="tabTrack" class="app-tab inactive" type="button" onclick="switchView('track')">स्थिति जांचें</button>
-  </div>
-
-  <div style="display:flex;gap:8px;margin:0 auto 12px;padding:0 12px;max-width:520px">
-    <a href="adhar.html" style="flex:1;text-align:center;background:#fff;border:1.5px solid #cbd5e1;color:#0f172a;padding:9px 4px;border-radius:10px;font-size:12px;font-weight:700;text-decoration:none">🪪 आधार/पैन A4</a>
-    <a href="passport.html" style="flex:1;text-align:center;background:#fff;border:1.5px solid #cbd5e1;color:#0f172a;padding:9px 4px;border-radius:10px;font-size:12px;font-weight:700;text-decoration:none">📸 फोटो स्टूडियो</a>
-    <a href="tools.html" style="flex:1;text-align:center;background:#fff;border:1.5px solid #cbd5e1;color:#0f172a;padding:9px 4px;border-radius:10px;font-size:12px;font-weight:700;text-decoration:none">🛠️ टूल्स डेस्क</a>
   </div>
 
   <div class="app-body">
@@ -463,11 +462,16 @@
       </div>
 
       <div style="margin-top:18px;padding-top:14px;border-top:1.5px dashed #cbd5e1;">
-        <h4 style="margin:0 0 8px;font-size:14px;font-weight:800;color:#0f172a;">📥 Bill Download (IMEI या नाम से खोजें)</h4>
-        <div style="display:flex;gap:6px;">
-          <input type="text" id="billPortalSearchInput" placeholder="IMEI नंबर या ग्राहक का नाम लिखें..." onkeydown="if(event.key==='Enter'){event.preventDefault();runBillDownloadPortalSearch();}" style="flex:1;padding:9px 11px;font-size:14px!important;">
-          <button type="button" onclick="runBillDownloadPortalSearch()" style="background:#0d6efd;color:#fff;border:none;border-radius:10px;padding:0 13px;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;">🔍 खोजें</button>
-          <button type="button" onclick="document.getElementById('billPortalSearchInput').value='';runBillDownloadPortalSearch(true);" style="background:#e2e8f0;color:#1e293b;border:none;border-radius:10px;padding:0 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">सभी</button>
+        <h4 style="margin:0 0 8px;font-size:14px;font-weight:800;color:#0f172a;">📥 Bill Download (IMEI स्कैन या नाम से खोजें)</h4>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <input type="text" id="billPortalSearchInput" placeholder="IMEI नंबर या ग्राहक का नाम लिखें..." onkeydown="if(event.key==='Enter'){event.preventDefault();runBillDownloadPortalSearch();}" style="flex:1 1 180px;padding:9px 11px;font-size:14px!important;">
+          <label for="fSnapBillPortalBarcode" id="lblBillPortalSnap" style="background:#0284c7;color:#fff;padding:9px 10px;border-radius:10px;font-weight:800;font-size:12px;cursor:pointer;display:flex;align-items:center;white-space:nowrap;">📷 स्कैन</label>
+          <button type="button" onclick="openWebcamModal('barcode','billPortalSearchInput','lblBillPortalSnap')" style="background:#0f172a;color:#fff;border:none;border-radius:10px;padding:9px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💻 वेबकैम</button>
+          <input type="file" id="fSnapBillPortalBarcode" accept="image/*" capture="environment" style="display:none" onchange="startBarcodeCropProcess(this,'billPortalSearchInput','lblBillPortalSnap')">
+        </div>
+        <div style="display:flex;gap:6px;margin-top:7px;">
+          <button type="button" onclick="runBillDownloadPortalSearch()" style="flex:1.4;background:#0d6efd;color:#fff;border:none;border-radius:10px;padding:9px 13px;font-size:13px;font-weight:800;cursor:pointer;">🔍 खोजें</button>
+          <button type="button" onclick="document.getElementById('billPortalSearchInput').value='';runBillDownloadPortalSearch(true);" style="flex:0.7;background:#e2e8f0;color:#1e293b;border:none;border-radius:10px;padding:9px 10px;font-size:12.5px;font-weight:800;cursor:pointer;">सभी</button>
         </div>
         <div id="billPortalResults" style="margin-top:10px;"></div>
       </div>
@@ -485,12 +489,19 @@
         </div>
       </div>
       <button class="btn-submit-main" style="background:#0d6efd" onclick="fetchStatus()">🔍 खोजें (स्थिति एवं वारंटी देखें)</button>
-      <div style="margin-top:12px;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:10px 12px;">
-        <div style="font-size:12.5px;font-weight:800;color:#1e3a8a;margin-bottom:6px;">📥 Bill Download (R2 से IMEI / नाम द्वारा बिल व फोटो)</div>
-        <div style="display:flex;gap:6px;">
-          <input type="text" id="trackBillSearchInput" placeholder="IMEI या नाम डालें..." onkeydown="if(event.key==='Enter'){event.preventDefault();syncTrackBillSearch();}" style="flex:1;padding:8px 10px;font-size:14px!important;">
-          <button type="button" onclick="syncTrackBillSearch()" style="background:#10b981;color:#fff;border:none;border-radius:9px;padding:0 12px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">बिल खोजें</button>
+      <div style="margin-top:14px;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:11px 12px;">
+        <div style="font-size:13px;font-weight:800;color:#1e3a8a;margin-bottom:7px;">📥 Bill Download (R2 से IMEI स्कैन या नाम द्वारा बिल व फोटो)</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <input type="text" id="trackBillSearchInput" placeholder="IMEI स्कैन करें या ग्राहक का नाम लिखें..." onkeydown="if(event.key==='Enter'){event.preventDefault();runTrackBillDownloadSearch();}" style="flex:1 1 170px;padding:8px 10px;font-size:14px!important;">
+          <label for="fSnapTrackBillBarcode" id="lblTrackBillSnap" style="background:#0284c7;color:#fff;padding:8px 10px;border-radius:9px;font-weight:800;font-size:12px;cursor:pointer;display:flex;align-items:center;white-space:nowrap;">📷 स्कैन</label>
+          <button type="button" onclick="openWebcamModal('barcode','trackBillSearchInput','lblTrackBillSnap')" style="background:#0f172a;color:#fff;border:none;border-radius:9px;padding:8px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💻 वेबकैम</button>
+          <input type="file" id="fSnapTrackBillBarcode" accept="image/*" capture="environment" style="display:none" onchange="startBarcodeCropProcess(this,'trackBillSearchInput','lblTrackBillSnap')">
         </div>
+        <div style="display:flex;gap:6px;margin-top:7px;">
+          <button type="button" onclick="runTrackBillDownloadSearch()" style="flex:1.4;background:#10b981;color:#fff;border:none;border-radius:9px;padding:9px 12px;font-size:12.5px;font-weight:800;cursor:pointer;">🔍 बिल खोजें</button>
+          <button type="button" onclick="document.getElementById('trackBillSearchInput').value='';runTrackBillDownloadSearch(true);" style="flex:0.7;background:#e2e8f0;color:#1e293b;border:none;border-radius:9px;padding:9px 10px;font-size:12px;font-weight:800;cursor:pointer;">सभी</button>
+        </div>
+        <div id="trackBillResults" style="margin-top:10px;"></div>
       </div>
       <div id="statusBox" style="margin-top:16px;border-top:1px solid #e2e8f0;padding-top:12px;display:none"></div>
     </div>
@@ -840,9 +851,20 @@
       document.getElementById('applyView').style.display = (v === 'apply' ? 'block' : 'none');
       document.getElementById('billingView').style.display = (v === 'billing' ? 'block' : 'none');
       document.getElementById('trackView').style.display = (v === 'track' ? 'block' : 'none');
-      document.getElementById('tabApply').className = (v === 'apply' ? 'app-tab active' : 'app-tab inactive');
-      document.getElementById('tabBilling').className = (v === 'billing' ? 'app-tab active' : 'app-tab inactive');
-      document.getElementById('tabTrack').className = (v === 'track' ? 'app-tab active' : 'app-tab inactive');
+      var map = { apply: 'tabApply', billing: 'tabBilling', track: 'tabTrack' };
+      Object.keys(map).forEach(function (k) {
+        var btn = document.getElementById(map[k]);
+        if (!btn) return;
+        if (k === v) {
+          btn.style.background = '#fff';
+          btn.style.color = '#0d6efd';
+          btn.style.boxShadow = '0 2px 6px rgba(0,0,0,0.12)';
+        } else {
+          btn.style.background = 'rgba(255,255,255,0.16)';
+          btn.style.color = '#fff';
+          btn.style.boxShadow = 'none';
+        }
+      });
     }
 
     function switchDeskSubView(mode) {
@@ -2266,6 +2288,8 @@ async function decodeCroppedBarcodeCanvas(canvas) {
           playScanBeep();
           document.getElementById(activeBarcodeField).value = detectedCode;
           if (activeBarcodeField === 'trackQuery') fetchStatus();
+          else if (activeBarcodeField === 'billPortalSearchInput') runBillDownloadPortalSearch();
+          else if (activeBarcodeField === 'trackBillSearchInput') runTrackBillDownloadSearch();
         } else {
           alert("बारकोड सही से नहीं पढ़ पाया। कृपया सिर्फ बारकोड लाइनें सेलेक्ट करके दोबारा स्कैन करें।");
         }
@@ -2505,7 +2529,13 @@ async function flushPendingR2BillUploads() {
 }
 
 window.addEventListener("online", flushPendingR2BillUploads);
-window.addEventListener("load", function() { flushPendingR2BillUploads(); runBillDownloadPortalSearch(true); });
+window.addEventListener("load", function() {
+  flushPendingR2BillUploads();
+  runBillDownloadPortalSearch(true);
+  runTrackBillDownloadSearch(true);
+  if (location.hash === "#billing") switchView("billing");
+  else if (location.hash === "#track") switchView("track");
+});
 
 function updateBillR2UiBar(pct, text) {
   var box = document.getElementById("billR2ProgressBox");
@@ -2520,9 +2550,9 @@ function updateBillR2UiBar(pct, text) {
   if (txtEl && text) txtEl.innerText = text;
 }
 
-async function runBillDownloadPortalSearch(showAll) {
-  var inp = document.getElementById("billPortalSearchInput");
-  var resBox = document.getElementById("billPortalResults");
+async function runBillDownloadPortalSearch(showAll, inputId, resultBoxId) {
+  var inp = document.getElementById(inputId || "billPortalSearchInput");
+  var resBox = document.getElementById(resultBoxId || "billPortalResults");
   if (!resBox) return;
   var q = showAll ? "" : String(inp ? inp.value : "").trim();
   resBox.innerHTML = '<div style="font-size:12px;color:#0284c7;font-weight:700;">⏳ R2 बिल सूची लोड हो रही है...</div>';
@@ -2578,13 +2608,8 @@ async function runBillDownloadPortalSearch(showAll) {
   }
 }
 
-function syncTrackBillSearch() {
-  var tInp = document.getElementById("trackBillSearchInput");
-  var bInp = document.getElementById("billPortalSearchInput");
-  var val = tInp ? tInp.value.trim() : "";
-  if (bInp) bInp.value = val;
-  switchView("billing");
-  runBillDownloadPortalSearch(!val);
+function runTrackBillDownloadSearch(showAll) {
+  runBillDownloadPortalSearch(!!showAll, "trackBillSearchInput", "trackBillResults");
 }
 
 async function saveBillAndPrint() {
