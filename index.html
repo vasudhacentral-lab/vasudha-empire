@@ -285,7 +285,7 @@
       <a href="tools.html" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:10.5px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">🛠️ टूल्स डेस्क</a>
       <a href="adhar.html" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:10.5px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">🪪 आधार/पैन</a>
       <a href="passport.html" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:10.5px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">📸 फोटो स्टूडियो</a>
-      <button id="tabCashCalc" type="button" onclick="switchView('cashcalc')" style="padding:8px 4px;border:none;border-radius:8px;font-size:10.5px;font-weight:800;cursor:pointer;background:rgba(255,255,255,0.16);color:#fff;line-height:1.2;">💵 कैश कैलकुलेटर</button>
+      <a href="cash-calculator.html" id="tabCashCalc" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:10.5px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">💵 कैश कैलकुलेटर</a>
       <button id="tabQuickNote" type="button" onclick="openVasudhaRulesModal()" style="padding:8px 4px;border:none;border-radius:8px;font-size:10.5px;font-weight:800;cursor:pointer;background:rgba(255,255,255,0.16);color:#fff;line-height:1.2;">📌 NOTE</button>
     </div>
   </div>
@@ -317,22 +317,28 @@
 
           <div class="input-group">
             <label class="input-label"><span>1. ग्राहक की फोटो (Photo)</span><span id="tagPhoto" class="req-tag">अनिवार्य</span></label>
-            <div class="touch-upload-btn req-btn" id="btnPhoto" onclick="triggerFileSelect('fPhoto')">📷 फोटो चुनें / अपलोड करें *</div>
-            <input type="file" id="fPhoto" accept="image/*" style="display:none" onchange="handleAnyFilePicked(this,'photo')">
+            <div style="display:flex;gap:6px;align-items:stretch;">
+              <div class="touch-upload-btn req-btn" id="btnPhoto" style="flex:1;margin-top:0;" onclick="triggerFileSelect('fPhoto')">📁 / 📷 फोटो चुनें *</div>
+              <button type="button" onclick="openWebcamModalForSlot('photo')" style="background:#0f172a;color:#fff;border:none;border-radius:10px;padding:0 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💻 कैमरा</button>
+            </div>
+            <input type="file" id="fPhoto" accept="image/*" capture="environment" style="display:none" onchange="handleAnyFilePicked(this,'photo')">
             <img id="prev_photo" class="preview-box" onclick="reEditStoredImage('photo')">
           </div>
 
           <div class="input-group" id="panSignGroup" style="display:none">
             <label class="input-label"><span>हस्ताक्षर (Sign) *</span><span class="req-tag">अनिवार्य</span></label>
             <div class="touch-upload-btn req-btn" id="btnPanSign" onclick="triggerFileSelect('fPanSign')">✍️ हस्ताक्षर (Sign) अपलोड करें *</div>
-            <input type="file" id="fPanSign" accept="image/*" style="display:none" onchange="handleAnyFilePicked(this,'panSign')">
+            <input type="file" id="fPanSign" accept="image/*" capture="environment" style="display:none" onchange="handleAnyFilePicked(this,'panSign')">
             <img id="prev_panSign" class="preview-box" onclick="reEditStoredImage('panSign')">
           </div>
 
           <div class="input-group">
             <label class="input-label"><span>2. पर्ची / आवेदन रसीद (Image / PDF)</span><span id="tagParchi" class="req-tag">अनिवार्य</span></label>
-            <div class="touch-upload-btn req-btn" id="btnParchi" onclick="triggerFileSelect('fParchi')">📷 पर्ची / PDF अपलोड करें *</div>
-            <input type="file" id="fParchi" accept="image/*,application/pdf" style="display:none" onchange="handleAnyFilePicked(this,'parchi')">
+            <div style="display:flex;gap:6px;align-items:stretch;">
+              <div class="touch-upload-btn req-btn" id="btnParchi" style="flex:1;margin-top:0;" onclick="triggerFileSelect('fParchi')">📁 / 📷 पर्ची / PDF अपलोड करें *</div>
+              <button type="button" onclick="openWebcamModalForSlot('parchi')" style="background:#0f172a;color:#fff;border:none;border-radius:10px;padding:0 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💻 कैमरा</button>
+            </div>
+            <input type="file" id="fParchi" accept="image/*,application/pdf" capture="environment" style="display:none" onchange="handleAnyFilePicked(this,'parchi')">
             <img id="prev_parchi" class="preview-box" onclick="reEditStoredImage('parchi')">
           </div>
 
@@ -341,13 +347,13 @@
             <div class="input-group" style="margin-bottom:8px">
               <label class="input-label"><span>आधार आगे का भाग (Aadhar Front)</span><span class="opt-tag">Optional</span></label>
               <div class="touch-upload-btn" id="btnAadharFront" onclick="triggerFileSelect('fAadharFront')">📷 आधार Front चुनें</div>
-              <input type="file" id="fAadharFront" accept="image/*" style="display:none" onchange="handleAnyFilePicked(this,'aadharFront')">
+              <input type="file" id="fAadharFront" accept="image/*" capture="environment" style="display:none" onchange="handleAnyFilePicked(this,'aadharFront')">
               <img id="prev_aadharFront" class="preview-box" onclick="reEditStoredImage('aadharFront')">
             </div>
             <div class="input-group" style="margin-bottom:8px">
               <label class="input-label"><span>आधार पीछे का भाग (Aadhar Back)</span><span class="opt-tag">Optional</span></label>
               <div class="touch-upload-btn" id="btnAadharBack" onclick="triggerFileSelect('fAadharBack')">📷 आधार Back चुनें</div>
-              <input type="file" id="fAadharBack" accept="image/*" style="display:none" onchange="handleAnyFilePicked(this,'aadharBack')">
+              <input type="file" id="fAadharBack" accept="image/*" capture="environment" style="display:none" onchange="handleAnyFilePicked(this,'aadharBack')">
               <img id="prev_aadharBack" class="preview-box" onclick="reEditStoredImage('aadharBack')">
             </div>
             <div id="extraAadharContainer"></div>
@@ -515,7 +521,7 @@
             <input type="number" id="ccUpiAmountInput" min="0" step="0.01" placeholder="0" oninput="persistCashCalcDraft();recomputeCashCalculatorTotal();" style="width:105px!important;padding:5px 7px;font-size:14.5px!important;font-weight:900!important;background:#fff;border-color:#86efac;">
             <button type="button" onclick="triggerFileSelect('ccReceiptFileInput')" style="background:#0284c7;color:#fff;border:none;border-radius:7px;padding:5px 7px;font-size:12px;font-weight:900;cursor:pointer;white-space:nowrap;" title="रसीद / फ़ोन फ़ोटो जोड़ें">📷+</button>
           </div>
-          <input type="file" id="ccReceiptFileInput" accept="image/*,application/pdf" multiple style="display:none" onchange="onCashReceiptFilesPicked(this)">
+          <input type="file" id="ccReceiptFileInput" accept="image/*,application/pdf" capture="environment" multiple style="display:none" onchange="onCashReceiptFilesPicked(this)">
           <div id="ccAttachedReceiptsList" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;"></div>
         </div>
       </div>
@@ -702,7 +708,7 @@
     </div>
   </div>
   <canvas id="webcamCanvas" style="display:none"></canvas>
-  <input type="file" id="operatorReuploadInput" accept="image/*,application/pdf" style="display:none" onchange="onOperatorReuploadPicked(this)">
+  <input type="file" id="operatorReuploadInput" accept="image/*,application/pdf" capture="environment" style="display:none" onchange="onOperatorReuploadPicked(this)">
 
   <div id="printableInvoiceArea">
     <div class="bill-box">
@@ -2263,6 +2269,11 @@ function playScanBeep() {
         }, 110);
       } catch(e) {}
     }
+
+    function openWebcamModalForSlot(slotKey) {
+      openWebcamModal('slot:' + slotKey);
+    }
+
 async function openWebcamModal(mode, fieldId, btnId) {
       webcamModeType = mode;
       activeBarcodeField = fieldId || '';
@@ -2305,6 +2316,14 @@ function captureWebcamSnapshot() {
       
       closeWebcamModal();
 
+      if (webcamModeType && webcamModeType.indexOf('slot:') === 0) {
+        var sKey = webcamModeType.slice(5);
+        var snapUrl = canvas.toDataURL('image/jpeg', 0.92);
+        isBarcodeCropMode = false;
+        targetKey = sKey;
+        setupCropperUIForKey(sKey, snapUrl);
+        return;
+      }
       if (webcamModeType === 'product') {
         var dataUrl = canvas.toDataURL('image/jpeg', 0.70);
         productImgData = dataUrl;
