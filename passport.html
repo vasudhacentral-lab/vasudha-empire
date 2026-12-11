@@ -637,11 +637,19 @@
     <h2>✨ पासपोर्ट फोटो स्टूडियो (2.1 × 2.4 — 600 DPI HD)</h2>
     <p>मोबाइल पिंच-ज़ूम व लैपटॉप स्क्रॉल-ज़ूम, AI बैकग्राउंड रिमूवर, Photoshop Ctrl+L / Ctrl+M स्लाइडर एवं 600 DPI प्रिंट।</p>
 
-    <label for="photoInput" class="upload-zone-label" id="dropLabel">
-      <span class="upload-label">📷 फोटो चुनें, कैमरा ऑन करें या WhatsApp से Drag/Paste करें</span>
-      <span class="upload-sub">मोबाइल गैलरी से सेलेक्ट करें या सीधे Ctrl+V पेस्ट करें</span>
-      <input type="file" id="photoInput" accept="image/*" style="position:absolute; width:1px; height:1px; opacity:0; overflow:hidden;" onchange="handleFile(this)">
-    </label>
+    <div style="display:flex;gap:8px;align-items:stretch;margin-bottom:14px;">
+      <label for="photoInput" class="upload-zone-label" id="dropLabel" style="flex:1.4;margin-bottom:0;padding:16px 10px;">
+        <span class="upload-label">📁 फोटो चुनें (Gallery / Paste)</span>
+        <span class="upload-sub">गैलरी या Ctrl+V से फोटो लें</span>
+        <input type="file" id="photoInput" accept="image/*" style="position:absolute; width:1px; height:1px; opacity:0; overflow:hidden;" onchange="handleFile(this)">
+      </label>
+      <label for="photoCameraInput" id="cameraBtnLabel" style="flex:0.8;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0f172a;color:#fff;border-radius:12px;padding:12px 8px;text-align:center;cursor:pointer;font-weight:800;">
+        <span style="font-size:20px;line-height:1.1;">📸</span>
+        <span style="font-size:13px;margin-top:4px;">कैमरा</span>
+        <span style="font-size:10px;opacity:0.8;font-weight:600;margin-top:2px;">सीधे फोटो खींचें</span>
+        <input type="file" id="photoCameraInput" accept="image/*" capture="environment" style="position:absolute; width:1px; height:1px; opacity:0; overflow:hidden;" onchange="handleFile(this)">
+      </label>
+    </div>
 
     <div class="preview-wrap" id="previewContainer">
       <img id="finalImgPreview" class="preview-box" alt="Passport Preview">
@@ -661,15 +669,7 @@
       <div id="addedPersonsList" style="margin-top:8px;font-size:12px;color:#334155;"></div>
     </div>
 
-<div class="form-group">
-      <label>4×6 शीट के लिए फोटो संख्या चुनें:</label>
-      <select id="photoCount" class="form-control">
-        <option value="3">3 Photos (1 Row - 3x1)</option>
-        <option value="6" selected>6 Photos (2 Rows - 3x2)</option>
-        <option value="9">9 Photos (3 Rows - 3x3)</option>
-        <option value="12">12 Photos (4 Rows - Exact 1-Sheet)</option>
-      </select>
-    </div>
+<input type="hidden" id="photoCount" value="6">
 
     <div class="action-row">
       <button type="button" class="btn btn-psd" onclick="downloadFullSheetPSD()">
@@ -1733,17 +1733,54 @@
       document.getElementById('finalImgPreview').src = finalPhotoData;
       document.getElementById('previewContainer').style.display = 'block';
 
+      autoAddFinalizedPhotoTo12Sheet(finalPhotoData);
       closeAllModals();
     }
 
     /* 4x6 MULTI-PHOTO 600 DPI PSD EXPORT (2400 x 3600 px) */
     
-    var sheetPersonEntries = []; // [{ dataUrl, count, label }]
+    var sheetPersonEntries = []; // [{ dataUrl, count }]
 
     function getUsedSheetPhotosCount() {
       return sheetPersonEntries.reduce(function (sum, item) {
         return sum + (parseInt(item.count, 10) || 0);
       }, 0);
+    }
+
+    function autoAddFinalizedPhotoTo12Sheet(dataUrl) {
+      var used = getUsedSheetPhotosCount();
+      var remaining = 12 - used;
+      if (remaining <= 0) return;
+      var initialQty = remaining >= 6 ? 6 : Math.min(3, remaining);
+      if (initialQty <= 0) return;
+      sheetPersonEntries.push({
+        dataUrl: dataUrl,
+        count: initialQty
+      });
+      renderSheetPersonsUI();
+    }
+
+    function stepPersonPhotoCount(idx, delta) {
+      var entry = sheetPersonEntries[idx];
+      if (!entry) return;
+      var cur = parseInt(entry.count, 10) || 0;
+      if (delta < 0) {
+        var next = cur + delta;
+        if (next <= 0) {
+          sheetPersonEntries.splice(idx, 1);
+        } else {
+          entry.count = next;
+        }
+      } else {
+        var usedOther = 0;
+        for (var i = 0; i < sheetPersonEntries.length; i++) {
+          if (i !== idx) usedOther += (parseInt(sheetPersonEntries[i].count, 10) || 0);
+        }
+        var maxAllowedForThis = 12 - usedOther;
+        var nextAdd = Math.min(maxAllowedForThis, cur + delta);
+        if (nextAdd > cur) entry.count = nextAdd;
+      }
+      renderSheetPersonsUI();
     }
 
     function renderSheetPersonsUI() {
@@ -1753,16 +1790,21 @@
       var listEl = document.getElementById('addedPersonsList');
       if (!listEl) return;
       if (!sheetPersonEntries.length) {
-        listEl.innerHTML = '<div style="color:#64748b;font-size:11.5px;">अभी कोई व्यक्ति शीट में नहीं जोड़ा गया है (डायरेक्ट 1-व्यक्ति मोड भी काम करेगा)।</div>';
+        listEl.innerHTML = '<div style="color:#64748b;font-size:11.5px;">फोटो सेव करने पर वह अपने आप इस 4×6 शीट में जुड़ जाएगी (3 के गुणांक में − / + बदलें)।</div>';
         return;
       }
       listEl.innerHTML = sheetPersonEntries.map(function (p, idx) {
-        return '<div style="display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;margin-bottom:5px;">' +
-          '<div style="display:flex;align-items:center;gap:8px;">' +
-            '<img src="' + p.dataUrl + '" style="width:28px;height:32px;object-fit:cover;border:1px solid #000;border-radius:2px;">' +
-            '<strong>व्यक्ति #' + (idx + 1) + '</strong> — <span>' + p.count + ' फोटो</span>' +
+        return '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;margin-bottom:5px;">' +
+          '<div style="display:flex;align-items:center;gap:8px;min-width:0;">' +
+            '<img src="' + p.dataUrl + '" style="width:28px;height:32px;object-fit:cover;border:1px solid #000;border-radius:2px;flex-shrink:0;">' +
+            '<strong style="white-space:nowrap;">व्यक्ति #' + (idx + 1) + '</strong>' +
           '</div>' +
-          '<button type="button" onclick="removeSheetPerson(' + idx + ')" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer;">✕</button>' +
+          '<div style="display:flex;align-items:center;gap:6px;">' +
+            '<button type="button" onclick="stepPersonPhotoCount(' + idx + ',-3)" style="width:28px;height:28px;border:1px solid #94a3b8;border-radius:6px;background:#f1f5f9;color:#0f172a;font-size:15px;font-weight:900;cursor:pointer;line-height:1;">−</button>' +
+            '<span style="min-width:56px;text-align:center;font-weight:800;font-size:12px;">' + p.count + ' फोटो</span>' +
+            '<button type="button" onclick="stepPersonPhotoCount(' + idx + ',3)" style="width:28px;height:28px;border:1px solid #94a3b8;border-radius:6px;background:#f1f5f9;color:#0f172a;font-size:15px;font-weight:900;cursor:pointer;line-height:1;">+</button>' +
+            '<button type="button" onclick="removeSheetPerson(' + idx + ')" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer;">✕</button>' +
+          '</div>' +
         '</div>';
       }).join('');
     }
@@ -1772,14 +1814,13 @@
         alert("कृपया पहले फ़ोटो चुनें, क्रॉप करें और सेव करें!");
         return;
       }
-      var reqCount = parseInt(document.getElementById('photoCount').value, 10) || 6;
       var used = getUsedSheetPhotosCount();
       var remaining = 12 - used;
       if (remaining <= 0) {
         alert("4×6 पेज के सभी 12 फ़ोटो स्लॉट पूरे भर चुके हैं!");
         return;
       }
-      var addQty = Math.min(reqCount, remaining);
+      var addQty = remaining >= 3 ? 3 : remaining;
       sheetPersonEntries.push({
         dataUrl: finalPhotoData,
         count: addQty
