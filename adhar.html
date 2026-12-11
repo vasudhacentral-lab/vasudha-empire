@@ -9,7 +9,6 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';</script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="cloud-print.js"></script>
   <svg width="0" height="0" style="position:absolute;visibility:hidden;"><defs id="sharpFilterDefs"><filter id="liveSharpFilter" color-interpolation-filters="sRGB"><feConvolveMatrix id="liveSharpMatrix" order="3" preserveAlpha="true" kernelMatrix="0 0 0 0 1 0 0 0 0"/></filter></defs></svg>
   <style>
     *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
@@ -350,77 +349,9 @@
     </div>
   </div>
 
-
-    <div id="cloudPrintQueueBox" style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:10px 12px;margin-top:12px;font-size:12px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-        <strong style="color:#0f172a;">☁️ Cloud Print Queue (<span id="cpQueuedCount">0</span>)</strong>
-        <button type="button" onclick="clearQueuedCloudPrintJobs()" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer;">🗑️ Clear Queue</button>
-      </div>
-      <div id="cpQueueItemsList" style="color:#475569;font-size:11.5px;">कोई पेंडिंग क्लाउड प्रिंट जॉब नहीं है।</div>
-    </div>
-
   <div id="printArea"></div>
 
   <script>
-    
-    const CLOUD_PRINT_QUEUE_KEY = "vasudha_cloud_print_queue_v1";
-    const CLOUD_PRINT_R2_URL = "https://vasudha-r2-worker.vasudhacentral.workers.dev";
-    const CLOUD_PRINT_R2_BUCKET = "vasudha-permanent";
-
-    function getCloudPrintQueue() {
-      try {
-        var arr = JSON.parse(localStorage.getItem(CLOUD_PRINT_QUEUE_KEY) || "[]");
-        return Array.isArray(arr) ? arr : [];
-      } catch (e) {
-        return [];
-      }
-    }
-
-    function saveCloudPrintQueue(list) {
-      try {
-        localStorage.setItem(CLOUD_PRINT_QUEUE_KEY, JSON.stringify((list || []).slice(0, 100)));
-      } catch (e) {}
-    }
-
-    async function enqueueCloudPrintJob(opts) {
-      var paperSize = (opts && opts.paperSize === "4x6") ? "4x6" : "A4";
-      var feedSource = (paperSize === "4x6") ? "manual" : "tray";
-      var job = {
-        jobId: "cp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        jobType: (opts && opts.jobType) || (paperSize === "4x6" ? "photo_4x6" : "document_a4"),
-        paperSize: paperSize,
-        feedSource: feedSource,
-        printerProfile: paperSize === "4x6" ? "DCP520DW_4x6_Manual" : "DCP520DW_A4_Tray",
-        status: "queued",
-        createdAt: new Date().toISOString(),
-        title: (opts && opts.title) || "",
-        fileData: (opts && opts.fileData) || ""
-      };
-      var q = getCloudPrintQueue();
-      q.unshift(job);
-      saveCloudPrintQueue(q);
-
-      if (typeof navigator !== "undefined" && navigator.onLine) {
-        try {
-          var key = "print-jobs/" + job.jobId + ".json";
-          var b64 = "data:application/json;base64," + btoa(unescape(encodeURIComponent(JSON.stringify(job))));
-          await fetch(CLOUD_PRINT_R2_URL + "/upload", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              bucket: CLOUD_PRINT_R2_BUCKET,
-              key: key,
-              fileName: job.jobId + ".json",
-              contentType: "application/json",
-              uploadedAt: job.createdAt,
-              base64Data: b64
-            })
-          });
-        } catch (e) {}
-      }
-      return job;
-    }
-
     let cropper=null,currentTarget='',baseRotation=0,savedScrollY=0,loadedPdfDoc=null,pdfExtractTarget='front';
     const docs={front:'',back:''};
     let laminationQueue=[],fullA4PagesQueue=[];
@@ -1072,16 +1003,6 @@
           if(docs.back){const bImg=document.createElement('img');bImg.className='card-item';bImg.src=docs.back;printArea.appendChild(bImg);}
         }
       }
-      buildExportCanvases().then(function(canvases) {
-        if (canvases && canvases.length > 0) {
-          enqueueCloudPrintJob({
-            jobType: 'document_a4',
-            paperSize: 'A4',
-            title: 'Adhar_A4_' + document.getElementById('docFormat').value,
-            fileData: canvases[0].toDataURL('image/jpeg', 0.9)
-          }).then(renderCloudPrintQueueUI);
-        }
-      });
       setTimeout(()=>{window.print();setTimeout(resetPortalAfterPrint,500);},150);
     }
 
@@ -1102,33 +1023,6 @@
       const items=(e.clipboardData||e.originalEvent.clipboardData).items;
       for(let item of items)if(item.type.indexOf('image')!==-1){const f=document.getElementById('docFormat').value;processFile(item.getAsFile(),(f==='full-a4'||!docs.front)?'front':'back');break;}
     });
-
-    function renderCloudPrintQueueUI() {
-      var countEl = document.getElementById("cpQueuedCount");
-      var listEl = document.getElementById("cpQueueItemsList");
-      if (!countEl || !listEl) return;
-      var q = (typeof getCloudPrintQueue === "function") ? getCloudPrintQueue() : [];
-      var pending = q.filter(function (j) { return j && j.status === "queued"; });
-      countEl.innerText = String(pending.length);
-      if (!pending.length) {
-        listEl.innerHTML = "कोई पेंडिंग क्लाउड प्रिंट जॉब नहीं है।";
-        return;
-      }
-      listEl.innerHTML = pending.slice(0, 6).map(function (j) {
-        return '<div style="background:#fff;border:1px solid #cbd5e1;border-radius:7px;padding:6px 8px;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
-          '<span><strong>' + (j.paperSize || "A4") + '</strong> (' + (j.feedSource || "tray") + ') • ' + (j.title || j.jobId) + '</span>' +
-          '<span style="color:#b45309;font-weight:800;">queued</span>' +
-        '</div>';
-      }).join("");
-    }
-
-    function clearQueuedCloudPrintJobs() {
-      if (typeof saveCloudPrintQueue === "function") saveCloudPrintQueue([]);
-      renderCloudPrintQueueUI();
-    }
-
-    document.addEventListener("DOMContentLoaded", renderCloudPrintQueueUI);
-
   </script>
 </body>
 </html>
