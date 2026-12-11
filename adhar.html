@@ -9,6 +9,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';</script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="cloud-print.js"></script>
   <svg width="0" height="0" style="position:absolute;visibility:hidden;"><defs id="sharpFilterDefs"><filter id="liveSharpFilter" color-interpolation-filters="sRGB"><feConvolveMatrix id="liveSharpMatrix" order="3" preserveAlpha="true" kernelMatrix="0 0 0 0 1 0 0 0 0"/></filter></defs></svg>
   <style>
     *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
@@ -348,6 +349,15 @@
       </div>
     </div>
   </div>
+
+
+    <div id="cloudPrintQueueBox" style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:10px 12px;margin-top:12px;font-size:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+        <strong style="color:#0f172a;">☁️ Cloud Print Queue (<span id="cpQueuedCount">0</span>)</strong>
+        <button type="button" onclick="clearQueuedCloudPrintJobs()" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer;">🗑️ Clear Queue</button>
+      </div>
+      <div id="cpQueueItemsList" style="color:#475569;font-size:11.5px;">कोई पेंडिंग क्लाउड प्रिंट जॉब नहीं है।</div>
+    </div>
 
   <div id="printArea"></div>
 
@@ -1069,7 +1079,7 @@
             paperSize: 'A4',
             title: 'Adhar_A4_' + document.getElementById('docFormat').value,
             fileData: canvases[0].toDataURL('image/jpeg', 0.9)
-          });
+          }).then(renderCloudPrintQueueUI);
         }
       });
       setTimeout(()=>{window.print();setTimeout(resetPortalAfterPrint,500);},150);
@@ -1092,6 +1102,33 @@
       const items=(e.clipboardData||e.originalEvent.clipboardData).items;
       for(let item of items)if(item.type.indexOf('image')!==-1){const f=document.getElementById('docFormat').value;processFile(item.getAsFile(),(f==='full-a4'||!docs.front)?'front':'back');break;}
     });
+
+    function renderCloudPrintQueueUI() {
+      var countEl = document.getElementById("cpQueuedCount");
+      var listEl = document.getElementById("cpQueueItemsList");
+      if (!countEl || !listEl) return;
+      var q = (typeof getCloudPrintQueue === "function") ? getCloudPrintQueue() : [];
+      var pending = q.filter(function (j) { return j && j.status === "queued"; });
+      countEl.innerText = String(pending.length);
+      if (!pending.length) {
+        listEl.innerHTML = "कोई पेंडिंग क्लाउड प्रिंट जॉब नहीं है।";
+        return;
+      }
+      listEl.innerHTML = pending.slice(0, 6).map(function (j) {
+        return '<div style="background:#fff;border:1px solid #cbd5e1;border-radius:7px;padding:6px 8px;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+          '<span><strong>' + (j.paperSize || "A4") + '</strong> (' + (j.feedSource || "tray") + ') • ' + (j.title || j.jobId) + '</span>' +
+          '<span style="color:#b45309;font-weight:800;">queued</span>' +
+        '</div>';
+      }).join("");
+    }
+
+    function clearQueuedCloudPrintJobs() {
+      if (typeof saveCloudPrintQueue === "function") saveCloudPrintQueue([]);
+      renderCloudPrintQueueUI();
+    }
+
+    document.addEventListener("DOMContentLoaded", renderCloudPrintQueueUI);
+
   </script>
 </body>
 </html>
