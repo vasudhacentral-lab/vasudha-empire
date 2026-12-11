@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>कैश कैलकुलेटर — वसुधा केंद्र</title>
+  <meta name="theme-color" content="#0d6efd">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #eef2f6; margin: 0; padding: 0 0 24px; color: #1e293b; }
+    .top-bar { background: linear-gradient(135deg, #0d6efd, #0b5ed7); color: #fff; padding: 14px; border-radius: 0 0 18px 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .top-bar h1 { margin: 0; font-size: 18px; font-weight: 900; }
+    .back-link { background: rgba(255,255,255,0.2); color: #fff; text-decoration: none; padding: 7px 12px; border-radius: 9px; font-size: 12px; font-weight: 800; }
+    .wrap { max-width: 540px; margin: 14px auto 0; padding: 0 12px; }
+    .card { background: #fff; border-radius: 16px; padding: 14px; box-shadow: 0 3px 12px rgba(0,0,0,0.05); }
+    input[type="text"], input[type="number"] { width: 100%; padding: 8px 10px; border: 1.5px solid #cbd5e1; border-radius: 9px; font-size: 15px; font-weight: 800; color: #0f172a; background: #fff; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <h1>💵 कैश कैलकुलेटर (Cash Calculator)</h1>
+    <a href="index.html" class="back-link">← मुख्य पोर्टल</a>
+  </div>
+  <div class="wrap">
+    <div class="card">
+      <div id="ccDaySummaryBar" style="background:#eff6ff;border:1.5px solid #93c5fd;color:#1e3a8a;border-radius:10px;padding:7px 10px;font-size:12px;font-weight:900;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;">
+        <span>दिन का कुल कैश/UPI सारांश:</span>
+        <span id="ccDaySummaryTotals">कैश ₹0 • UPI ₹0 • कुल ₹0</span>
+      </div>
+      <div style="margin-bottom:8px;">
+        <label style="display:block;font-size:12.5px;font-weight:800;color:#334155;margin-bottom:4px;">जमाकर्ता का नाम (Depositor Name) *</label>
+        <input type="text" id="ccDepositorName" placeholder="जमाकर्ता का नाम लिखें..." oninput="persistCashCalcDraft()">
+      </div>
+      <div style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:11px;padding:8px;margin-bottom:9px;">
+        <div id="ccDenomRows"></div>
+        <div style="margin-top:6px;background:#f0fdf4;border:1.5px solid #86efac;border-radius:9px;padding:6px 8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span style="font-size:13px;font-weight:900;color:#166534;">📲 UPI</span>
+            <input type="number" id="ccUpiAmountInput" min="0" step="0.01" placeholder="0" oninput="persistCashCalcDraft();recomputeCashCalculatorTotal();" style="width:120px;">
+            <button type="button" onclick="document.getElementById('ccReceiptFileInput').click()" style="background:#0284c7;color:#fff;border:none;border-radius:7px;padding:6px 8px;font-size:12px;font-weight:900;cursor:pointer;">📷+</button>
+          </div>
+          <input type="file" id="ccReceiptFileInput" accept="image/*,application/pdf" capture="environment" multiple style="display:none" onchange="onCashReceiptFilesPicked(this)">
+          <div id="ccAttachedReceiptsList" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;"></div>
+        </div>
+      </div>
+      <div style="background:linear-gradient(135deg,#0d6efd,#0b5ed7);color:#fff;border-radius:11px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div>
+          <div style="font-size:11px;opacity:0.92;font-weight:800;">नोट/सिक्के: <span id="ccTotalNotesCount">0</span> • UPI: <span id="ccUpiSummaryLabel">₹0</span></div>
+          <div style="font-size:14.5px;font-weight:900;">कुल राशि (Total):</div>
+        </div>
+        <div id="ccGrandTotalDisplay" style="font-size:20px;font-weight:900;">₹0</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" onclick="saveLiveCashEntry()" style="flex:1.4;background:#10b981;color:#fff;border:none;border-radius:10px;padding:10px;font-size:14px;font-weight:900;cursor:pointer;">💾 कैश एंट्री सेव करें</button>
+        <button type="button" onclick="resetLiveCashCalc()" style="flex:0.6;background:#fee2e2;color:#b91c1c;border:none;border-radius:10px;padding:10px;font-size:13px;font-weight:900;cursor:pointer;">↺ Clear</button>
+      </div>
+      <div id="ccSavedEntriesBox" style="margin-top:10px;"></div>
+    </div>
+  </div>
+  <script>
+    const BILLING_R2_WORKER_URL = "https://vasudha-r2-worker.vasudhacentral.workers.dev";
+    const BILLING_R2_BUCKET = "vasudha-permanent";
+    const SUPABASE_URL = "https://zfsegjoguhwklzteaxfx.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_T8m7JqYY8evUeHq9ILo4lQ_tu_RmT7-";
+    const sb = (SUPABASE_URL.startsWith("http") && window.supabase) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+    var sharedAudioCtx = null;
+    function unlockAudioContext() { try { if (!sharedAudioCtx) sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (sharedAudioCtx.state === "suspended") sharedAudioCtx.resume(); } catch (e) {} }
+    function escapeHtmlSafe(str) { return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+    function playNoteAddSound() { playCoinClinkSound(); }
+    function getVasudhaNotesArray() { try { return JSON.parse(localStorage.getItem("vasudha_note_items_v3") || "[]"); } catch (e) { return []; } }
+    function getTodayDateKey() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+    var isAdminLoggedIn = (localStorage.getItem("vasudha_admin_login_date") === getTodayDateKey());
+// --- Live Cash Calculator (Instant Auto-Backup + Realtime Multi-Operator Sync + Detailed Note/Coin Art + Admin-Only Delete + Clean Scroll List) ---
+const CC_DENOMS = [500, 200, 100, 50, 20, 10, 5, 2, 1];
+const CC_COIN_DENOMS = [5, 2, 1];
+const CC_CLOUD_KEY = "shared-state/vasudha_cash_entries_v2.json";
+var ccCounts = {};
+var ccUpiAmount = 0;
+var ccStagedReceipts = [];
+var expandedCashEntryId = null;
+var ccRealtimeChannel = null;
+const CC_SAVED_KEY = "vasudha_live_cash_entries_v2";
+const CC_DRAFT_KEY = "vasudha_live_cash_draft_v2";
+
+function playCoinClinkSound() {
+  try {
+    unlockAudioContext();
+    if (!sharedAudioCtx) sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+    var ctx = sharedAudioCtx, now = ctx.currentTime;
+    var freqs = [2637.02, 3520.00];
+    freqs.forEach(function (f, idx) {
+      var osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, now + (idx * 0.055));
+      gain.gain.setValueAtTime(0.001, now + (idx * 0.055));
+      gain.gain.exponentialRampToValueAtTime(0.55, now + (idx * 0.055) + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + (idx * 0.055) + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + (idx * 0.055));
+      osc.stop(now + (idx * 0.055) + 0.24);
+    });
+  } catch (e) {}
+}
+
+function loadCashCalcDraft() {
+  try {
+    var raw = localStorage.getItem(CC_DRAFT_KEY);
+    if (!raw) return;
+    var d = JSON.parse(raw);
+    if (d && typeof d === "object") {
+      ccCounts = d.counts || {};
+      ccUpiAmount = parseFloat(d.upi || 0) || 0;
+      ccStagedReceipts = Array.isArray(d.receipts) ? d.receipts : [];
+      var depEl = document.getElementById("ccDepositorName");
+      if (depEl && typeof d.depositor === "string") depEl.value = d.depositor;
+      var upiEl = document.getElementById("ccUpiAmountInput");
+      if (upiEl && ccUpiAmount > 0) upiEl.value = String(ccUpiAmount);
+    }
+  } catch (e) {}
+}
+
+function persistCashCalcDraft() {
+  try {
+    var depVal = String((document.getElementById("ccDepositorName") || {}).value || "");
+    var upiVal = parseFloat((document.getElementById("ccUpiAmountInput") || {}).value || 0) || 0;
+    ccUpiAmount = upiVal;
+    localStorage.setItem(CC_DRAFT_KEY, JSON.stringify({
+      depositor: depVal,
+      counts: ccCounts,
+      upi: ccUpiAmount,
+      receipts: ccStagedReceipts
+    }));
+  } catch (e) {}
+}
+
+function getDenomTheme(denom) {
+  var themes = {
+    500: { rowBg: "#dcfce7", border: "#4ade80", noteBg: "#a7f3d0", bandBg: "#6ee7b7", noteStroke: "#065f46", text: "#064e3b" },
+    200: { rowBg: "#fef9c3", border: "#facc15", noteBg: "#fde047", bandBg: "#facc15", noteStroke: "#854d0e", text: "#713f12" },
+    100: { rowBg: "#e0e7ff", border: "#818cf8", noteBg: "#c7d2fe", bandBg: "#a5b4fc", noteStroke: "#3730a3", text: "#312e81" },
+    50:  { rowBg: "#ccfbf1", border: "#2dd4bf", noteBg: "#99f6e4", bandBg: "#5eead4", noteStroke: "#115e59", text: "#134e4a" },
+    20:  { rowBg: "#ffedd5", border: "#fb923c", noteBg: "#fed7aa", bandBg: "#fdba74", noteStroke: "#9a3412", text: "#7c2d12" },
+    10:  { rowBg: "#f3e8ff", border: "#c084fc", noteBg: "#e9d5ff", bandBg: "#d8b4fe", noteStroke: "#6b21a8", text: "#581c87" },
+    5:   { rowBg: "#f1f5f9", border: "#94a3b8", noteBg: "#cbd5e1", bandBg: "#94a3b8", noteStroke: "#1e293b", text: "#0f172a" },
+    2:   { rowBg: "#fef2f2", border: "#f87171", noteBg: "#fecaca", bandBg: "#fca5a5", noteStroke: "#991b1b", text: "#7f1d1d" },
+    1:   { rowBg: "#ecfeff", border: "#22d3ee", noteBg: "#a5f3fc", bandBg: "#67e8f9", noteStroke: "#155e75", text: "#164e63" }
+  };
+  return themes[denom] || themes[10];
+}
+
+function buildRealNoteOrCoinGraphic(denom) {
+  var isCoin = CC_COIN_DENOMS.indexOf(denom) !== -1;
+  var th = getDenomTheme(denom);
+  if (isCoin) {
+    return '<svg width="24" height="24" viewBox="0 0 24 24" style="flex-shrink:0;">' +
+      '<circle cx="12" cy="12" r="10.5" fill="' + th.bandBg + '" stroke="' + th.noteStroke + '" stroke-width="1.8"/>' +
+      '<circle cx="12" cy="12" r="7.5" fill="none" stroke="' + th.noteStroke + '" stroke-width="1"/>' +
+      '<text x="12" y="15" text-anchor="middle" font-size="8" font-weight="900" fill="' + th.text + '">' + denom + '</text>' +
+    '</svg>';
+  }
+  return '<svg width="36" height="20" viewBox="0 0 36 20" style="flex-shrink:0;">' +
+    '<rect x="1" y="1.5" width="34" height="17" rx="2.5" fill="' + th.noteBg + '" stroke="' + th.noteStroke + '" stroke-width="1.6"/>' +
+    '<line x1="10" y1="2.5" x2="10" y2="17.5" stroke="' + th.noteStroke + '" stroke-width="1.2" stroke-dasharray="2,1.5"/>' +
+    '<text x="23" y="13" text-anchor="middle" font-size="8.5" font-weight="900" fill="' + th.text + '">' + denom + '</text>' +
+  '</svg>';
+}
+
+function renderCashCalculatorRows() {
+  loadCashCalcDraft();
+  var box = document.getElementById("ccDenomRows");
+  if (!box) return;
+  box.innerHTML = CC_DENOMS.map(function (d) {
+    var cnt = parseInt(ccCounts[d] || 0, 10) || 0;
+    var amt = cnt * d;
+    var th = getDenomTheme(d);
+    return '<div style="display:grid;grid-template-columns:92px 1fr 84px;gap:6px;align-items:center;margin-bottom:5px;background:' + th.rowBg + ';padding:4px 6px;border-radius:8px;border:1.5px solid ' + th.border + ';">' +
+      '<span style="display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:900;color:' + th.text + ';"><span>₹' + d + '</span>' + buildRealNoteOrCoinGraphic(d) + '</span>' +
+      '<div style="display:flex;align-items:center;justify-content:center;gap:3px;">' +
+        '<button type="button" onclick="stepCashDenom(' + d + ',-1)" style="width:24px;height:26px;border:1px solid #94a3b8;border-radius:6px;background:#fff;color:#0f172a;font-size:13px;font-weight:900;cursor:pointer;padding:0;line-height:1;">−</button>' +
+        '<input type="number" id="ccInp_' + d + '" min="0" inputmode="numeric" value="' + (cnt > 0 ? cnt : '') + '" placeholder="0" oninput="onCashDenomCountChange(' + d + ',this.value)" onwheel="event.preventDefault();this.blur();" style="width:52px!important;text-align:center;padding:4px 4px;font-size:14.5px!important;font-weight:900!important;background:#fff;">' +
+        '<button type="button" onclick="stepCashDenom(' + d + ',1)" style="width:24px;height:26px;border:1px solid #94a3b8;border-radius:6px;background:#fff;color:#0f172a;font-size:13px;font-weight:900;cursor:pointer;padding:0;line-height:1;">+</button>' +
+      '</div>' +
+      '<span id="ccRowAmt_' + d + '" style="text-align:right;font-size:13px;font-weight:900;color:' + th.text + ';">₹' + amt.toLocaleString("en-IN") + '</span>' +
+    '</div>';
+  }).join("");
+  renderCashStagedReceipts();
+  recomputeCashCalculatorTotal();
+  renderSavedCashEntries();
+}
+
+function stepCashDenom(denom, delta) {
+  var cur = parseInt(ccCounts[denom] || 0, 10) || 0;
+  var next = Math.max(0, cur + delta);
+  ccCounts[denom] = next;
+  var inp = document.getElementById("ccInp_" + denom);
+  if (inp) inp.value = next > 0 ? String(next) : "";
+  var rowEl = document.getElementById("ccRowAmt_" + denom);
+  if (rowEl) rowEl.innerText = "₹" + (next * denom).toLocaleString("en-IN");
+  persistCashCalcDraft();
+  recomputeCashCalculatorTotal();
+}
+
+function onCashDenomCountChange(denom, rawVal) {
+  var v = parseInt(rawVal, 10);
+  ccCounts[denom] = (!isNaN(v) && v > 0) ? v : 0;
+  var rowEl = document.getElementById("ccRowAmt_" + denom);
+  if (rowEl) rowEl.innerText = "₹" + (ccCounts[denom] * denom).toLocaleString("en-IN");
+  persistCashCalcDraft();
+  recomputeCashCalculatorTotal();
+}
+
+function recomputeCashCalculatorTotal() {
+  var cashSum = 0, totalNotes = 0;
+  CC_DENOMS.forEach(function (d) {
+    var c = parseInt(ccCounts[d] || 0, 10) || 0;
+    totalNotes += c;
+    cashSum += (c * d);
+  });
+  var upiVal = parseFloat((document.getElementById("ccUpiAmountInput") || {}).value || 0) || 0;
+  var grandTotal = cashSum + upiVal;
+  var totEl = document.getElementById("ccGrandTotalDisplay");
+  var cntEl = document.getElementById("ccTotalNotesCount");
+  var upiLbl = document.getElementById("ccUpiSummaryLabel");
+  if (totEl) totEl.innerText = "₹" + grandTotal.toLocaleString("en-IN");
+  if (cntEl) cntEl.innerText = String(totalNotes);
+  if (upiLbl) upiLbl.innerText = "₹" + upiVal.toLocaleString("en-IN");
+}
+
+function updateDayCashSummaryBar(list) {
+  var el = document.getElementById("ccDaySummaryTotals");
+  if (!el) return;
+  var items = Array.isArray(list) ? list : getSavedCashEntries();
+  var dayCash = 0, dayUpi = 0, dayAll = 0;
+  items.forEach(function (it) {
+    dayCash += (parseFloat(it.cashAmount || 0) || 0);
+    dayUpi += (parseFloat(it.upiAmount || 0) || 0);
+    dayAll += (parseFloat(it.totalAmount || 0) || 0);
+  });
+  el.innerText = "कैश ₹" + dayCash.toLocaleString("en-IN") + " • UPI ₹" + dayUpi.toLocaleString("en-IN") + " • कुल ₹" + dayAll.toLocaleString("en-IN");
+}
+
+function onCashReceiptFilesPicked(inp) {
+  if (!inp.files || !inp.files.length) return;
+  Array.prototype.slice.call(inp.files).forEach(function (f) {
+    var r = new FileReader();
+    r.onload = function (ev) {
+      ccStagedReceipts.push({
+        name: f.name || "receipt.jpg",
+        mime: f.type || "image/jpeg",
+        dataUrl: ev.target.result
+      });
+      persistCashCalcDraft();
+      renderCashStagedReceipts();
+    };
+    r.readAsDataURL(f);
+  });
+  inp.value = "";
+}
+
+function removeCashStagedReceipt(idx) {
+  ccStagedReceipts.splice(idx, 1);
+  persistCashCalcDraft();
+  renderCashStagedReceipts();
+}
+
+function renderCashStagedReceipts() {
+  var box = document.getElementById("ccAttachedReceiptsList");
+  if (!box) return;
+  if (!ccStagedReceipts.length) {
+    box.innerHTML = "";
+    return;
+  }
+  box.innerHTML = ccStagedReceipts.map(function (rc, idx) {
+    return '<span style="display:inline-flex;align-items:center;gap:4px;background:#eff6ff;border:1px solid #93c5fd;color:#1e3a8a;border-radius:7px;padding:2px 7px;font-size:11px;font-weight:800;">' +
+      '📎 ' + escapeHtmlSafe(rc.name) +
+      '<button type="button" onclick="removeCashStagedReceipt(' + idx + ')" style="background:none;border:none;color:#dc2626;font-weight:900;cursor:pointer;padding:0 2px;">✕</button>' +
+    '</span>';
+  }).join("");
+}
+
+function resetLiveCashCalc() {
+  ccCounts = {};
+  ccUpiAmount = 0;
+  ccStagedReceipts = [];
+  var dep = document.getElementById("ccDepositorName");
+  if (dep) dep.value = "";
+  var upi = document.getElementById("ccUpiAmountInput");
+  if (upi) upi.value = "";
+  try { localStorage.removeItem(CC_DRAFT_KEY); } catch (e) {}
+  renderCashCalculatorRows();
+}
+
+function getSavedCashEntries() {
+  try {
+    var arr = JSON.parse(localStorage.getItem(CC_SAVED_KEY) || "[]");
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveLocalCashEntries(list) {
+  try {
+    localStorage.setItem(CC_SAVED_KEY, JSON.stringify((list || []).slice(0, 60)));
+  } catch (e) {}
+}
+
+// Immediate auto-backup to Cloudflare R2 so multiple operators stay synced & backed up automatically
+async function autoBackupAndBroadcastCashList(list) {
+  if (!navigator.onLine) return;
+  var cleanList = (list || []).map(function (item) {
+    var copy = Object.assign({}, item);
+    if (Array.isArray(copy.receipts) && copy.receipts.length > 0) {
+      copy.receipts = copy.receipts.map(function (rc) {
+        return { name: rc.name, mime: rc.mime, dataUrl: rc.dataUrl };
+      });
+    }
+    return copy;
+  });
+  try {
+    var jsonStr = JSON.stringify({ updatedAt: Date.now(), entries: cleanList });
+    var b64 = "data:application/json;base64," + btoa(unescape(encodeURIComponent(jsonStr)));
+    await fetch(BILLING_R2_WORKER_URL + "/upload", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        bucket: BILLING_R2_BUCKET,
+        key: CC_CLOUD_KEY,
+        fileName: "vasudha_cash_entries_v2.json",
+        contentType: "application/json",
+        uploadedAt: new Date().toISOString(),
+        base64Data: b64
+      })
+    });
+  } catch (e) {}
+
+  if (ccRealtimeChannel) {
+    try {
+      ccRealtimeChannel.send({
+        type: "broadcast",
+        event: "cash_sync",
+        payload: { updatedAt: Date.now(), entries: cleanList }
+      });
+    } catch (err) {}
+  }
+}
+
+async function pullRealtimeCashEntriesFromCloud() {
+  if (!navigator.onLine) return;
+  try {
+    var r = await fetch(BILLING_R2_WORKER_URL + "/file?key=" + encodeURIComponent(CC_CLOUD_KEY) + "&t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return;
+    var data = await r.json();
+    if (data && Array.isArray(data.entries)) {
+      var curStr = JSON.stringify(getSavedCashEntries());
+      var nextStr = JSON.stringify(data.entries);
+      if (curStr !== nextStr) {
+        saveLocalCashEntries(data.entries);
+        renderSavedCashEntries();
+      }
+    }
+  } catch (e) {}
+}
+
+function initRealtimeCashSyncChannel() {
+  if (sb && !ccRealtimeChannel) {
+    ccRealtimeChannel = sb.channel("vasudha-cash-realtime-sync", {
+      config: { broadcast: { ack: false } }
+    });
+    ccRealtimeChannel
+      .on("broadcast", { event: "cash_sync" }, function (msg) {
+        var p = msg && msg.payload;
+        if (p && Array.isArray(p.entries)) {
+          saveLocalCashEntries(p.entries);
+          renderSavedCashEntries();
+        }
+      })
+      .subscribe();
+  }
+  setInterval(function () {
+    if (navigator.onLine) pullRealtimeCashEntriesFromCloud();
+  }, 3000);
+}
+
+async function saveLiveCashEntry() {
+  var depName = String((document.getElementById("ccDepositorName") || {}).value || "").trim();
+  var cashSum = 0, totalNotes = 0, breakdown = {};
+  CC_DENOMS.forEach(function (d) {
+    var c = parseInt(ccCounts[d] || 0, 10) || 0;
+    breakdown[d] = c;
+    totalNotes += c;
+    cashSum += (c * d);
+  });
+  var upiVal = parseFloat((document.getElementById("ccUpiAmountInput") || {}).value || 0) || 0;
+  var grandTotal = cashSum + upiVal;
+
+  if (!depName && grandTotal <= 0) {
+    alert("कृपया जमाकर्ता का नाम या नोट/UPI राशि दर्ज करें!");
+    return;
+  }
+
+  var newId = "cc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
+  var list = getSavedCashEntries();
+  list.unshift({
+    id: newId,
+    depositor: depName || "अनाम जमाकर्ता",
+    totalAmount: grandTotal,
+    cashAmount: cashSum,
+    upiAmount: upiVal,
+    totalNotes: totalNotes,
+    breakdown: breakdown,
+    receipts: ccStagedReceipts.slice(),
+    savedAt: new Date().toLocaleString("hi-IN")
+  });
+  saveLocalCashEntries(list);
+  autoBackupAndBroadcastCashList(list);
+
+  ccCounts = {};
+  ccUpiAmount = 0;
+  ccStagedReceipts = [];
+  var depEl = document.getElementById("ccDepositorName");
+  if (depEl) depEl.value = "";
+  var upiEl = document.getElementById("ccUpiAmountInput");
+  if (upiEl) upiEl.value = "";
+  try { localStorage.removeItem(CC_DRAFT_KEY); } catch (e) {}
+
+  playCoinClinkSound();
+  renderCashCalculatorRows();
+  renderSavedCashEntries();
+}
+
+function toggleCashEntryDetail(entryId) {
+  expandedCashEntryId = (expandedCashEntryId === entryId) ? null : entryId;
+  renderSavedCashEntries();
+}
+
+function deleteSavedCashEntry(entryId, e) {
+  if (e) e.stopPropagation();
+  if (!isAdminLoggedIn) {
+    alert("एंट्री केवल Admin Login द्वारा ही हटाई या डिलीट की जा सकती है।");
+    return;
+  }
+  var list = getSavedCashEntries().filter(function (x) { return String(x.id) !== String(entryId); });
+  saveLocalCashEntries(list);
+  autoBackupAndBroadcastCashList(list);
+  if (expandedCashEntryId === entryId) expandedCashEntryId = null;
+  renderSavedCashEntries();
+}
+
+var showSavedCashPanel = false;
+var expandedCashDateKey = null;
+
+function toggleShowSavedCashPanel() {
+  showSavedCashPanel = !showSavedCashPanel;
+  renderSavedCashEntries();
+}
+
+function toggleCashDateGroup(dateKey) {
+  expandedCashDateKey = (expandedCashDateKey === dateKey) ? null : dateKey;
+  renderSavedCashEntries();
+}
+
+function getFriendlyDateGroupLabel(dateKey) {
+  var now = new Date();
+  var todayStr = now.getDate() + "/" + (now.getMonth() + 1) + "/" + now.getFullYear();
+  var yest = new Date(now.getTime() - 86400000);
+  var yestStr = yest.getDate() + "/" + (yest.getMonth() + 1) + "/" + yest.getFullYear();
+  if (dateKey === todayStr) return "📅 आज (Today • " + dateKey + ")";
+  if (dateKey === yestStr) return "📅 कल (Yesterday • " + dateKey + ")";
+  return "📅 " + dateKey;
+}
+
+function extractEntryDateKey(savedAtStr) {
+  var s = String(savedAtStr || "");
+  var m = s.match(/(\d{1,2}\/\d{1,2}\/\d{4})/);
+  return m ? m[1] : "अन्य तारीख";
+}
+
+function renderSavedCashEntries() {
+  var box = document.getElementById("ccSavedEntriesBox");
+  if (!box) return;
+  var list = getSavedCashEntries();
+  updateDayCashSummaryBar(list);
+  if (!list.length) {
+    box.innerHTML = "";
+    return;
+  }
+
+  var toggleBtnHtml =
+    '<button type="button" onclick="toggleShowSavedCashPanel()" style="width:100%;background:#eff6ff;color:#1e3a8a;border:1.5px solid #93c5fd;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:900;cursor:pointer;display:flex;justify-content:space-between;align-items:center;">' +
+      '<span>📋 सेव एंट्री देखें (' + list.length + ')</span>' +
+      '<span>' + (showSavedCashPanel ? '▾ छुपाएं' : '▸ खोलें') + '</span>' +
+    '</button>';
+
+  if (!showSavedCashPanel) {
+    box.innerHTML = toggleBtnHtml;
+    return;
+  }
+
+  // Group entries by date (Today, Yesterday, or exact date)
+  var groupsMap = {};
+  var groupOrder = [];
+  list.forEach(function (item) {
+    var dKey = extractEntryDateKey(item.savedAt);
+    if (!groupsMap[dKey]) {
+      groupsMap[dKey] = [];
+      groupOrder.push(dKey);
+    }
+    groupsMap[dKey].push(item);
+  });
+
+  if (!expandedCashDateKey && groupOrder.length > 0) {
+    expandedCashDateKey = groupOrder[0];
+  }
+
+  var canDelete = !!isAdminLoggedIn;
+
+  var groupsHtml = groupOrder.map(function (dKey) {
+    var dItems = groupsMap[dKey] || [];
+    var dSum = dItems.reduce(function (acc, x) { return acc + (parseFloat(x.totalAmount || 0) || 0); }, 0);
+    var isGroupOpen = (expandedCashDateKey === dKey);
+    var safeDKey = String(dKey).replace(/'/g, "");
+
+    var itemsHtml = dItems.map(function (item) {
+      var sid = String(item.id).replace(/'/g, "");
+      var isOpen = (expandedCashEntryId === sid);
+      var bMap = item.breakdown || {};
+      var denomRowsHtml = CC_DENOMS.map(function (d) {
+        var c = parseInt(bMap[d] || 0, 10) || 0;
+        if (c <= 0) return "";
+        return '<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;padding:2px 0;border-bottom:1px dashed #e2e8f0;">' +
+          '<span>₹' + d + ' × <b>' + c + '</b></span>' +
+          '<strong>₹' + (d * c).toLocaleString("en-IN") + '</strong>' +
+        '</div>';
+      }).filter(Boolean).join("");
+
+      var upiLine = (parseFloat(item.upiAmount || 0) > 0)
+        ? ('<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0;color:#15803d;font-weight:900;"><span>📲 UPI</span><span>₹' + Number(item.upiAmount).toLocaleString("en-IN") + '</span></div>')
+        : "";
+
+      var recList = Array.isArray(item.receipts) ? item.receipts : [];
+      var recHtml = recList.length
+        ? ('<div style="margin-top:5px;display:flex;flex-wrap:wrap;gap:5px;">' +
+            recList.map(function (rc) {
+              var safeN = (rc.name || "receipt.jpg").replace(/'/g, "");
+              return '<button type="button" onclick="event.stopPropagation();openDocumentPreviewFirst(\'' + rc.dataUrl + '\',\'' + safeN + '\',\'' + safeN + '\',false,false,true)" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:3px 7px;font-size:11px;font-weight:800;cursor:pointer;">👁️ ' + escapeHtmlSafe(safeN) + '</button>';
+            }).join("") +
+          '</div>')
+        : "";
+
+      return '<div style="background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:7px 9px;margin-bottom:6px;">' +
+        '<div onclick="toggleCashEntryDetail(\'' + sid + '\')" style="display:flex;justify-content:space-between;align-items:center;gap:6px;cursor:pointer;">' +
+          '<div style="min-width:0;flex:1;">' +
+            '<div style="font-size:13px;font-weight:900;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">👤 ' + escapeHtmlSafe(item.depositor) + ' — <span style="color:#15803d;text-decoration:underline;">₹' + Number(item.totalAmount || 0).toLocaleString("en-IN") + '</span></div>' +
+            '<div style="font-size:10.5px;font-weight:700;color:#64748b;margin-top:1px;">नोट/सिक्के: ' + (item.totalNotes || 0) + ' • ' + escapeHtmlSafe(item.savedAt || "") + '</div>' +
+          '</div>' +
+          (canDelete ? ('<button type="button" onclick="deleteSavedCashEntry(\'' + sid + '\',event)" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:6px;padding:3px 7px;font-size:11px;font-weight:900;cursor:pointer;flex-shrink:0;">✕</button>') : '') +
+        '</div>' +
+        (isOpen
+          ? ('<div style="margin-top:6px;padding-top:6px;border-top:1px solid #cbd5e1;background:#f8fafc;border-radius:7px;padding:6px 8px;">' +
+              '<div style="font-size:12px;font-weight:900;color:#1e3a8a;margin-bottom:3px;">📌 जमाकर्ता: ' + escapeHtmlSafe(item.depositor) + '</div>' +
+              (denomRowsHtml || '<div style="font-size:11.5px;color:#64748b;">कोई नकद नोट/सिक्का नहीं</div>') +
+              upiLine +
+              recHtml +
+            '</div>')
+          : '') +
+      '</div>';
+    }).join("");
+
+    return '<div style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:7px 9px;margin-bottom:7px;">' +
+      '<div onclick="toggleCashDateGroup(\'' + safeDKey + '\')" style="display:flex;justify-content:space-between;align-items:center;gap:6px;cursor:pointer;">' +
+        '<span style="font-size:12.5px;font-weight:900;color:#0f172a;">' + getFriendlyDateGroupLabel(dKey) + ' (' + dItems.length + ')</span>' +
+        '<span style="font-size:12.5px;font-weight:900;color:#15803d;">₹' + dSum.toLocaleString("en-IN") + ' ' + (isGroupOpen ? '▾' : '▸') + '</span>' +
+      '</div>' +
+      (isGroupOpen ? ('<div style="margin-top:7px;">' + itemsHtml + '</div>') : '') +
+    '</div>';
+  }).join("");
+
+  box.innerHTML = toggleBtnHtml + '<div style="margin-top:8px;">' + groupsHtml + '</div>';
+}
+
+initRealtimeCashSyncChannel();
+
+
+    renderCashCalculatorRows();
+  </script>
+</body>
+</html>
