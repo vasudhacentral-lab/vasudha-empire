@@ -1984,7 +1984,7 @@ function formatInitialUploadStamp(o) {
     }
     function toggleSavedFolderSection() { savedFolderExpanded = !savedFolderExpanded; renderLiveDeskLists(); }
 
-    function toggleOrderCardAccordion(orderId) { expandedOrderId = (expandedOrderId === orderId) ? null : orderId; renderLiveDeskLists(); }
+    function toggleOrderCardAccordion(orderId) { var k = String(orderId); expandedOrderId = (String(expandedOrderId) === k) ? null : k; renderLiveDeskLists(); }
 
     async function deleteOrderByOperator(orderId, tokenLabel, e) {
       if (e) e.stopPropagation(); if (!sb) return;
@@ -2082,22 +2082,24 @@ function formatInitialUploadStamp(o) {
         if (o.status !== 'completed' && !isHiddenOnAdmin) pendingCount++;
         var isDone = (o.status === 'completed'), isHold = (o.status === 'hold'), isExpanded = (expandedOrderId === o.id);
 
-                var opDocChips = (o.customer_docs || []).map(function (d) {
+                        var opDocChips = (o.customer_docs || []).map(function (d) {
           var isCol = d.isCollage || (d.label && d.label.indexOf('Collage Aadhar') !== -1);
-          var dlName = buildOrderDocDownloadName(o.token_label, d.label, d.name, d.url).replace(/'/g, ''), safeTitle = (d.label || d.name || 'Document').replace(/'/g, '');
+          var dlName = buildOrderDocDownloadName(o.token_label, d.label, d.name, d.url).replace(/'/g, "");
+          var safeTitle = (d.label || d.name || 'Document').replace(/'/g, "");
           var dStamp = d.uploadedAt ? (' <span style="font-size:10px;color:#334155;font-weight:800;">' + escapeHtmlSafe(d.uploadedAt) + '</span>') : '';
-          return '<div class="file-chip-group ' + (isCol ? 'collage-chip' : '') + '"><button type="button" class="file-chip-btn" onclick="openDocumentPreviewFirst('' + d.url + '','' + safeTitle + '','' + dlName + '',false,false)">' + (isCol ? '🪪 ' + d.label : '👁️ ' + (d.label || d.name)) + dStamp + '</button></div>';
+          return '<div class="file-chip-group ' + (isCol ? 'collage-chip' : '') + '"><button type="button" class="file-chip-btn" onclick="openDocumentPreviewFirst(\'' + d.url + '\',\'' + safeTitle + '\',\'' + dlName + '\',false,false)">' + (isCol ? '🪪 ' + d.label : '👁️ ' + (d.label || d.name)) + dStamp + '</button></div>';
         }).join('');
 
         var adDocChips = (o.customer_docs || []).map(function (d) {
           var isCol = d.isCollage || (d.label && d.label.indexOf('Collage Aadhar') !== -1);
           var isGrahakPhoto = d.isPhoto || (d.label && d.label.indexOf('ग्राहक फोटो') !== -1);
           var isPanOrder = ((o.service_type || '').toUpperCase().indexOf('PAN') !== -1);
-          var dlName = buildOrderDocDownloadName(o.token_label, d.label, d.name, d.url).replace(/'/g, ''), safeTitle = (d.label || d.name || 'Document').replace(/'/g, '');
+          var dlName = buildOrderDocDownloadName(o.token_label, d.label, d.name, d.url).replace(/'/g, "");
+          var safeTitle = (d.label || d.name || 'Document').replace(/'/g, "");
           var adStamp = d.uploadedAt ? (' <span style="font-size:10px;color:#334155;font-weight:800;">' + escapeHtmlSafe(d.uploadedAt) + '</span>') : '';
           return '<div class="file-chip-group ' + (isCol ? 'collage-chip' : '') + '">' +
-            '<button type="button" class="file-chip-btn" onclick="openDocumentPreviewFirst('' + d.url + '','' + safeTitle + '','' + dlName + '',true,' + (isGrahakPhoto ? 'true' : 'false') + ',' + (isPanOrder ? 'true' : 'false') + ')">' + (isCol ? '🪪 ' + d.label : '👁️ ' + (d.label || d.name)) + adStamp + '</button>' +
-            (isGrahakPhoto ? '<button type="button" class="file-chip-studio-btn" onclick="openAdminPassportStudio('' + d.url + '','' + dlName + '')">🎨 Studio</button>' : '') +
+            '<button type="button" class="file-chip-btn" onclick="openDocumentPreviewFirst(\'' + d.url + '\',\'' + safeTitle + '\',\'' + dlName + '\',true,' + (isGrahakPhoto ? 'true' : 'false') + ',' + (isPanOrder ? 'true' : 'false') + ')">' + (isCol ? '🪪 ' + d.label : '👁️ ' + (d.label || d.name)) + adStamp + '</button>' +
+            (isGrahakPhoto ? '<button type="button" class="file-chip-studio-btn" onclick="openAdminPassportStudio(\'' + d.url + '\',\'' + dlName + '\')">🎨 Studio</button>' : '') +
           '</div>';
         }).join('');
 
@@ -2128,6 +2130,13 @@ var opReceiptRows = (o.receipt_docs || []).map(function (r) {
         var compStamp = (isDone && o.completed_at) ? new Date(o.completed_at).toLocaleString('hi-IN') : '';
         var cleanTitleLabel = formatDisplayTokenWithoutVasudha(o.token_label, o.customer_name);
 
+                var savedAtMatch = (o.notes || '').match(/\[SAVED_AT:([^\]]+)\]/);
+        var savedAtLabel = savedAtMatch ? savedAtMatch[1] : '';
+        var cleanDisplayNotes = displayNotes.replace(/\[SAVED_AT:[^\]]+\]/g, '').trim();
+        var initUploadStamp = formatInitialUploadStamp(o);
+        var compStamp = (isDone && o.completed_at) ? new Date(o.completed_at).toLocaleString('hi-IN') : '';
+        var cleanTitleLabel = formatDisplayTokenWithoutVasudha(o.token_label, o.customer_name);
+
         var opCard = document.createElement('div');
         opCard.className = 'order-card' + (isDone ? ' completed' : (isHold ? ' hold-state' : '')) + (isExpanded ? ' expanded' : '');
         opCard.innerHTML =
@@ -2137,7 +2146,7 @@ var opReceiptRows = (o.receipt_docs || []).map(function (r) {
               '<div class="svc-subline">' + escapeHtmlSafe(o.service_type) + '</div>' +
               (initUploadStamp ? ('<div style="font-size:10px;color:#64748b;margin-top:2px;">🕒 अपलोड: ' + escapeHtmlSafe(initUploadStamp) + (savedAtLabel ? (' • 📌 Saved: ' + escapeHtmlSafe(savedAtLabel)) : '') + (compStamp ? (' • ✅ Done: ' + escapeHtmlSafe(compStamp)) : '') + '</div>') : '') +
             '</div>' +
-            '<div style="display:flex;align-items:center;gap:6px"><span class="state-badge ' + badgeClass + '">' + badgeText + '</span>' + (isSavedItem ? '' : '<button type="button" class="btn-card-delete" onclick="deleteOrderByOperator(\'' + o.id + '\',\'' + escapeHtmlSafe(cleanTitleLabel).replace(/'/g, '') + '\',event)">✕</button>') + '</div>' +
+            '<div style="display:flex;align-items:center;gap:6px"><span class="state-badge ' + badgeClass + '">' + badgeText + '</span>' + (isSavedItem ? '' : '<button type="button" class="btn-card-delete" onclick="deleteOrderByOperator(\'' + o.id + '\',\'' + escapeHtmlSafe(cleanTitleLabel).replace(/'/g, "") + '\',event)">✕</button>') + '</div>' +
           '</div>' +
           '<div class="order-details-body">' +
             (cleanDisplayNotes ? ('<div class="' + (isHold ? 'hold-banner' : '') + '" style="' + (isHold ? '' : 'font-size:11.5px;color:#475569') + '">📝 ' + escapeHtmlSafe(cleanDisplayNotes) + '</div>') : '') +
@@ -2147,7 +2156,7 @@ var opReceiptRows = (o.receipt_docs || []).map(function (r) {
             opReceiptRows +
           '</div>';
 
-        var safeRawNote = (o.notes || '').replace(/'/g, '');
+var safeRawNote = (o.notes || '').replace(/'/g, '');
         var saveBtnOp = '<button type="button" class="btn-save-archive ' + (isSavedItem ? 'is-saved' : '') + '" onclick="toggleLongTimeSave(\'' + o.id + '\',\'' + safeRawNote + '\',' + (isSavedItem ? 'true' : 'false') + ',event)">' + (isSavedItem ? '📌 Saved' : '💾 Save') + '</button>';
         opCard.querySelector('.order-summary-row > div:last-child').insertAdjacentHTML('afterbegin', saveBtnOp);
         var matchesFilter = false;
