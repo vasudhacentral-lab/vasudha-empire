@@ -318,10 +318,10 @@
           <div class="input-group">
             <label class="input-label"><span>1. ग्राहक की फोटो (Photo)</span><span id="tagPhoto" class="req-tag">अनिवार्य</span></label>
             <div style="display:flex;gap:6px;align-items:stretch;">
-              <div class="touch-upload-btn req-btn" id="btnPhoto" style="flex:1;margin-top:0;" onclick="triggerFileSelect('fPhoto')">📁 / 📷 फोटो चुनें *</div>
+              <div class="touch-upload-btn req-btn" id="btnPhoto" style="flex:1;margin-top:0;" onclick="triggerFileSelect('fPhoto')">📁 गैलरी से फोटो चुनें *</div>
               <button type="button" onclick="openWebcamModalForSlot('photo')" style="background:#0f172a;color:#fff;border:none;border-radius:10px;padding:0 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💻 कैमरा</button>
             </div>
-            <input type="file" id="fPhoto" accept="image/*" capture="environment" style="display:none" onchange="handleAnyFilePicked(this,'photo')">
+            <input type="file" id="fPhoto" accept="image/*" style="display:none" onchange="handleAnyFilePicked(this,'photo')">
             <img id="prev_photo" class="preview-box" onclick="reEditStoredImage('photo')">
           </div>
 
@@ -335,10 +335,10 @@
           <div class="input-group">
             <label class="input-label"><span>2. पर्ची / आवेदन रसीद (Image / PDF)</span><span id="tagParchi" class="req-tag">अनिवार्य</span></label>
             <div style="display:flex;gap:6px;align-items:stretch;">
-              <div class="touch-upload-btn req-btn" id="btnParchi" style="flex:1;margin-top:0;" onclick="triggerFileSelect('fParchi')">📁 / 📷 पर्ची / PDF अपलोड करें *</div>
+              <div class="touch-upload-btn req-btn" id="btnParchi" style="flex:1;margin-top:0;" onclick="triggerFileSelect('fParchi')">📁 गैलरी / PDF अपलोड करें *</div>
               <button type="button" onclick="openWebcamModalForSlot('parchi')" style="background:#0f172a;color:#fff;border:none;border-radius:10px;padding:0 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💻 कैमरा</button>
             </div>
-            <input type="file" id="fParchi" accept="image/*,application/pdf" capture="environment" style="display:none" onchange="handleAnyFilePicked(this,'parchi')">
+            <input type="file" id="fParchi" accept="image/*,application/pdf" style="display:none" onchange="handleAnyFilePicked(this,'parchi')">
             <img id="prev_parchi" class="preview-box" onclick="reEditStoredImage('parchi')">
           </div>
 
@@ -346,14 +346,20 @@
             <div class="aadhar-section-title"><span>🪪 आधार कार्ड (Aadhaar Size • Single White Canvas)</span><span class="opt-tag">Rounded Corners</span></div>
             <div class="input-group" style="margin-bottom:8px">
               <label class="input-label"><span>आधार आगे का भाग (Aadhar Front)</span><span class="opt-tag">Optional</span></label>
-              <div class="touch-upload-btn" id="btnAadharFront" onclick="triggerFileSelect('fAadharFront')">📷 आधार Front चुनें</div>
-              <input type="file" id="fAadharFront" accept="image/*" capture="environment" style="display:none" onchange="handleAnyFilePicked(this,'aadharFront')">
+              <div style="display:flex;gap:6px;align-items:stretch;">
+                <div class="touch-upload-btn" id="btnAadharFront" style="flex:1;margin-top:0;" onclick="triggerFileSelect('fAadharFront')">📁 गैलरी से आधार Front</div>
+                <button type="button" onclick="openWebcamModalForSlot('aadharFront')" style="background:#0f172a;color:#fff;border:none;border-radius:10px;padding:0 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💻 कैमरा</button>
+              </div>
+              <input type="file" id="fAadharFront" accept="image/*" style="display:none" onchange="handleAnyFilePicked(this,'aadharFront')">
               <img id="prev_aadharFront" class="preview-box" onclick="reEditStoredImage('aadharFront')">
             </div>
             <div class="input-group" style="margin-bottom:8px">
               <label class="input-label"><span>आधार पीछे का भाग (Aadhar Back)</span><span class="opt-tag">Optional</span></label>
-              <div class="touch-upload-btn" id="btnAadharBack" onclick="triggerFileSelect('fAadharBack')">📷 आधार Back चुनें</div>
-              <input type="file" id="fAadharBack" accept="image/*" capture="environment" style="display:none" onchange="handleAnyFilePicked(this,'aadharBack')">
+              <div style="display:flex;gap:6px;align-items:stretch;">
+                <div class="touch-upload-btn" id="btnAadharBack" style="flex:1;margin-top:0;" onclick="triggerFileSelect('fAadharBack')">📁 गैलरी से आधार Back</div>
+                <button type="button" onclick="openWebcamModalForSlot('aadharBack')" style="background:#0f172a;color:#fff;border:none;border-radius:10px;padding:0 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💻 कैमरा</button>
+              </div>
+              <input type="file" id="fAadharBack" accept="image/*" style="display:none" onchange="handleAnyFilePicked(this,'aadharBack')">
               <img id="prev_aadharBack" class="preview-box" onclick="reEditStoredImage('aadharBack')">
             </div>
             <div id="extraAadharContainer"></div>
@@ -378,19 +384,28 @@
           <div id="jatiAayNiwasSupportiveGroup">
             <div class="input-group">
               <label class="input-label"><span>निवास सहायक दस्तावेज (Nivas Supportive)</span><span class="opt-tag">अनिवार्य नहीं</span></label>
-              <div class="touch-upload-btn" id="btnNivasSup" onclick="triggerFileSelect('fNivasSup')">📄 Nivas Supportive (Image/PDF)</div>
+              <div style="display:flex;gap:6px;align-items:stretch;">
+                <div class="touch-upload-btn" id="btnNivasSup" style="flex:1;margin-top:0;" onclick="triggerFileSelect('fNivasSup')">📄 Nivas Supportive (Image/PDF)</div>
+                <button type="button" onclick="openWebcamModalForSlot('nivasSup')" style="background:#0f172a;color:#fff;border:none;border-radius:10px;padding:0 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💻 कैमरा</button>
+              </div>
               <input type="file" id="fNivasSup" accept="image/*,application/pdf" style="display:none" onchange="handleAnyFilePicked(this,'nivasSup')">
               <img id="prev_nivasSup" class="preview-box" onclick="reEditStoredImage('nivasSup')">
             </div>
             <div class="input-group">
               <label class="input-label"><span>आय सहायक दस्तावेज (Aay Supportive)</span><span class="opt-tag">अनिवार्य नहीं</span></label>
-              <div class="touch-upload-btn" id="btnAaySup" onclick="triggerFileSelect('fAaySup')">📄 Aay Supportive (Image/PDF)</div>
+              <div style="display:flex;gap:6px;align-items:stretch;">
+                <div class="touch-upload-btn" id="btnAaySup" style="flex:1;margin-top:0;" onclick="triggerFileSelect('fAaySup')">📄 Aay Supportive (Image/PDF)</div>
+                <button type="button" onclick="openWebcamModalForSlot('aaySup')" style="background:#0f172a;color:#fff;border:none;border-radius:10px;padding:0 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💻 कैमरा</button>
+              </div>
               <input type="file" id="fAaySup" accept="image/*,application/pdf" style="display:none" onchange="handleAnyFilePicked(this,'aaySup')">
               <img id="prev_aaySup" class="preview-box" onclick="reEditStoredImage('aaySup')">
             </div>
             <div class="input-group">
               <label class="input-label"><span>जाति सहायक दस्तावेज (Caste Supportive)</span><span class="opt-tag">अनिवार्य नहीं</span></label>
-              <div class="touch-upload-btn" id="btnCasteSup" onclick="triggerFileSelect('fCasteSup')">📄 Caste Supportive (Image/PDF)</div>
+              <div style="display:flex;gap:6px;align-items:stretch;">
+                <div class="touch-upload-btn" id="btnCasteSup" style="flex:1;margin-top:0;" onclick="triggerFileSelect('fCasteSup')">📄 Caste Supportive (Image/PDF)</div>
+                <button type="button" onclick="openWebcamModalForSlot('casteSup')" style="background:#0f172a;color:#fff;border:none;border-radius:10px;padding:0 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💻 कैमरा</button>
+              </div>
               <input type="file" id="fCasteSup" accept="image/*,application/pdf" style="display:none" onchange="handleAnyFilePicked(this,'casteSup')">
               <img id="prev_casteSup" class="preview-box" onclick="reEditStoredImage('casteSup')">
             </div>
@@ -411,6 +426,12 @@
           </div>
         </form>
         <h4 style="margin:16px 0 8px;font-size:13px;color:#334155;border-top:1px solid #e2e8f0;padding-top:10px">📋 हाल के आवेदन (क्लिक कर खोलें)</h4>
+        <div id="opFourStatusFilterBar" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:8px;">
+          <button type="button" id="opFilt_processing" onclick="setOperatorStatusFilter('processing')" style="padding:7px 4px;border:1.5px solid #93c5fd;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#0d6efd;color:#fff;">🕒 Processing</button>
+          <button type="button" id="opFilt_completed" onclick="setOperatorStatusFilter('completed')" style="padding:7px 4px;border:1.5px solid #86efac;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#f0fdf4;color:#166534;">✅ Complete</button>
+          <button type="button" id="opFilt_hold" onclick="setOperatorStatusFilter('hold')" style="padding:7px 4px;border:1.5px solid #fcd34d;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#fffbeb;color:#92400e;">⚠️ Hold</button>
+          <button type="button" id="opFilt_saved" onclick="setOperatorStatusFilter('saved')" style="padding:7px 4px;border:1.5px solid #a5b4fc;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#eef2ff;color:#3730a3;">📌 Saved</button>
+        </div>
         <div id="operatorLiveOrdersList"></div>
       </div>
 
@@ -708,7 +729,7 @@
     </div>
   </div>
   <canvas id="webcamCanvas" style="display:none"></canvas>
-  <input type="file" id="operatorReuploadInput" accept="image/*,application/pdf" capture="environment" style="display:none" onchange="onOperatorReuploadPicked(this)">
+  <input type="file" id="operatorReuploadInput" accept="image/*,application/pdf" style="display:none" onchange="onOperatorReuploadPicked(this)">
 
   <div id="printableInvoiceArea">
     <div class="bill-box">
@@ -872,7 +893,27 @@
       return shaper;
     }
 
-    function playLoudNotificationAlarm() {
+    
+    function playDistinctSendChime() {
+      if (isSoundMuted) return;
+      try {
+        if (!sharedAudioCtx) sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+        var ctx = sharedAudioCtx, now = ctx.currentTime;
+        [587.33, 880.00].forEach(function (freq, idx) {
+          var osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.55, now + idx * 0.08 + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.22);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now + idx * 0.08); osc.stop(now + idx * 0.08 + 0.24);
+        });
+      } catch (e) {}
+    }
+
+function playLoudNotificationAlarm() {
       if (isSoundMuted) return;
       try {
         if (!sharedAudioCtx) sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1032,26 +1073,41 @@
       var isOther = (svc === 'OTHER');
       var tagPhoto = document.getElementById('tagPhoto'), tagParchi = document.getElementById('tagParchi');
       var btnPhoto = document.getElementById('btnPhoto'), btnParchi = document.getElementById('btnParchi');
+      var btnNorm1 = document.getElementById('btnNormDoc1');
 
       document.getElementById('panSignGroup').style.display = isPan ? 'block' : 'none';
       document.getElementById('jatiAayNiwasSupportiveGroup').style.display = isJati ? 'block' : 'none';
       document.getElementById('aadharCollageSectionBox').style.display = (isJati || isOther) ? 'block' : 'none';
       document.getElementById('normalDocsGroup').style.display = (isPan || isOther) ? 'block' : 'none';
 
+      if (btnNorm1 && !filesStore.normDoc1) {
+        if (isPan) {
+          btnNorm1.className = 'touch-upload-btn req-btn';
+          btnNorm1.innerText = '🪪 Adhar signed copy चुनें *';
+          var lbl1 = btnNorm1.closest('.input-group') && btnNorm1.closest('.input-group').querySelector('.input-label');
+          if (lbl1) lbl1.innerHTML = '<span>Adhar signed copy *</span><span class="req-tag">अनिवार्य</span>';
+        } else {
+          btnNorm1.className = 'touch-upload-btn';
+          btnNorm1.innerText = '📄 Supportive Document 1 चुनें';
+          var lbl1b = btnNorm1.closest('.input-group') && btnNorm1.closest('.input-group').querySelector('.input-label');
+          if (lbl1b) lbl1b.innerHTML = '<span>Supportive Document 1 (Image / PDF)</span><span class="opt-tag">Optional</span>';
+        }
+      }
+
       if (isJati) {
         tagPhoto.className = 'req-tag'; tagPhoto.innerText = 'अनिवार्य';
         tagParchi.className = 'req-tag'; tagParchi.innerText = 'अनिवार्य';
-        if (!filesStore.photo) { btnPhoto.className = 'touch-upload-btn req-btn'; btnPhoto.innerText = '📷 फोटो चुनें / अपलोड करें *'; }
-        if (!filesStore.parchi) { btnParchi.className = 'touch-upload-btn req-btn'; btnParchi.innerText = '📷 पर्ची / PDF अपलोड करें *'; }
+        if (!filesStore.photo) { btnPhoto.className = 'touch-upload-btn req-btn'; btnPhoto.innerText = '📁 गैलरी से फोटो चुनें *'; }
+        if (!filesStore.parchi) { btnParchi.className = 'touch-upload-btn req-btn'; btnParchi.innerText = '📁 गैलरी / PDF अपलोड करें *'; }
       } else {
         tagPhoto.className = 'opt-tag'; tagPhoto.innerText = 'खाली रख सकते हैं';
         tagParchi.className = 'opt-tag'; tagParchi.innerText = 'खाली रख सकते हैं';
-        if (!filesStore.photo) { btnPhoto.className = 'touch-upload-btn'; btnPhoto.innerText = '📷 फोटो चुनें / अपलोड करें'; }
-        if (!filesStore.parchi) { btnParchi.className = 'touch-upload-btn'; btnParchi.innerText = '📷 पर्ची / PDF अपलोड करें'; }
+        if (!filesStore.photo) { btnPhoto.className = 'touch-upload-btn'; btnPhoto.innerText = '📁 गैलरी से फोटो चुनें'; }
+        if (!filesStore.parchi) { btnParchi.className = 'touch-upload-btn'; btnParchi.innerText = '📁 गैलरी / PDF अपलोड करें'; }
       }
     }
 
-    function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' || k.startsWith('aadharExtra_'); }
+function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' || k.startsWith('aadharExtra_'); }
 
     function addExtraAadharRow() {
       var slotId = 'aadharExtra_' + Date.now() + '_' + (extraAadharSlots.length + 3);
@@ -1084,8 +1140,8 @@
         var hasF = !!slot.fileObj, isImg = hasF && slot.fileObj.mime.startsWith('image/');
         var d = document.createElement('div'); d.className = 'extra-slot-card';
         d.innerHTML = '<div class="extra-slot-top"><span>📄 अतिरिक्त दस्तावेज #' + (i + 1) + ' (Image/PDF)</span><button type="button" onclick="removeExtraDocumentRow(\'' + slot.id + '\')" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:5px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer">✕ हटाएं</button></div>' +
-          '<div class="touch-upload-btn ' + (hasF ? 'uploaded-btn' : '') + '" onclick="triggerFileSelect(\'file_' + slot.id + '\')">' + (hasF ? '✅ ' + slot.fileObj.fileName : '📷 / 📄 दस्तावेज या PDF चुनें') + '</div>' +
-          '<input type="file" id="file_' + slot.id + '" accept="image/*,application/pdf" style="display:none" onchange="handleAnyFilePicked(this,\'' + slot.id + '\')">' +
+          '<div style="display:flex;gap:6px;align-items:stretch;"><div class="touch-upload-btn ' + (hasF ? 'uploaded-btn' : '') + '" style="flex:1;margin-top:0;" onclick="triggerFileSelect(\'file_' + slot.id + '\')">' + (hasF ? '✅ ' + slot.fileObj.fileName : '📁 / 📄 दस्तावेज या PDF चुनें') + '</div><button type="button" onclick="openWebcamModalForSlot(\'' + slot.id + '\')" style="background:#0f172a;color:#fff;border:none;border-radius:10px;padding:0 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💻 कैमरा</button></div>' +
+          '<input type="file" id="file_' + slot.id + '" accept="image/*,application/pdf" capture="environment" style="display:none" onchange="handleAnyFilePicked(this,\'' + slot.id + '\')">' +
           (isImg ? '<img class="preview-box" src="' + slot.fileObj.dataUrl + '" style="display:block" onclick="reEditStoredImage(\'' + slot.id + '\')">' : '') +
           (hasF && !isImg ? '<div class="pdf-attached-tag" style="display:block">📑 PDF/File Attached: ' + slot.fileObj.fileName + '</div>' : '');
         c.appendChild(d);
@@ -1102,7 +1158,7 @@
         nivasSup: { btn: 'btnNivasSup', text: '✅ Nivas Supportive: ' + fileObj.fileName },
         aaySup: { btn: 'btnAaySup', text: '✅ Aay Supportive: ' + fileObj.fileName },
         casteSup: { btn: 'btnCasteSup', text: '✅ Caste Supportive: ' + fileObj.fileName },
-        normDoc1: { btn: 'btnNormDoc1', text: '✅ Supportive Doc 1: ' + fileObj.fileName },
+        normDoc1: { btn: 'btnNormDoc1', text: '✅ Adhar signed copy: ' + fileObj.fileName },
         normDoc2: { btn: 'btnNormDoc2', text: '✅ Supportive Doc 2: ' + fileObj.fileName }
       };
       if (btnMap[key]) {
@@ -1569,8 +1625,16 @@
       if (svcCode === 'JATI AAY NIWAS PRAMAN PATRA') {
         if (!filesStore.photo) { alert("जाति, आय, निवास प्रमाण पत्र के लिए ग्राहक की फोटो (Photo) अनिवार्य है!"); return; }
         if (!filesStore.parchi) { alert("जाति, आय, निवास प्रमाण पत्र के लिए पर्ची (Parchi) अनिवार्य है!"); return; }
+        if (!filesStore.aadharFront) { alert("जाति, आय, निवास प्रमाण पत्र के लिए आधार आगे का भाग (Aadhar Front) अनिवार्य है!"); return; }
+        if (!filesStore.aadharBack) { alert("जाति, आय, निवास प्रमाण पत्र के लिए आधार पीछे का भाग (Aadhar Back) अनिवार्य है!"); return; }
       }
-      if (svcCode === 'PAN CARD' && !filesStore.panSign) { alert("पैन कार्ड (PAN Card) के लिए हस्ताक्षर (Sign) अनिवार्य है!"); return; }
+      if (svcCode === 'PAN CARD') {
+        if (!filesStore.photo) { alert("पैन कार्ड के लिए ग्राहक की फोटो (Photo) अनिवार्य है!"); return; }
+        if (!filesStore.panSign) { alert("पैन कार्ड (PAN Card) के लिए हस्ताक्षर (Sign) अनिवार्य है!"); return; }
+        if (!filesStore.parchi) { alert("पैन कार्ड के लिए पर्ची (Parchi) अनिवार्य है!"); return; }
+        if (!filesStore.normDoc1) { alert("पैन कार्ड के लिए Adhar signed copy अनिवार्य है!"); return; }
+        if (!filesStore.normDoc2) { alert("पैन कार्ड के लिए Supportive Document 2 अनिवार्य है!"); return; }
+      }
 
       var subBtn = document.getElementById('subBtn');
       subBtn.disabled = true; subBtn.innerText = "⚡ तेज़ी से भेजा जा रहा है...";
@@ -1594,7 +1658,7 @@
       if (filesStore.nivasSup) files.push({ label: 'Nivas Supportive', fileName: filesStore.nivasSup.fileName, dataUrl: filesStore.nivasSup.dataUrl, mime: filesStore.nivasSup.mime });
       if (filesStore.aaySup) files.push({ label: 'Aay Supportive', fileName: filesStore.aaySup.fileName, dataUrl: filesStore.aaySup.dataUrl, mime: filesStore.aaySup.mime });
       if (filesStore.casteSup) files.push({ label: 'Caste Supportive', fileName: filesStore.casteSup.fileName, dataUrl: filesStore.casteSup.dataUrl, mime: filesStore.casteSup.mime });
-      if (filesStore.normDoc1) files.push({ label: 'Supportive Document 1', fileName: filesStore.normDoc1.fileName, dataUrl: filesStore.normDoc1.dataUrl, mime: filesStore.normDoc1.mime });
+      if (filesStore.normDoc1) files.push({ label: (svcCode === 'PAN CARD' ? 'Adhar signed copy' : 'Supportive Document 1'), fileName: filesStore.normDoc1.fileName, dataUrl: filesStore.normDoc1.dataUrl, mime: filesStore.normDoc1.mime });
       if (filesStore.normDoc2) files.push({ label: 'Supportive Document 2', fileName: filesStore.normDoc2.fileName, dataUrl: filesStore.normDoc2.dataUrl, mime: filesStore.normDoc2.mime });
       extraDocSlots.forEach(function (slot, idx) { if (slot.fileObj) files.push({ label: 'अतिरिक्त दस्तावेज #' + (idx + 1), fileName: slot.fileObj.fileName, dataUrl: slot.fileObj.dataUrl, mime: slot.fileObj.mime }); });
 
@@ -1621,7 +1685,7 @@
           await uploadOrderRecordToSupabase(orderObj, function (done, total, pct) {
             subBtn.innerText = total > 0 ? ('⏳ Uploading ' + done + '/' + total + ' • ' + pct + '%') : ('⏳ Sending • ' + pct + '%');
           });
-          subBtn.innerText = "✅ Sent (100%)!"; sendBackgroundAndPopupAlert("📤 आवेदन भेजा गया (Operator)", orderObj.service_type || "नया आवेदन भेजा गया");
+          subBtn.innerText = "✅ Sent (100%)!"; playDistinctSendChime(); sendBackgroundAndPopupAlert("📤 आवेदन भेजा गया (Operator)", (orderObj.customer_name ? orderObj.customer_name + " • " : "") + (orderObj.service_type || "नया आवेदन भेजा गया"));
           setTimeout(function () { subBtn.disabled = false; subBtn.innerText = "⚡ तुरंत भेजें (Instant Send)"; }, 900);
           fetchLiveDeskOrders();
           return;
@@ -1847,12 +1911,46 @@
 
     function isOrderLongSaved(o) { return ((o.notes || '').indexOf('[SAVED_ARCHIVE]') !== -1) || !!o.is_saved; }
     function stripSavedMarker(notesStr) { return (notesStr || '').replace(/\s*\[SAVED_ARCHIVE\]\s*/g, ' ').trim(); }
+    var operatorActiveFilter = 'processing';
+    function setOperatorStatusFilter(fName) {
+      operatorActiveFilter = fName;
+      ['processing', 'completed', 'hold', 'saved'].forEach(function (k) {
+        var b = document.getElementById('opFilt_' + k);
+        if (!b) return;
+        var active = (k === fName);
+        b.style.background = active ? '#0f172a' : (k === 'processing' ? '#eff6ff' : k === 'completed' ? '#f0fdf4' : k === 'hold' ? '#fffbeb' : '#eef2ff');
+        b.style.color = active ? '#fff' : (k === 'processing' ? '#1e3a8a' : k === 'completed' ? '#166534' : k === 'hold' ? '#92400e' : '#3730a3');
+      });
+      renderLiveDeskLists();
+    }
+
+    function formatDisplayTokenWithoutVasudha(tokenLabel, customerName) {
+      var raw = String(tokenLabel || '').replace(/vasudha\s*/ig, '').trim();
+      if (!raw && customerName) raw = String(customerName).trim();
+      return raw || 'आवेदन';
+    }
+
+    function formatInitialUploadStamp(o) {
+      var dt = o && o.created_at ? new Date(o.created_at) : null;
+      if (!dt || isNaN(dt.getTime())) return '';
+      return dt.toLocaleString('hi-IN');
+    }
+
     async function toggleLongTimeSave(orderId, currentNotes, alreadySaved, e) {
       if (e) e.stopPropagation(); if (!sb) return;
       if (alreadySaved && !isAdminLoggedIn) { alert('Saved Tasks केवल Admin द्वारा ही हटाए या Clear किए जा सकते हैं।'); return; }
-      var cleanNote = stripSavedMarker(currentNotes);
-      var upd = await sb.from('vasudha_orders').update({ notes: alreadySaved ? cleanNote : (cleanNote ? (cleanNote + ' [SAVED_ARCHIVE]') : '[SAVED_ARCHIVE]') }).eq('id', orderId);
+      var found = liveOrders.find(function (x) { return String(x.id) === String(orderId); });
+      var personName = (found && found.customer_name) ? found.customer_name : formatDisplayTokenWithoutVasudha((found && found.token_label) || '', '');
+      var savedStamp = new Date().toLocaleString('hi-IN');
+      var cleanNote = stripSavedMarker(currentNotes).replace(/\[SAVED_AT:[^\]]+\]/g, '').trim();
+      var nextNote = alreadySaved
+        ? cleanNote
+        : ((cleanNote ? cleanNote + ' ' : '') + '[SAVED_ARCHIVE] [SAVED_AT:' + savedStamp + ']');
+      var upd = await sb.from('vasudha_orders').update({ notes: nextNote }).eq('id', orderId);
       if (upd.error) { alert('Error: ' + upd.error.message); return; }
+      if (!alreadySaved) {
+        alert('✅ "' + personName + '" सेव हो गया है!\n🕒 Saved Time: ' + savedStamp);
+      }
       fetchLiveDeskOrders();
     }
     async function addExtraReceiptToSavedOrder(orderId, input) {
@@ -2008,24 +2106,41 @@
           '</div>'
         ) : '';
 
+                var savedAtMatch = (o.notes || '').match(/\[SAVED_AT:([^\]]+)\]/);
+        var savedAtLabel = savedAtMatch ? savedAtMatch[1] : '';
+        var cleanDisplayNotes = displayNotes.replace(/\[SAVED_AT:[^\]]+\]/g, '').trim();
+        var initUploadStamp = formatInitialUploadStamp(o);
+        var compStamp = (isDone && o.completed_at) ? new Date(o.completed_at).toLocaleString('hi-IN') : '';
+        var cleanTitleLabel = formatDisplayTokenWithoutVasudha(o.token_label, o.customer_name);
+
         var opCard = document.createElement('div');
         opCard.className = 'order-card' + (isDone ? ' completed' : (isHold ? ' hold-state' : '')) + (isExpanded ? ' expanded' : '');
         opCard.innerHTML =
           '<div class="order-summary-row" onclick="toggleOrderCardAccordion(\'' + o.id + '\')">' +
-            '<div class="order-summary-left"><div class="token-badge">' + (isExpanded ? '▾ ' : '▸ ') + o.token_label + '</div><div class="svc-subline">' + o.service_type + '</div></div>' +
-            '<div style="display:flex;align-items:center;gap:6px"><span class="state-badge ' + badgeClass + '">' + badgeText + '</span>' + (isSavedItem ? '' : '<button type="button" class="btn-card-delete" onclick="deleteOrderByOperator(\'' + o.id + '\',\'' + (o.token_label || '').replace(/'/g, '') + '\',event)">✕</button>') + '</div>' +
+            '<div class="order-summary-left">' +
+              '<div class="token-badge">' + (isExpanded ? '▾ ' : '▸ ') + escapeHtmlSafe(cleanTitleLabel) + '</div>' +
+              '<div class="svc-subline">' + escapeHtmlSafe(o.service_type) + '</div>' +
+              (initUploadStamp ? ('<div style="font-size:10px;color:#64748b;margin-top:2px;">🕒 अपलोड: ' + escapeHtmlSafe(initUploadStamp) + (savedAtLabel ? (' • 📌 Saved: ' + escapeHtmlSafe(savedAtLabel)) : '') + (compStamp ? (' • ✅ Done: ' + escapeHtmlSafe(compStamp)) : '') + '</div>') : '') +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:6px"><span class="state-badge ' + badgeClass + '">' + badgeText + '</span>' + (isSavedItem ? '' : '<button type="button" class="btn-card-delete" onclick="deleteOrderByOperator(\'' + o.id + '\',\'' + escapeHtmlSafe(cleanTitleLabel).replace(/'/g, '') + '\',event)">✕</button>') + '</div>' +
           '</div>' +
           '<div class="order-details-body">' +
-            (displayNotes ? ('<div class="' + (isHold ? 'hold-banner' : '') + '" style="' + (isHold ? '' : 'font-size:11.5px;color:#475569') + '">📝 ' + displayNotes + '</div>') : '') +
+            (cleanDisplayNotes ? ('<div class="' + (isHold ? 'hold-banner' : '') + '" style="' + (isHold ? '' : 'font-size:11.5px;color:#475569') + '">📝 ' + escapeHtmlSafe(cleanDisplayNotes) + '</div>') : '') +
             opReuploadHtml +
             '<div class="files-strip">' + opDocChips + '</div>' +
+            (initUploadStamp ? ('<div style="font-size:11px;font-weight:700;color:#334155;margin-top:7px;">📅 दस्तावेज अपलोड समय: ' + escapeHtmlSafe(initUploadStamp) + (savedAtLabel ? (' • Saved: ' + escapeHtmlSafe(savedAtLabel)) : '') + (compStamp ? (' • Completed: ' + escapeHtmlSafe(compStamp)) : '') + '</div>') : '') +
             opReceiptRows +
           '</div>';
 
         var safeRawNote = (o.notes || '').replace(/'/g, '');
         var saveBtnOp = '<button type="button" class="btn-save-archive ' + (isSavedItem ? 'is-saved' : '') + '" onclick="toggleLongTimeSave(\'' + o.id + '\',\'' + safeRawNote + '\',' + (isSavedItem ? 'true' : 'false') + ',event)">' + (isSavedItem ? '📌 Saved' : '💾 Save') + '</button>';
         opCard.querySelector('.order-summary-row > div:last-child').insertAdjacentHTML('afterbegin', saveBtnOp);
-        if (isSavedItem) opSavedCards.push(opCard); else opBox.appendChild(opCard);
+        var matchesFilter = false;
+        if (operatorActiveFilter === 'saved') matchesFilter = isSavedItem;
+        else if (operatorActiveFilter === 'completed') matchesFilter = (!isSavedItem && isDone);
+        else if (operatorActiveFilter === 'hold') matchesFilter = (!isSavedItem && isHold);
+        else matchesFilter = (!isSavedItem && !isDone && !isHold);
+        if (matchesFilter) opBox.appendChild(opCard);
 
         if (!isHiddenOnAdmin) {
           var adRecChips = (o.receipt_docs || []).map(function (r) {
