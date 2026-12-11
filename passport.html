@@ -648,7 +648,20 @@
       <div style="font-size:12px; color:#10b981; font-weight:700; margin-top:6px;">✅ 600 DPI Studio HD & 2.1×2.4 स्लिम बॉर्डर तैयार है</div>
     </div>
 
-    <div class="form-group">
+        <div class="form-group" id="multiPersonSheetBox" style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:11px;margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+        <label style="margin:0;font-size:13px;font-weight:800;color:#1e3a8a;">👥 एक ही 4×6 पेज (12 फोटो) में व्यक्ति जोड़ें</label>
+        <span id="sheetSlotCounter" style="background:#dbeafe;color:#1e40af;border-radius:20px;padding:2px 9px;font-size:11.5px;font-weight:800;">0 / 12 फोटो</span>
+      </div>
+      <div style="font-size:11.5px;color:#475569;margin-bottom:8px;">तैयार फ़ोटो को नीचे दी गई संख्या के साथ पेज में जोड़ें (जैसे 6 + 6 = 12) और एक ही बार में प्रिंट या PSD निकालें।</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn" style="background:#0d6efd;color:#fff;padding:10px 12px;font-size:12.5px;" onclick="addCurrentPhotoTo12Sheet()">➕ इस फ़ोटो को शीट में जोड़ें</button>
+        <button type="button" class="btn" style="background:#fee2e2;color:#b91c1c;padding:10px 12px;font-size:12.5px;flex:0.65;" onclick="clear12SheetPersons()">↺ शीट साफ़ करें</button>
+      </div>
+      <div id="addedPersonsList" style="margin-top:8px;font-size:12px;color:#334155;"></div>
+    </div>
+
+<div class="form-group">
       <label>4×6 शीट के लिए फोटो संख्या चुनें:</label>
       <select id="photoCount" class="form-control">
         <option value="3">3 Photos (1 Row - 3x1)</option>
@@ -1724,84 +1737,163 @@
     }
 
     /* 4x6 MULTI-PHOTO 600 DPI PSD EXPORT (2400 x 3600 px) */
-    function downloadFullSheetPSD() {
-      if (!cutoutCanvas || !finalPhotoData) {
-        alert("कृपया पहले फोटो क्रॉप और तैयार करें!");
+    
+    var sheetPersonEntries = []; // [{ dataUrl, count, label }]
+
+    function getUsedSheetPhotosCount() {
+      return sheetPersonEntries.reduce(function (sum, item) {
+        return sum + (parseInt(item.count, 10) || 0);
+      }, 0);
+    }
+
+    function renderSheetPersonsUI() {
+      var used = getUsedSheetPhotosCount();
+      var badge = document.getElementById('sheetSlotCounter');
+      if (badge) badge.innerText = used + ' / 12 फोटो';
+      var listEl = document.getElementById('addedPersonsList');
+      if (!listEl) return;
+      if (!sheetPersonEntries.length) {
+        listEl.innerHTML = '<div style="color:#64748b;font-size:11.5px;">अभी कोई व्यक्ति शीट में नहीं जोड़ा गया है (डायरेक्ट 1-व्यक्ति मोड भी काम करेगा)।</div>';
         return;
       }
+      listEl.innerHTML = sheetPersonEntries.map(function (p, idx) {
+        return '<div style="display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;margin-bottom:5px;">' +
+          '<div style="display:flex;align-items:center;gap:8px;">' +
+            '<img src="' + p.dataUrl + '" style="width:28px;height:32px;object-fit:cover;border:1px solid #000;border-radius:2px;">' +
+            '<strong>व्यक्ति #' + (idx + 1) + '</strong> — <span>' + p.count + ' फोटो</span>' +
+          '</div>' +
+          '<button type="button" onclick="removeSheetPerson(' + idx + ')" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer;">✕</button>' +
+        '</div>';
+      }).join('');
+    }
 
-      var count = parseInt(document.getElementById('photoCount').value, 10);
+    function addCurrentPhotoTo12Sheet() {
+      if (!finalPhotoData) {
+        alert("कृपया पहले फ़ोटो चुनें, क्रॉप करें और सेव करें!");
+        return;
+      }
+      var reqCount = parseInt(document.getElementById('photoCount').value, 10) || 6;
+      var used = getUsedSheetPhotosCount();
+      var remaining = 12 - used;
+      if (remaining <= 0) {
+        alert("4×6 पेज के सभी 12 फ़ोटो स्लॉट पूरे भर चुके हैं!");
+        return;
+      }
+      var addQty = Math.min(reqCount, remaining);
+      sheetPersonEntries.push({
+        dataUrl: finalPhotoData,
+        count: addQty
+      });
+      renderSheetPersonsUI();
+    }
 
-      var sheetW = 2400;
-      var sheetH = 3600;
+    function removeSheetPerson(idx) {
+      sheetPersonEntries.splice(idx, 1);
+      renderSheetPersonsUI();
+    }
 
-      var pW = 736;
-      var pH = 840;
-      var gapX = 28;
-      var gapY = 28;
+    function clear12SheetPersons() {
+      sheetPersonEntries = [];
+      renderSheetPersonsUI();
+    }
 
+    function buildSlotsArrayForSheet(selectedCount) {
+      if (sheetPersonEntries.length > 0) {
+        var slots = [];
+        for (var i = 0; i < sheetPersonEntries.length; i++) {
+          var entry = sheetPersonEntries[i];
+          var c = parseInt(entry.count, 10) || 0;
+          for (var k = 0; k < c && slots.length < 12; k++) {
+            slots.push(entry.dataUrl);
+          }
+        }
+        return slots;
+      }
+      var singleSlots = [];
+      for (var s = 0; s < selectedCount; s++) {
+        singleSlots.push(finalPhotoData);
+      }
+      return singleSlots;
+    }
+
+    function renderSheetLayers(slotImages) {
+      var sheetW = 2400, sheetH = 3600;
+      var pW = 736, pH = 840, gapX = 28, gapY = 28;
       var totalGridW = (3 * pW) + (2 * gapX);
       var startX = Math.floor((sheetW - totalGridW) / 2);
-
       var totalGridH = (4 * pH) + (3 * gapY);
       var startY = Math.floor((sheetH - totalGridH) / 2);
 
       var bgCanvas = document.createElement('canvas');
-      bgCanvas.width = sheetW;
-      bgCanvas.height = sheetH;
+      bgCanvas.width = sheetW; bgCanvas.height = sheetH;
       var bgCtx = bgCanvas.getContext('2d');
       bgCtx.fillStyle = '#ffffff';
       bgCtx.fillRect(0, 0, sheetW, sheetH);
 
       var photosCanvas = document.createElement('canvas');
-      photosCanvas.width = sheetW;
-      photosCanvas.height = sheetH;
+      photosCanvas.width = sheetW; photosCanvas.height = sheetH;
       var pCtx = photosCanvas.getContext('2d');
-      pCtx.imageSmoothingEnabled = true;
-      pCtx.imageSmoothingQuality = 'high';
+      pCtx.imageSmoothingEnabled = true; pCtx.imageSmoothingQuality = 'high';
 
       var borderCanvas = document.createElement('canvas');
-      borderCanvas.width = sheetW;
-      borderCanvas.height = sheetH;
+      borderCanvas.width = sheetW; borderCanvas.height = sheetH;
       var bCtx = borderCanvas.getContext('2d');
-      bCtx.lineWidth = 2;
-      bCtx.strokeStyle = '#000000';
+      bCtx.lineWidth = 2; bCtx.strokeStyle = '#000000';
 
-      for (var i = 0; i < count; i++) {
-        var col = i % 3;
-        var row = Math.floor(i / 3);
+      return new Promise(function (resolve) {
+        var uniqueUrls = [];
+        slotImages.forEach(function (u) { if (uniqueUrls.indexOf(u) === -1) uniqueUrls.push(u); });
+        var loadedMap = {};
+        var remaining = uniqueUrls.length;
+        if (remaining === 0) { resolve({ bgCanvas: bgCanvas, photosCanvas: photosCanvas, borderCanvas: borderCanvas }); return; }
 
-        var posX = startX + col * (pW + gapX);
-        var posY = startY + row * (pH + gapY);
+        function finishDraw() {
+          for (var i = 0; i < slotImages.length && i < 12; i++) {
+            var col = i % 3;
+            var row = Math.floor(i / 3);
+            var posX = startX + col * (pW + gapX);
+            var posY = startY + row * (pH + gapY);
+            var im = loadedMap[slotImages[i]];
+            if (im) {
+              pCtx.drawImage(im, posX, posY, pW, pH);
+              bCtx.strokeRect(posX + 1, posY + 1, pW - 2, pH - 2);
+            }
+          }
+          resolve({ bgCanvas: bgCanvas, photosCanvas: photosCanvas, borderCanvas: borderCanvas });
+        }
 
-        pCtx.drawImage(cutoutCanvas, posX, posY, pW, pH);
-        bCtx.strokeRect(posX + 1, posY + 1, pW - 2, pH - 2);
+        uniqueUrls.forEach(function (u) {
+          var im = new Image();
+          im.onload = function () { loadedMap[u] = im; remaining--; if (remaining === 0) finishDraw(); };
+          im.onerror = function () { remaining--; if (remaining === 0) finishDraw(); };
+          im.src = u;
+        });
+      });
+    }
+
+    async function downloadFullSheetPSD() {
+      if (!finalPhotoData && sheetPersonEntries.length === 0) {
+        alert("कृपया पहले फोटो क्रॉप और तैयार करें!");
+        return;
       }
+      var count = parseInt(document.getElementById('photoCount').value, 10);
+      var slots = buildSlotsArrayForSheet(count);
+      var layers = await renderSheetLayers(slots);
 
       var psdDocument = {
-        width: sheetW,
-        height: sheetH,
+        width: 2400,
+        height: 3600,
         children: [
-          {
-            name: "4x6 White Sheet (600 DPI)",
-            canvas: bgCanvas
-          },
-          {
-            name: "Passport Photos (" + count + " Grid)",
-            canvas: photosCanvas
-          },
-          {
-            name: "Hairline 2px Borders",
-            canvas: borderCanvas
-          }
+          { name: "4x6 White Sheet (600 DPI)", canvas: layers.bgCanvas },
+          { name: "Passport Photos (" + slots.length + " Grid)", canvas: layers.photosCanvas },
+          { name: "Hairline 2px Borders", canvas: layers.borderCanvas }
         ]
       };
 
       try {
         var buffer = agPsd.writePsd(psdDocument);
         var blob = new Blob([buffer], { type: 'image/vnd.adobe.photoshop' });
-
-        var fileName = "Passport_4x6_600DPI_" + count + "Photos_" + new Date().getTime() + ".psd";
+        var fileName = "Passport_4x6_600DPI_" + slots.length + "Photos_" + new Date().getTime() + ".psd";
         var a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = fileName;
@@ -1810,7 +1902,7 @@
         document.body.removeChild(a);
 
         setTimeout(function() {
-          var textMsg = encodeURIComponent("नमस्ते! 4×6 शीट (" + count + " फोटोज, 600 DPI HD) की PSD फाइल तैयार है।");
+          var textMsg = encodeURIComponent("नमस्ते! 4×6 शीट (" + slots.length + " फोटोज, 600 DPI HD) की PSD फाइल तैयार है।");
           var waLink = "https://api.whatsapp.com/send?phone=" + WHATSAPP_NUMBER + "&text=" + textMsg;
           window.open(waLink, '_blank');
         }, 400);
@@ -1819,62 +1911,32 @@
       }
     }
 
-    /* 100% LOSSLESS 600 DPI SINGLE-SHEET PRINT */
-    function printPhotosSingleSheet() {
-      if (!finalPhotoData || !cutoutCanvas) {
+/* 100% LOSSLESS 600 DPI SINGLE-SHEET PRINT */
+        async function printPhotosSingleSheet() {
+      if (!finalPhotoData && sheetPersonEntries.length === 0) {
         alert("कृपया पहले फोटो सेट करें!");
         return;
       }
-
       var count = parseInt(document.getElementById('photoCount').value, 10);
+      var slots = buildSlotsArrayForSheet(count);
+      var layers = await renderSheetLayers(slots);
 
       var sheetCanvas = document.createElement('canvas');
       sheetCanvas.width = 2400;
       sheetCanvas.height = 3600;
       var sCtx = sheetCanvas.getContext('2d');
-      sCtx.imageSmoothingEnabled = true;
-      sCtx.imageSmoothingQuality = 'high';
+      sCtx.drawImage(layers.bgCanvas, 0, 0);
+      sCtx.drawImage(layers.photosCanvas, 0, 0);
+      sCtx.drawImage(layers.borderCanvas, 0, 0);
 
-      sCtx.fillStyle = '#ffffff';
-      sCtx.fillRect(0, 0, 2400, 3600);
-
-      var pW = 736;
-      var pH = 840;
-      var gapX = 28;
-      var gapY = 28;
-
-      var totalGridW = (3 * pW) + (2 * gapX);
-      var startX = Math.floor((2400 - totalGridW) / 2);
-
-      var totalGridH = (4 * pH) + (3 * gapY);
-      var startY = Math.floor((3600 - totalGridH) / 2);
-
-      var imgObj = new Image();
-      imgObj.onload = function() {
-        for (var i = 0; i < count; i++) {
-          var col = i % 3;
-          var row = Math.floor(i / 3);
-
-          var posX = startX + col * (pW + gapX);
-          var posY = startY + row * (pH + gapY);
-
-          sCtx.drawImage(imgObj, posX, posY, pW, pH);
-
-          sCtx.lineWidth = 2;
-          sCtx.strokeStyle = '#000000';
-          sCtx.strokeRect(posX + 1, posY + 1, pW - 2, pH - 2);
-        }
-
-        var fullSheetDataUrl = sheetCanvas.toDataURL('image/png');
-
-        var printArea = document.getElementById('printArea');
-        printArea.innerHTML = '<img src="' + fullSheetDataUrl + '">';
-        setTimeout(function() {
-          window.print();
-        }, 120);
-      };
-      imgObj.src = finalPhotoData;
+      var fullSheetDataUrl = sheetCanvas.toDataURL('image/png');
+      var printArea = document.getElementById('printArea');
+      printArea.innerHTML = '<img src="' + fullSheetDataUrl + '">';
+      setTimeout(function() {
+        window.print();
+      }, 120);
     }
+
   </script>
 </body>
 </html>
