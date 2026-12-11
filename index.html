@@ -426,6 +426,9 @@
           </div>
         </form>
         <h4 style="margin:16px 0 8px;font-size:13px;color:#334155;border-top:1px solid #e2e8f0;padding-top:10px">📋 हाल के आवेदन (क्लिक कर खोलें)</h4>
+        <div style="margin-bottom:8px;">
+          <input type="text" id="opQuickSearchInput" placeholder="🔍 नाम या नंबर से तुरंत खोजें..." oninput="renderLiveDeskLists()" autocomplete="off" style="padding:8px 11px;font-size:14px!important;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;">
+        </div>
         <div id="opFourStatusFilterBar" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:8px;">
           <button type="button" id="opFilt_processing" onclick="setOperatorStatusFilter('processing')" style="padding:7px 4px;border:1.5px solid #93c5fd;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#eff6ff;color:#1e3a8a;">🕒 Processing</button>
           <button type="button" id="opFilt_completed" onclick="setOperatorStatusFilter('completed')" style="padding:7px 4px;border:1.5px solid #86efac;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#f0fdf4;color:#166534;">✅ Complete</button>
@@ -1960,7 +1963,7 @@ function formatInitialUploadStamp(o) {
         ? cleanNote
         : ((cleanNote ? cleanNote + ' ' : '') + '[SAVED_ARCHIVE] [SAVED_AT:' + savedStamp + ']');
       if (!alreadySaved) {
-        if (!confirm('Do you want to save "' + personName + '"?')) return;
+        if (!confirm('क्या आप "' + personName + '" को सेव करना चाहते हैं?')) return;
       }
       var upd = await sb.from('vasudha_orders').update({ notes: nextNote }).eq('id', orderId);
       if (upd.error) { alert('Error: ' + upd.error.message); return; }
@@ -1993,7 +1996,7 @@ function formatInitialUploadStamp(o) {
         alert('यह Saved फाइल है — इसे केवल Admin द्वारा ही हटाया या Clear किया जा सकता है।');
         return;
       }
-      if (!confirm('Do you want to delete "' + tokenLabel + '"?')) return;
+      if (!confirm('क्या आप "' + tokenLabel + '" को हटाना चाहते हैं?')) return;
       var target = liveOrders.find(function (o) { return o.id === orderId; });
       if (target) {
         var paths = [];
@@ -2060,7 +2063,56 @@ function formatInitialUploadStamp(o) {
       delete adminStagedReceipts[orderId]; sendBackgroundAndPopupAlert("✅ कार्य पूर्ण (Admin)", "आवेदन पूर्ण चिह्नित किया गया"); fetchLiveDeskOrders();
     }
 
-    async function renderLiveDeskLists() {
+    
+    function printOrderDeliverySlip(orderId) {
+      var o = liveOrders.find(function (x) { return String(x.id) === String(orderId); });
+      if (!o) return;
+      var titleLbl = formatDisplayTokenWithoutVasudha(o.token_label, o.customer_name);
+      var upTime = formatInitialUploadStamp(o) || new Date().toLocaleString('hi-IN');
+      var w = window.open('', '_blank', 'width=420,height=560');
+      if (!w) { alert('कृपया पॉप-अप अनुमति दें या प्रिंट करें।'); return; }
+      w.document.write(
+        '<html><head><title>डिलीवरी स्लिप</title><style>body{font-family:Arial,sans-serif;padding:18px;color:#0f172a;}.box{border:2px solid #0f172a;border-radius:10px;padding:14px;}.h{text-align:center;border-bottom:1.5px dashed #334155;padding-bottom:8px;margin-bottom:10px;}.r{margin:6px 0;font-size:13.5px;}</style></head><body>' +
+        '<div class="box"><div class="h"><h3 style="margin:0;">वसुधा केंद्र, अकबरपुर</h3><div style="font-size:12px;">आवेदन / डिलीवरी स्लिप</div></div>' +
+        '<div class="r"><strong>नाम / नंबर:</strong> ' + escapeHtmlSafe(titleLbl) + '</div>' +
+        '<div class="r"><strong>सेवा:</strong> ' + escapeHtmlSafe(o.service_type || '--') + '</div>' +
+        '<div class="r"><strong>स्थिति:</strong> ' + escapeHtmlSafe(o.status || 'processing') + '</div>' +
+        '<div class="r"><strong>अपलोड समय:</strong> ' + escapeHtmlSafe(upTime) + '</div>' +
+        '</div><script>window.onload=function(){window.print();};<\/script></body></html>'
+      );
+      w.document.close();
+    }
+
+
+    function startVoiceNoteDictation() {
+      var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        alert('इस ब्राउज़र में वॉइस रिकॉर्डिंग उपलब्ध नहीं है। कृपया कीबोर्ड से लिखें।');
+        return;
+      }
+      var rec = new SR();
+      rec.lang = 'hi-IN';
+      rec.interimResults = false;
+      var btn = document.getElementById('todoVoiceBtn');
+      if (btn) btn.innerText = '🔴 सुन रहा हूँ...';
+      rec.onresult = function (ev) {
+        var spoken = (ev.results && ev.results[0] && ev.results[0][0]) ? ev.results[0][0].transcript : '';
+        var inp = document.getElementById('todoInput');
+        if (inp && spoken) {
+          inp.value = inp.value ? (inp.value + ' ' + spoken) : spoken;
+          inp.focus();
+        }
+      };
+      rec.onend = function () {
+        if (btn) btn.innerText = '🎙️ वॉइस नोट';
+      };
+      rec.onerror = function () {
+        if (btn) btn.innerText = '🎙️ वॉइस नोट';
+      };
+      rec.start();
+    }
+
+async function renderLiveDeskLists() {
       var activeEl = document.activeElement;
       if (activeEl && activeEl.id && activeEl.id.indexOf('holdMsg_') === 0) return;
       var queued = await getAllOutbox(), opBox = document.getElementById('operatorLiveOrdersList'), adBox = document.getElementById('adminLiveOrdersList');
@@ -2103,16 +2155,20 @@ function formatInitialUploadStamp(o) {
           '</div>';
         }).join('');
 
-var opReceiptRows = (o.receipt_docs || []).map(function (r) {
-          var safeRecName = buildOrderDocDownloadName(o.token_label, 'Receipt', r.name, r.url).replace(/'/g, '');
-          var safeTok = (o.token_label || '').replace(/'/g, ''), safeSvc = (o.service_type || '').replace(/'/g, ''), safeNote = displayNotes.replace(/'/g, '');
+        var slipBtnHtml = '<div style="margin-top:8px;"><button type="button" onclick="event.stopPropagation();printOrderDeliverySlip(\'' + o.id + '\')" style="width:100%;background:#0f172a;color:#fff;border:none;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:800;cursor:pointer;">🖨️ एक-क्लिक प्रिंट / डिलीवरी स्लिप</button></div>';
+
+        var opReceiptRows = (o.receipt_docs || []).map(function (r) {
+          var safeRecName = buildOrderDocDownloadName(o.token_label, 'Receipt', r.name, r.url).replace(/'/g, "");
+          var safeTok = (o.token_label || '').replace(/'/g, "");
+          var safeSvc = (o.service_type || '').replace(/'/g, "");
+          var safeNote = displayNotes.replace(/'/g, "");
           return '<div class="receipt-action-row">' +
             '<button type="button" class="btn-download-receipt-op" onclick="openDocumentPreviewFirst(\'' + r.url + '\',\'Receipt: ' + safeRecName + '\',\'' + safeRecName + '\',false,false)">👁️ / ⬇️ रसीद: ' + r.name + '</button>' +
             '<button type="button" class="btn-whatsapp-share" onclick="shareReceiptOnWhatsApp(\'' + safeTok + '\',\'' + safeSvc + '\',\'' + safeNote + '\',\'' + r.url + '\',\'' + safeRecName + '\')">📲 WhatsApp</button>' +
           '</div>';
-        }).join('');
+        }).join('') + slipBtnHtml;
 
-        var badgeClass = isDone ? 'done' : (isHold ? 'hold' : '');
+var badgeClass = isDone ? 'done' : (isHold ? 'hold' : '');
         var badgeText = isDone ? '✅ Completed' : (isHold ? '⚠️ Hold' : '🕒 Processing');
         var flaggedDocMatch = displayNotes.match(/HOLD \[([^\]]+)\]/);
         var flaggedDocName = flaggedDocMatch ? flaggedDocMatch[1] : '';
@@ -2159,12 +2215,14 @@ var opReceiptRows = (o.receipt_docs || []).map(function (r) {
 var safeRawNote = (o.notes || '').replace(/'/g, '');
         var saveBtnOp = '<button type="button" class="btn-save-archive ' + (isSavedItem ? 'is-saved' : '') + '" onclick="toggleLongTimeSave(\'' + o.id + '\',\'' + safeRawNote + '\',' + (isSavedItem ? 'true' : 'false') + ',event)">' + (isSavedItem ? '📌 Saved' : '💾 Save') + '</button>';
         opCard.querySelector('.order-summary-row > div:last-child').insertAdjacentHTML('afterbegin', saveBtnOp);
+        var qSearch = String((document.getElementById('opQuickSearchInput') || {}).value || '').trim().toLowerCase();
+        var matchesSearch = !qSearch || ((cleanTitleLabel + ' ' + (o.customer_name || '') + ' ' + (o.token_label || '') + ' ' + (o.service_type || '')).toLowerCase().indexOf(qSearch) !== -1);
         var matchesFilter = false;
         if (operatorActiveFilter === 'saved') matchesFilter = isSavedItem;
         else if (operatorActiveFilter === 'completed') matchesFilter = (!isSavedItem && isDone);
         else if (operatorActiveFilter === 'hold') matchesFilter = (!isSavedItem && isHold);
         else if (operatorActiveFilter === 'processing') matchesFilter = (!isSavedItem && !isDone && !isHold);
-        if (matchesFilter) opBox.appendChild(opCard);
+        if (matchesFilter && matchesSearch) opBox.appendChild(opCard);
 
         if (!isHiddenOnAdmin) {
           var adRecChips = (o.receipt_docs || []).map(function (r) {
@@ -4624,8 +4682,9 @@ function updateOnlineStatus() {
           <span class="todo-title">📝 ज़रूरी काम (For Today)</span>
           <button type="button" id="todoMuteBtn" class="todo-mute-btn" onclick="muteTodoMorningReminder(event)">🔕 Mute 8-9 AM (10m)</button>
         </div>
-        <div class="todo-add-row">
-          <input type="text" id="todoInput" placeholder="ज़रूरी काम लिखें..." autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();addTodoTask();}">
+        <div class="todo-add-row" style="flex-wrap:wrap;">
+          <input type="text" id="todoInput" placeholder="ज़रूरी काम लिखें या बोलें..." autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();addTodoTask();}">
+          <button type="button" id="todoVoiceBtn" onclick="startVoiceNoteDictation()" style="background:#0284c7;color:#fff;border:none;border-radius:9px;padding:0 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">🎙️ वॉइस नोट</button>
           <button type="button" class="todo-add-btn" onclick="addTodoTask()">➕ Add</button>
         </div>
         <div id="todoList"></div>
