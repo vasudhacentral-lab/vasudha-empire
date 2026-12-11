@@ -327,7 +327,7 @@
 
           <div class="input-group" id="panSignGroup" style="display:none">
             <label class="input-label"><span>हस्ताक्षर (Sign) *</span><span class="req-tag">अनिवार्य</span></label>
-            <div class="touch-upload-btn req-btn" id="btnPanSign" onclick="triggerFileSelect('fPanSign')">✍️ हस्ताक्षर (Sign) अपलोड करें *</div>
+            <div style="display:flex;gap:6px;align-items:stretch;"><div class="touch-upload-btn req-btn" id="btnPanSign" style="flex:1;margin-top:0;" onclick="triggerFileSelect('fPanSign')">✍️ हस्ताक्षर (Sign) अपलोड करें *</div><button type="button" onclick="openWebcamModalForSlot('panSign')" style="background:#0f172a;color:#fff;border:none;border-radius:10px;padding:0 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💻 कैमरा</button></div>
             <input type="file" id="fPanSign" accept="image/*" capture="environment" style="display:none" onchange="handleAnyFilePicked(this,'panSign')">
             <img id="prev_panSign" class="preview-box" onclick="reEditStoredImage('panSign')">
           </div>
@@ -369,13 +369,13 @@
           <div id="normalDocsGroup" style="display:none">
             <div class="input-group">
               <label class="input-label"><span>Supportive Document 1 (Image / PDF)</span><span class="opt-tag">Optional</span></label>
-              <div class="touch-upload-btn" id="btnNormDoc1" onclick="triggerFileSelect('fNormDoc1')">📄 Supportive Document 1 चुनें</div>
+              <div style="display:flex;gap:6px;align-items:stretch;"><div class="touch-upload-btn" id="btnNormDoc1" style="flex:1;margin-top:0;" onclick="triggerFileSelect('fNormDoc1')">📄 Supportive Document 1 चुनें</div><button type="button" onclick="openWebcamModalForSlot('normDoc1')" style="background:#0f172a;color:#fff;border:none;border-radius:10px;padding:0 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💻 कैमरा</button></div>
               <input type="file" id="fNormDoc1" accept="image/*,application/pdf" style="display:none" onchange="handleAnyFilePicked(this,'normDoc1')">
               <img id="prev_normDoc1" class="preview-box" onclick="reEditStoredImage('normDoc1')">
             </div>
             <div class="input-group">
               <label class="input-label"><span>Supportive Document 2 (Image / PDF)</span><span class="opt-tag">Optional</span></label>
-              <div class="touch-upload-btn" id="btnNormDoc2" onclick="triggerFileSelect('fNormDoc2')">📄 Supportive Document 2 चुनें</div>
+              <div style="display:flex;gap:6px;align-items:stretch;"><div class="touch-upload-btn" id="btnNormDoc2" style="flex:1;margin-top:0;" onclick="triggerFileSelect('fNormDoc2')">📄 Supportive Document 2 चुनें</div><button type="button" onclick="openWebcamModalForSlot('normDoc2')" style="background:#0f172a;color:#fff;border:none;border-radius:10px;padding:0 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💻 कैमरा</button></div>
               <input type="file" id="fNormDoc2" accept="image/*,application/pdf" style="display:none" onchange="handleAnyFilePicked(this,'normDoc2')">
               <img id="prev_normDoc2" class="preview-box" onclick="reEditStoredImage('normDoc2')">
             </div>
@@ -427,7 +427,7 @@
         </form>
         <h4 style="margin:16px 0 8px;font-size:13px;color:#334155;border-top:1px solid #e2e8f0;padding-top:10px">📋 हाल के आवेदन (क्लिक कर खोलें)</h4>
         <div id="opFourStatusFilterBar" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:8px;">
-          <button type="button" id="opFilt_processing" onclick="setOperatorStatusFilter('processing')" style="padding:7px 4px;border:1.5px solid #93c5fd;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#0d6efd;color:#fff;">🕒 Processing</button>
+          <button type="button" id="opFilt_processing" onclick="setOperatorStatusFilter('processing')" style="padding:7px 4px;border:1.5px solid #93c5fd;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#eff6ff;color:#1e3a8a;">🕒 Processing</button>
           <button type="button" id="opFilt_completed" onclick="setOperatorStatusFilter('completed')" style="padding:7px 4px;border:1.5px solid #86efac;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#f0fdf4;color:#166534;">✅ Complete</button>
           <button type="button" id="opFilt_hold" onclick="setOperatorStatusFilter('hold')" style="padding:7px 4px;border:1.5px solid #fcd34d;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#fffbeb;color:#92400e;">⚠️ Hold</button>
           <button type="button" id="opFilt_saved" onclick="setOperatorStatusFilter('saved')" style="padding:7px 4px;border:1.5px solid #a5b4fc;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#eef2ff;color:#3730a3;">📌 Saved</button>
@@ -900,15 +900,15 @@
         if (!sharedAudioCtx) sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
         var ctx = sharedAudioCtx, now = ctx.currentTime;
-        [587.33, 880.00].forEach(function (freq, idx) {
+        [784.00, 1046.50, 1318.51].forEach(function (freq, idx) {
           var osc = ctx.createOscillator(), gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, now + idx * 0.08);
-          gain.gain.setValueAtTime(0.001, now + idx * 0.08);
-          gain.gain.exponentialRampToValueAtTime(0.55, now + idx * 0.08 + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.22);
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.075);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.075);
+          gain.gain.exponentialRampToValueAtTime(0.65, now + idx * 0.075 + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.075 + 0.20);
           osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(now + idx * 0.08); osc.stop(now + idx * 0.08 + 0.24);
+          osc.start(now + idx * 0.075); osc.stop(now + idx * 0.075 + 0.22);
         });
       } catch (e) {}
     }
@@ -1607,7 +1607,7 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
           var pubRes = sb.storage.from('vasudha-files').getPublicUrl(path);
           completedFiles++;
           targetPct = Math.max(targetPct, Math.min(94, Math.round((completedFiles / Math.max(1, totalFiles)) * 92)));
-          return { label: f.label, name: f.fileName, url: pubRes.data.publicUrl, path: path, isCollage: !!f.isCollage, isPhoto: !!f.isPhoto, mime: f.mime || 'image/jpeg' };
+          return { label: f.label, name: f.fileName, url: pubRes.data.publicUrl, path: path, isCollage: !!f.isCollage, isPhoto: !!f.isPhoto, mime: f.mime || 'image/jpeg', uploadedAt: f.uploadedAt || formatDocStamp24(new Date()) };
         }));
         targetPct = 98;
         var insRes = await sb.from('vasudha_orders').insert({ service_type: item.service_type, customer_name: item.customer_name || null, notes: item.notes || null, customer_docs: uploadedDocs, status: 'pending' });
@@ -1640,9 +1640,10 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
       subBtn.disabled = true; subBtn.innerText = "⚡ तेज़ी से भेजा जा रहा है...";
 
       var files = [];
-      if (filesStore.photo) files.push({ label: 'ग्राहक फोटो (Photo)', fileName: filesStore.photo.fileName, dataUrl: filesStore.photo.dataUrl, mime: filesStore.photo.mime, isPhoto: true });
-      if (filesStore.panSign) files.push({ label: 'हस्ताक्षर (Sign)', fileName: filesStore.panSign.fileName, dataUrl: filesStore.panSign.dataUrl, mime: filesStore.panSign.mime });
-      if (filesStore.parchi) files.push({ label: 'पर्ची (Parchi)', fileName: filesStore.parchi.fileName, dataUrl: filesStore.parchi.dataUrl, mime: filesStore.parchi.mime });
+      var nowStamp24 = formatDocStamp24(new Date());
+      if (filesStore.photo) files.push({ label: 'ग्राहक फोटो (Photo)', fileName: filesStore.photo.fileName, dataUrl: filesStore.photo.dataUrl, mime: filesStore.photo.mime, isPhoto: true, uploadedAt: nowStamp24 });
+      if (filesStore.panSign) files.push({ label: 'हस्ताक्षर (Sign)', fileName: filesStore.panSign.fileName, dataUrl: filesStore.panSign.dataUrl, mime: filesStore.panSign.mime, uploadedAt: nowStamp24 });
+      if (filesStore.parchi) files.push({ label: 'पर्ची (Parchi)', fileName: filesStore.parchi.fileName, dataUrl: filesStore.parchi.dataUrl, mime: filesStore.parchi.mime, uploadedAt: nowStamp24 });
 
       if (svcCode !== 'PAN CARD') {
         var pages = [];
@@ -1651,16 +1652,16 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
         extraAadharSlots.forEach(function (s) { if (s.fileObj) pages.push(s.fileObj.dataUrl); });
         if (pages.length > 0) {
           var col = await buildMultiAadharCollage(pages);
-          if (col) files.push({ label: 'Collage Aadhar (' + pages.length + ' Pages)', fileName: 'Collage_Aadhar.jpg', dataUrl: col, mime: 'image/jpeg', isCollage: true });
+          if (col) files.push({ label: 'Collage Aadhar (' + pages.length + ' Pages)', fileName: 'Collage_Aadhar.jpg', dataUrl: col, mime: 'image/jpeg', isCollage: true, uploadedAt: nowStamp24 });
         }
       }
 
-      if (filesStore.nivasSup) files.push({ label: 'Nivas Supportive', fileName: filesStore.nivasSup.fileName, dataUrl: filesStore.nivasSup.dataUrl, mime: filesStore.nivasSup.mime });
-      if (filesStore.aaySup) files.push({ label: 'Aay Supportive', fileName: filesStore.aaySup.fileName, dataUrl: filesStore.aaySup.dataUrl, mime: filesStore.aaySup.mime });
-      if (filesStore.casteSup) files.push({ label: 'Caste Supportive', fileName: filesStore.casteSup.fileName, dataUrl: filesStore.casteSup.dataUrl, mime: filesStore.casteSup.mime });
-      if (filesStore.normDoc1) files.push({ label: (svcCode === 'PAN CARD' ? 'Adhar signed copy' : 'Supportive Document 1'), fileName: filesStore.normDoc1.fileName, dataUrl: filesStore.normDoc1.dataUrl, mime: filesStore.normDoc1.mime });
-      if (filesStore.normDoc2) files.push({ label: 'Supportive Document 2', fileName: filesStore.normDoc2.fileName, dataUrl: filesStore.normDoc2.dataUrl, mime: filesStore.normDoc2.mime });
-      extraDocSlots.forEach(function (slot, idx) { if (slot.fileObj) files.push({ label: 'अतिरिक्त दस्तावेज #' + (idx + 1), fileName: slot.fileObj.fileName, dataUrl: slot.fileObj.dataUrl, mime: slot.fileObj.mime }); });
+      if (filesStore.nivasSup) files.push({ label: 'Nivas Supportive', fileName: filesStore.nivasSup.fileName, dataUrl: filesStore.nivasSup.dataUrl, mime: filesStore.nivasSup.mime, uploadedAt: nowStamp24 });
+      if (filesStore.aaySup) files.push({ label: 'Aay Supportive', fileName: filesStore.aaySup.fileName, dataUrl: filesStore.aaySup.dataUrl, mime: filesStore.aaySup.mime, uploadedAt: nowStamp24 });
+      if (filesStore.casteSup) files.push({ label: 'Caste Supportive', fileName: filesStore.casteSup.fileName, dataUrl: filesStore.casteSup.dataUrl, mime: filesStore.casteSup.mime, uploadedAt: nowStamp24 });
+      if (filesStore.normDoc1) files.push({ label: (svcCode === 'PAN CARD' ? 'Adhar signed copy' : 'Supportive Document 1'), fileName: filesStore.normDoc1.fileName, dataUrl: filesStore.normDoc1.dataUrl, mime: filesStore.normDoc1.mime, uploadedAt: nowStamp24 });
+      if (filesStore.normDoc2) files.push({ label: 'Supportive Document 2', fileName: filesStore.normDoc2.fileName, dataUrl: filesStore.normDoc2.dataUrl, mime: filesStore.normDoc2.mime, uploadedAt: nowStamp24 });
+      extraDocSlots.forEach(function (slot, idx) { if (slot.fileObj) files.push({ label: 'अतिरिक्त दस्तावेज #' + (idx + 1), fileName: slot.fileObj.fileName, dataUrl: slot.fileObj.dataUrl, mime: slot.fileObj.mime, uploadedAt: nowStamp24 }); });
 
       var orderObj = { localId: 'loc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), service_type: svcLabel, customer_name: document.getElementById('cName').value.trim(), notes: document.getElementById('cMob').value.trim(), files: files, created_at: new Date().toISOString() };
 
@@ -1872,7 +1873,7 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
           var path = 'orders/' + Date.now() + '_reup_' + i + '_' + Math.random().toString(36).slice(2, 6) + '.' + ext;
           var upRes = await sb.storage.from('vasudha-files').upload(path, dataUrlToBlob(f.dataUrl), { contentType: f.mime || 'image/jpeg', upsert: true });
           if (upRes.error) throw upRes.error;
-          uploadedNew.push({ label: f.label, name: f.fileName, url: sb.storage.from('vasudha-files').getPublicUrl(path).data.publicUrl, path: path, isCollage: !!f.isCollage, isPhoto: !!f.isPhoto, mime: f.mime || 'image/jpeg' });
+          uploadedNew.push({ label: f.label, name: f.fileName, url: sb.storage.from('vasudha-files').getPublicUrl(path).data.publicUrl, path: path, isCollage: !!f.isCollage, isPhoto: !!f.isPhoto, mime: f.mime || 'image/jpeg', uploadedAt: formatDocStamp24(new Date()) });
         }
         var order = liveOrders.find(function (o) { return o.id === ctx.orderId; });
         var docs = order && Array.isArray(order.customer_docs) ? order.customer_docs.slice() : [];
@@ -1884,7 +1885,7 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
           if (ctx.docLabel) {
             for (var k = 0; k < docs.length; k++) {
               if ((docs[k].label || docs[k].name) === ctx.docLabel) {
-                docs[k] = { label: docs[k].label, name: uploadedNew[0].name, url: uploadedNew[0].url, path: uploadedNew[0].path, isCollage: !!docs[k].isCollage, isPhoto: !!docs[k].isPhoto, mime: uploadedNew[0].mime };
+                docs[k] = { label: docs[k].label, name: uploadedNew[0].name, url: uploadedNew[0].url, path: uploadedNew[0].path, isCollage: !!docs[k].isCollage, isPhoto: !!docs[k].isPhoto, mime: uploadedNew[0].mime, uploadedAt: formatDocStamp24(new Date()) };
                 replaced = true; break;
               }
             }
@@ -1911,9 +1912,9 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
 
     function isOrderLongSaved(o) { return ((o.notes || '').indexOf('[SAVED_ARCHIVE]') !== -1) || !!o.is_saved; }
     function stripSavedMarker(notesStr) { return (notesStr || '').replace(/\s*\[SAVED_ARCHIVE\]\s*/g, ' ').trim(); }
-    var operatorActiveFilter = 'processing';
+    var operatorActiveFilter = null;
     function setOperatorStatusFilter(fName) {
-      operatorActiveFilter = fName;
+      operatorActiveFilter = (operatorActiveFilter === fName) ? null : fName;
       ['processing', 'completed', 'hold', 'saved'].forEach(function (k) {
         var b = document.getElementById('opFilt_' + k);
         if (!b) return;
@@ -1930,7 +1931,19 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
       return raw || 'आवेदन';
     }
 
-    function formatInitialUploadStamp(o) {
+    
+    function formatDocStamp24(dObj) {
+      var d = dObj instanceof Date ? dObj : new Date(dObj);
+      if (isNaN(d.getTime())) d = new Date();
+      var dd = String(d.getDate()).padStart(2, '0');
+      var mm = String(d.getMonth() + 1).padStart(2, '0');
+      var yyyy = d.getFullYear();
+      var hh = String(d.getHours()).padStart(2, '0');
+      var min = String(d.getMinutes()).padStart(2, '0');
+      return dd + '/' + mm + '/' + yyyy + ', ' + hh + ':' + min;
+    }
+
+function formatInitialUploadStamp(o) {
       var dt = o && o.created_at ? new Date(o.created_at) : null;
       if (!dt || isNaN(dt.getTime())) return '';
       return dt.toLocaleString('hi-IN');
@@ -1946,11 +1959,11 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
       var nextNote = alreadySaved
         ? cleanNote
         : ((cleanNote ? cleanNote + ' ' : '') + '[SAVED_ARCHIVE] [SAVED_AT:' + savedStamp + ']');
+      if (!alreadySaved) {
+        if (!confirm('Do you want to save "' + personName + '"?')) return;
+      }
       var upd = await sb.from('vasudha_orders').update({ notes: nextNote }).eq('id', orderId);
       if (upd.error) { alert('Error: ' + upd.error.message); return; }
-      if (!alreadySaved) {
-        alert('✅ "' + personName + '" सेव हो गया है!\n🕒 Saved Time: ' + savedStamp);
-      }
       fetchLiveDeskOrders();
     }
     async function addExtraReceiptToSavedOrder(orderId, input) {
@@ -1980,7 +1993,7 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
         alert('यह Saved फाइल है — इसे केवल Admin द्वारा ही हटाया या Clear किया जा सकता है।');
         return;
       }
-      if (!confirm('क्या आप "' + tokenLabel + '" को पूरी तरह हटाना चाहते हैं?\n\nयह Operator और Admin दोनों डैशबोर्ड से हमेशा के लिए हट जाएगा।')) return;
+      if (!confirm('Do you want to delete "' + tokenLabel + '"?')) return;
       var target = liveOrders.find(function (o) { return o.id === orderId; });
       if (target) {
         var paths = [];
@@ -2069,10 +2082,11 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
         if (o.status !== 'completed' && !isHiddenOnAdmin) pendingCount++;
         var isDone = (o.status === 'completed'), isHold = (o.status === 'hold'), isExpanded = (expandedOrderId === o.id);
 
-        var opDocChips = (o.customer_docs || []).map(function (d) {
+                var opDocChips = (o.customer_docs || []).map(function (d) {
           var isCol = d.isCollage || (d.label && d.label.indexOf('Collage Aadhar') !== -1);
           var dlName = buildOrderDocDownloadName(o.token_label, d.label, d.name, d.url).replace(/'/g, ''), safeTitle = (d.label || d.name || 'Document').replace(/'/g, '');
-          return '<div class="file-chip-group ' + (isCol ? 'collage-chip' : '') + '"><button type="button" class="file-chip-btn" onclick="openDocumentPreviewFirst(\'' + d.url + '\',\'' + safeTitle + '\',\'' + dlName + '\',false,false)">' + (isCol ? '🪪 ' + d.label : '👁️ ' + (d.label || d.name)) + '</button></div>';
+          var dStamp = d.uploadedAt ? (' <span style="font-size:10px;color:#334155;font-weight:800;">' + escapeHtmlSafe(d.uploadedAt) + '</span>') : '';
+          return '<div class="file-chip-group ' + (isCol ? 'collage-chip' : '') + '"><button type="button" class="file-chip-btn" onclick="openDocumentPreviewFirst('' + d.url + '','' + safeTitle + '','' + dlName + '',false,false)">' + (isCol ? '🪪 ' + d.label : '👁️ ' + (d.label || d.name)) + dStamp + '</button></div>';
         }).join('');
 
         var adDocChips = (o.customer_docs || []).map(function (d) {
@@ -2080,13 +2094,14 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
           var isGrahakPhoto = d.isPhoto || (d.label && d.label.indexOf('ग्राहक फोटो') !== -1);
           var isPanOrder = ((o.service_type || '').toUpperCase().indexOf('PAN') !== -1);
           var dlName = buildOrderDocDownloadName(o.token_label, d.label, d.name, d.url).replace(/'/g, ''), safeTitle = (d.label || d.name || 'Document').replace(/'/g, '');
+          var adStamp = d.uploadedAt ? (' <span style="font-size:10px;color:#334155;font-weight:800;">' + escapeHtmlSafe(d.uploadedAt) + '</span>') : '';
           return '<div class="file-chip-group ' + (isCol ? 'collage-chip' : '') + '">' +
-            '<button type="button" class="file-chip-btn" onclick="openDocumentPreviewFirst(\'' + d.url + '\',\'' + safeTitle + '\',\'' + dlName + '\',true,' + (isGrahakPhoto ? 'true' : 'false') + ',' + (isPanOrder ? 'true' : 'false') + ')">' + (isCol ? '🪪 ' + d.label : '👁️ ' + (d.label || d.name)) + '</button>' +
-            (isGrahakPhoto ? '<button type="button" class="file-chip-studio-btn" onclick="openAdminPassportStudio(\'' + d.url + '\',\'' + dlName + '\')">🎨 Studio</button>' : '') +
+            '<button type="button" class="file-chip-btn" onclick="openDocumentPreviewFirst('' + d.url + '','' + safeTitle + '','' + dlName + '',true,' + (isGrahakPhoto ? 'true' : 'false') + ',' + (isPanOrder ? 'true' : 'false') + ')">' + (isCol ? '🪪 ' + d.label : '👁️ ' + (d.label || d.name)) + adStamp + '</button>' +
+            (isGrahakPhoto ? '<button type="button" class="file-chip-studio-btn" onclick="openAdminPassportStudio('' + d.url + '','' + dlName + '')">🎨 Studio</button>' : '') +
           '</div>';
         }).join('');
 
-        var opReceiptRows = (o.receipt_docs || []).map(function (r) {
+var opReceiptRows = (o.receipt_docs || []).map(function (r) {
           var safeRecName = buildOrderDocDownloadName(o.token_label, 'Receipt', r.name, r.url).replace(/'/g, '');
           var safeTok = (o.token_label || '').replace(/'/g, ''), safeSvc = (o.service_type || '').replace(/'/g, ''), safeNote = displayNotes.replace(/'/g, '');
           return '<div class="receipt-action-row">' +
@@ -2139,7 +2154,7 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
         if (operatorActiveFilter === 'saved') matchesFilter = isSavedItem;
         else if (operatorActiveFilter === 'completed') matchesFilter = (!isSavedItem && isDone);
         else if (operatorActiveFilter === 'hold') matchesFilter = (!isSavedItem && isHold);
-        else matchesFilter = (!isSavedItem && !isDone && !isHold);
+        else if (operatorActiveFilter === 'processing') matchesFilter = (!isSavedItem && !isDone && !isHold);
         if (matchesFilter) opBox.appendChild(opCard);
 
         if (!isHiddenOnAdmin) {
