@@ -596,9 +596,10 @@
     <div class="crop-modal-inner">
       <div class="crop-tools-top">
         <span style="color:#94a3b8;font-size:11px;font-weight:700">💡 Drag/Arrows = Move Crop • Alt+Drag/Arrows = Move Canvas</span>
-        <div id="cropRatioTools" style="display:none;gap:6px">
-          <button type="button" id="btnRatioAadhar" class="active-preset" onclick="setCropAspectMode('aadhar')">🪪 Aadhaar Size</button>
-          <button type="button" id="btnRatioFree" onclick="setCropAspectMode('free')">🔓 Free Override</button>
+        <div id="cropRatioTools" style="display:none;gap:6px;flex-wrap:wrap">
+          <button type="button" id="btnRatioFree" class="active-preset" onclick="setCropAspectMode('free')">🔓 Free Size</button>
+          <button type="button" id="btnRatioAadhar" onclick="setCropAspectMode('aadhar')">🪪 Aadhaar Size</button>
+          <button type="button" id="btnRatioFlip" onclick="toggleCropOrientationFlip()">↕️ Vertical / Rotate Box</button>
         </div>
       </div>
       <div id="cropContainer" ondblclick="fitCropperToHorizontalWidth()"><img id="cropImg" src=""></div>
@@ -1397,16 +1398,63 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
       var box = document.getElementById('cropContainer'); if (box) box.style.filter = 'brightness(' + b + '%) contrast(' + effC + '%)';
     }
 
+    var cropIsVerticalMode = false;
+    var currentCropAspectMode = 'free';
+
+    function getActiveAspectRatioValue() {
+      if (currentCropAspectMode !== 'aadhar') return NaN;
+      return cropIsVerticalMode ? (54 / 85.6) : (85.6 / 54);
+    }
+
     function setCropAspectMode(mode) {
-      if (!cropperInstance) return;
+      currentCropAspectMode = (mode === 'aadhar') ? 'aadhar' : 'free';
       var bL = document.getElementById('btnRatioAadhar'), bF = document.getElementById('btnRatioFree');
-      if (mode === 'aadhar') { cropperInstance.setAspectRatio(AADHAR_ASPECT_RATIO); bL.classList.add('active-preset'); bF.classList.remove('active-preset'); }
-      else { cropperInstance.setAspectRatio(NaN); bF.classList.add('active-preset'); bL.classList.remove('active-preset'); }
+      if (currentCropAspectMode === 'aadhar') {
+        if (cropperInstance) cropperInstance.setAspectRatio(getActiveAspectRatioValue());
+        if (bL) bL.classList.add('active-preset');
+        if (bF) bF.classList.remove('active-preset');
+      } else {
+        if (cropperInstance) cropperInstance.setAspectRatio(NaN);
+        if (bF) bF.classList.add('active-preset');
+        if (bL) bL.classList.remove('active-preset');
+      }
+    }
+
+    function toggleCropOrientationFlip() {
+      cropIsVerticalMode = !cropIsVerticalMode;
+      var btnFlip = document.getElementById('btnRatioFlip');
+      if (btnFlip) {
+        btnFlip.innerText = cropIsVerticalMode ? '↔️ Horizontal (Landscape)' : '↕️ Vertical (Portrait)';
+      }
+      if (currentCropAspectMode === 'aadhar' && cropperInstance) {
+        cropperInstance.setAspectRatio(getActiveAspectRatioValue());
+      } else if (cropperInstance) {
+        var box = cropperInstance.getCropBoxData();
+        if (box && box.width && box.height) {
+          cropperInstance.setCropBoxData({
+            left: box.left,
+            top: box.top,
+            width: box.height,
+            height: box.width
+          });
+        }
+      }
     }
 
     function setupCropperUIForKey(key, imgSrc, forceAadhar) {
-      var isAadhar = isAadharSlotKey(key) || !!forceAadhar;
-      document.getElementById('cropRatioTools').style.display = isAadhar ? 'flex' : 'none';
+      var isStrictlyAadharSlot = isAadharSlotKey(key);
+      var isSupportiveOrOther = !isStrictlyAadharSlot && (
+        key.indexOf('Sup') !== -1 || key.indexOf('sup') !== -1 ||
+        key.indexOf('collage') !== -1 || key.indexOf('Norm') !== -1 || key.indexOf('extra') !== -1
+      );
+      cropIsVerticalMode = false;
+      var btnFlip = document.getElementById('btnRatioFlip');
+      if (btnFlip) btnFlip.innerText = '↕️ Vertical / Rotate Box';
+
+      var showToolbar = isStrictlyAadharSlot || isSupportiveOrOther || !!forceAadhar;
+      currentCropAspectMode = isStrictlyAadharSlot ? 'aadhar' : 'free';
+
+      document.getElementById('cropRatioTools').style.display = showToolbar ? 'flex' : 'none';
       document.getElementById('editorSlidersBox').style.display = 'block';
       resetEditorSliders();
       document.getElementById('cropModal').style.display = 'flex';
@@ -1419,7 +1467,7 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
         cropperInstance = new Cropper(imgEl, {
           viewMode: 1,
           autoCropArea: 0.92,
-          aspectRatio: isAadhar ? AADHAR_ASPECT_RATIO : NaN,
+          aspectRatio: getActiveAspectRatioValue(),
           center: true,
           guides: true,
           background: false,
@@ -1427,7 +1475,14 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
         });
       };
       imgEl.src = imgSrc;
-      if (isAadhar) { document.getElementById('btnRatioAadhar').classList.add('active-preset'); document.getElementById('btnRatioFree').classList.remove('active-preset'); }
+      var bL = document.getElementById('btnRatioAadhar'), bF = document.getElementById('btnRatioFree');
+      if (currentCropAspectMode === 'aadhar') {
+        if (bL) bL.classList.add('active-preset');
+        if (bF) bF.classList.remove('active-preset');
+      } else {
+        if (bF) bF.classList.add('active-preset');
+        if (bL) bL.classList.remove('active-preset');
+      }
     }
 
     function initModernCropperBox(imgEl, isAadhar) {
@@ -4788,7 +4843,7 @@ function updateOnlineStatus() {
               };
               isBarcodeCropMode = false;
               targetKey = tempKey;
-              setupCropperUIForKey(tempKey, rawUrl, true);
+              setupCropperUIForKey(tempKey, rawUrl, false);
             }
           };
           r.readAsDataURL(inp.files[0]);
