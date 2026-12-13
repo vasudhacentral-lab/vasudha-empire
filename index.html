@@ -4726,6 +4726,115 @@ function updateOnlineStatus() {
     </div>
   </div>
 
-  <script src="vasudha-portal-upgrades.js"></script>
+
+<script>
+(function () {
+  "use strict";
+
+  // 1. Clean Dual Supportive Option: keeps the single full-width upload button layout clean by default,
+  //    and shows a small, neat "Card Collage (Front+Back)" option only when clicked.
+  function addCleanCardCollageHelper() {
+    var groups = ["btnNivasSup", "btnAaySup", "btnCasteSup"];
+    groups.forEach(function (btnId) {
+      var mainBtn = document.getElementById(btnId);
+      if (!mainBtn || !mainBtn.parentElement) return;
+      var wrap = mainBtn.parentElement;
+      if (wrap.nextElementSibling && wrap.nextElementSibling.classList && wrap.nextElementSibling.classList.contains("vc-clean-collage-row")) return;
+
+      var helperRow = document.createElement("div");
+      helperRow.className = "vc-clean-collage-row";
+      helperRow.style.cssText = "display:flex;justify-content:flex-end;margin-top:4px;";
+      helperRow.innerHTML = '<button type="button" style="background:none;border:none;color:#0284c7;font-size:11px;font-weight:700;cursor:pointer;padding:2px 4px;text-decoration:underline;">🪪 Card (Front+Back) कोलाज</button>';
+
+      var drawer = document.createElement("div");
+      drawer.style.cssText = "display:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:7px 8px;margin-top:5px;font-size:11.5px;";
+      drawer.innerHTML =
+        '<div style="display:flex;gap:6px;margin-bottom:5px;">' +
+          '<button type="button" class="c-f" style="flex:1;padding:5px;border-radius:6px;border:1px solid #94a3b8;background:#fff;font-weight:700;cursor:pointer;">Front फोटो</button>' +
+          '<button type="button" class="c-b" style="flex:1;padding:5px;border-radius:6px;border:1px solid #94a3b8;background:#fff;font-weight:700;cursor:pointer;">Back फोटो</button>' +
+          '<button type="button" class="c-m" style="flex:1;padding:5px;border-radius:6px;border:none;background:#10b981;color:#fff;font-weight:800;cursor:pointer;">कोलाज जोड़ें</button>' +
+        '</div>' +
+        '<div class="c-st" style="font-size:10.5px;color:#475569;">Front: नहीं • Back: नहीं</div>';
+
+      var st = { f: "", b: "" };
+      helperRow.querySelector("button").onclick = function () {
+        drawer.style.display = (drawer.style.display === "none") ? "block" : "none";
+      };
+
+      var pick = function (side) {
+        var inp = document.createElement("input");
+        inp.type = "file";
+        inp.accept = "image/*";
+        inp.onchange = function () {
+          if (!inp.files || !inp.files[0]) return;
+          var r = new FileReader();
+          r.onload = function (ev) {
+            if (side === "f") st.f = ev.target.result;
+            else st.b = ev.target.result;
+            drawer.querySelector(".c-st").textContent = "Front: " + (st.f ? "✓" : "नहीं") + " • Back: " + (st.b ? "✓" : "नहीं");
+          };
+          r.readAsDataURL(inp.files[0]);
+        };
+        inp.click();
+      };
+
+      drawer.querySelector(".c-f").onclick = function () { pick("f"); };
+      drawer.querySelector(".c-b").onclick = function () { pick("b"); };
+      drawer.querySelector(".c-m").onclick = function () {
+        if (!st.f && !st.b) return alert("कृपया कम से कम Front या Back फोटो चुनें।");
+        var cv = document.createElement("canvas");
+        cv.width = 1600;
+        cv.height = st.b ? 2000 : 1000;
+        var ctx = cv.getContext("2d");
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        var draw = function (src, y, done) {
+          if (!src) return done();
+          var im = new Image();
+          im.onload = function () { ctx.drawImage(im, 40, y + 30, 1520, 920); done(); };
+          im.src = src;
+        };
+        draw(st.f, 0, function () {
+          draw(st.b, 1000, function () {
+            var url = cv.toDataURL("image/jpeg", 0.92);
+            var fileInp = wrap.parentElement.querySelector('input[type="file"]');
+            if (fileInp && typeof DataTransfer !== "undefined") {
+              fetch(url).then(function (res) { return res.blob(); }).then(function (blob) {
+                var f = new File([blob], "collage-" + Date.now() + ".jpg", { type: "image/jpeg" });
+                var dt = new DataTransfer();
+                dt.items.add(f);
+                fileInp.files = dt.files;
+                fileInp.dispatchEvent(new Event("change", { bubbles: true }));
+                drawer.style.display = "none";
+              });
+            }
+          });
+        });
+      };
+
+      wrap.insertAdjacentElement("afterend", helperRow);
+      helperRow.insertAdjacentElement("afterend", drawer);
+    });
+  }
+
+  // 2. Strong confirmation before permanent deletion so accidental taps don't lose data
+  if (!window.__vcStrictDeleteGuard) {
+    window.__vcStrictDeleteGuard = true;
+    var origConfirm = window.confirm.bind(window);
+    window.confirm = function (msg) {
+      var t = String(msg || "");
+      if (t.includes("हटाना") || t.toLowerCase().includes("delete") || t.includes("डिलीट")) {
+        if (!origConfirm("⚠️ सावधानी: यह डेटा हमेशा के लिए हट जाएगा!\n\n" + t + "\n\nक्या आप वाकई इसे हटाना चाहते हैं?")) return false;
+        var ans = window.prompt("पुष्टि के लिए DELETE लिखें:");
+        return !!(ans && ans.trim().toUpperCase() === "DELETE");
+      }
+      return origConfirm(msg);
+    };
+  }
+
+  document.addEventListener("DOMContentLoaded", addCleanCardCollageHelper);
+})();
+</script>
+
 </body>
 </html>
