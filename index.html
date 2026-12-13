@@ -1513,7 +1513,7 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
       var cVal = parseInt(document.getElementById('rngContrast').value, 10) || 100;
       var sVal = parseInt(document.getElementById('rngSharp').value, 10) || 0;
       var outCanvas = (bVal === 100 && cVal === 100 && sVal === 0) ? rawCropped : renderFilteredCroppedCanvas(rawCropped);
-      var maxKB = (isPanService || isSign) ? null : (isPhoto ? 350 : 2048);
+      var maxKB = (isPanService || isSign) ? null : (isPhoto ? 350 : (targetKey === 'parchi' ? 200 : 2048));
       var crispDataUrl = isSign ? outCanvas.toDataURL('image/png') : (maxKB ? encodeCanvasSharpHD(outCanvas, maxKB) : outCanvas.toDataURL('image/jpeg', 0.96));
       var outExt = isSign ? '.png' : '.jpg';
       var outMime = isSign ? 'image/png' : 'image/jpeg';
@@ -1694,23 +1694,23 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
     function updateAdminKbSliderLabel() { document.getElementById('adminKbValLabel').innerText = '~' + document.getElementById('adminKbSlider').value + ' KB'; }
 
     function buildOrderDocDownloadName(tokenLabel, docLabel, origName, url) {
-      var cleanOrder = (tokenLabel || 'Vasudha').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+      var rawPerson = String(tokenLabel || '').replace(/vasudha/ig, '').replace(/[0-9]+/g, '').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
       var low = ((docLabel || '') + ' ' + (origName || '')).toLowerCase();
-      var shortType = 'Document';
-      if (low.indexOf('sign') !== -1 || low.indexOf('हस्ताक्षर') !== -1) shortType = 'Sign';
-      else if (low.indexOf('aadhar') !== -1 || low.indexOf('आधार') !== -1) shortType = 'Aadhar';
-      else if (low.indexOf('photo') !== -1 || low.indexOf('फोटो') !== -1) shortType = 'Photo';
-      else if (low.indexOf('parchi') !== -1 || low.indexOf('पर्ची') !== -1) shortType = 'Parchi';
-      else if (low.indexOf('receipt') !== -1 || low.indexOf('रसीद') !== -1) shortType = 'Receipt';
-      else if (low.indexOf('nivas') !== -1 || low.indexOf('निवास') !== -1) shortType = 'Nivas_Supportive';
-      else if (low.indexOf('aay') !== -1 || low.indexOf('आय') !== -1) shortType = 'Aay_Supportive';
-      else if (low.indexOf('caste') !== -1 || low.indexOf('जाति') !== -1) shortType = 'Caste_Supportive';
-      else if (docLabel) shortType = docLabel.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Document';
+      var docType = 'Document';
+      if (low.indexOf('sign') !== -1 || low.indexOf('हस्ताक्षर') !== -1) docType = 'Sign';
+      else if (low.indexOf('aadhar') !== -1 || low.indexOf('आधार') !== -1) docType = low.indexOf('supportive') !== -1 ? 'Supportive_Aadhar' : 'Aadhar';
+      else if (low.indexOf('photo') !== -1 || low.indexOf('फोटो') !== -1) docType = 'Photo';
+      else if (low.indexOf('parchi') !== -1 || low.indexOf('पर्ची') !== -1) docType = 'Parchi';
+      else if (low.indexOf('receipt') !== -1 || low.indexOf('रसीद') !== -1) docType = 'Receipt';
+      else if (low.indexOf('nivas') !== -1 || low.indexOf('निवास') !== -1) docType = 'Nivas_Supportive';
+      else if (low.indexOf('aay') !== -1 || low.indexOf('आय') !== -1) docType = 'Aay_Supportive';
+      else if (low.indexOf('caste') !== -1 || low.indexOf('जाति') !== -1) docType = 'Caste_Supportive';
+      else if (docLabel) docType = String(docLabel).replace(/[0-9]+/g, '').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Document';
       var ext = 'jpg';
       var cleanUrl = (url || '').split('?')[0];
       if (cleanUrl.toLowerCase().endsWith('.pdf') || (origName || '').toLowerCase().endsWith('.pdf')) ext = 'pdf';
       else if (cleanUrl.toLowerCase().endsWith('.png') || (origName || '').toLowerCase().endsWith('.png')) ext = 'png';
-      return cleanOrder + '_' + shortType + '.' + ext;
+      return (rawPerson ? (rawPerson + '_' + docType) : docType) + '.' + ext;
     }
 
     function openDocumentPreviewFirst(url, title, filename, isAdmin, isGrahakPhoto, isPanOrder) {
@@ -2448,7 +2448,7 @@ async function openWebcamModal(mode, fieldId, btnId) {
       var video = document.getElementById('webcamVideo');
 
       try {
-        webcamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        webcamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
         video.srcObject = webcamStream;
       } catch(err) {
         try {
@@ -2482,7 +2482,7 @@ function captureWebcamSnapshot() {
 
       if (webcamModeType && webcamModeType.indexOf('slot:') === 0) {
         var sKey = webcamModeType.slice(5);
-        var snapUrl = canvas.toDataURL('image/jpeg', 0.92);
+        var snapUrl = canvas.toDataURL('image/jpeg', 0.95);
         isBarcodeCropMode = false;
         targetKey = sKey;
         setupCropperUIForKey(sKey, snapUrl);
@@ -4769,9 +4769,27 @@ function updateOnlineStatus() {
           if (!inp.files || !inp.files[0]) return;
           var r = new FileReader();
           r.onload = function (ev) {
-            if (side === "f") st.f = ev.target.result;
-            else st.b = ev.target.result;
-            drawer.querySelector(".c-st").textContent = "Front: " + (st.f ? "✓" : "नहीं") + " • Back: " + (st.b ? "✓" : "नहीं");
+            var rawUrl = ev.target.result;
+            if (side === "f") st.f = rawUrl;
+            else st.b = rawUrl;
+            drawer.querySelector(".c-st").textContent = "Front: " + (st.f ? "✓ (क्रॉप करें)" : "नहीं") + " • Back: " + (st.b ? "✓ (क्रॉप करें)" : "नहीं");
+            if (typeof setupCropperUIForKey === "function") {
+              var tempKey = "collage_" + side + "_" + Date.now();
+              var origStore = window.storeFileInSlot;
+              window.storeFileInSlot = function (k, fObj) {
+                window.storeFileInSlot = origStore;
+                if (k === tempKey && fObj && fObj.dataUrl) {
+                  if (side === "f") st.f = fObj.dataUrl;
+                  else st.b = fObj.dataUrl;
+                  drawer.querySelector(".c-st").textContent = "Front: " + (st.f ? "✓" : "नहीं") + " • Back: " + (st.b ? "✓" : "नहीं");
+                } else if (origStore) {
+                  origStore(k, fObj);
+                }
+              };
+              isBarcodeCropMode = false;
+              targetKey = tempKey;
+              setupCropperUIForKey(tempKey, rawUrl, true);
+            }
           };
           r.readAsDataURL(inp.files[0]);
         };
