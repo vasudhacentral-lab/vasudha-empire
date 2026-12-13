@@ -629,7 +629,7 @@
       <div class="preview-modal-body" id="prevModalBody"></div>
       <div class="kb-control-bar" id="adminKbControlBar" style="display:none">
         <span>📉 Min</span>
-        <input type="range" id="adminKbSlider" min="25" max="200" value="180" step="5" oninput="updateAdminKbSliderLabel()">
+        <input type="range" id="adminKbSlider" min="100" max="2048" value="1500" step="16" oninput="updateAdminKbSliderLabel()">
         <span>📈 Max</span>
         <span id="adminKbValLabel" style="background:#0d6efd;color:#fff;padding:2px 7px;border-radius:5px;min-width:56px;text-align:center">~180 KB</span>
       </div>
@@ -921,58 +921,19 @@ function playLoudNotificationAlarm() {
       try {
         if (!sharedAudioCtx) sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
-        var ctx = sharedAudioCtx;
-        var now = ctx.currentTime;
-        var outNode = createLoudCompressedOutput(ctx);
-
-        var bursts = [0.0, 0.36, 0.72, 1.08, 1.44, 1.80];
-        bursts.forEach(function (offset) {
-          var osc1 = ctx.createOscillator();
-          var osc2 = ctx.createOscillator();
-          var osc3 = ctx.createOscillator();
-          var gainNode = ctx.createGain();
-
-          osc1.type = 'sawtooth';
-          osc2.type = 'square';
-          osc3.type = 'sawtooth';
-
-          osc1.frequency.setValueAtTime(1150, now + offset);
-          osc1.frequency.linearRampToValueAtTime(2150, now + offset + 0.14);
-          osc1.frequency.linearRampToValueAtTime(1350, now + offset + 0.28);
-
-          osc2.frequency.setValueAtTime(1210, now + offset);
-          osc2.frequency.linearRampToValueAtTime(2220, now + offset + 0.14);
-          osc2.frequency.linearRampToValueAtTime(1420, now + offset + 0.28);
-
-          osc3.frequency.setValueAtTime(1850, now + offset);
-          osc3.frequency.linearRampToValueAtTime(980, now + offset + 0.14);
-          osc3.frequency.linearRampToValueAtTime(1950, now + offset + 0.28);
-
-          gainNode.gain.setValueAtTime(0.001, now + offset);
-          gainNode.gain.linearRampToValueAtTime(1.0, now + offset + 0.015);
-          gainNode.gain.setValueAtTime(0.95, now + offset + 0.15);
-          gainNode.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.29);
-
-          osc1.connect(gainNode);
-          osc2.connect(gainNode);
-          osc3.connect(gainNode);
-          gainNode.connect(outNode);
-
-          osc1.start(now + offset);
-          osc2.start(now + offset);
-          osc3.start(now + offset);
-
-          osc1.stop(now + offset + 0.31);
-          osc2.stop(now + offset + 0.31);
-          osc3.stop(now + offset + 0.31);
+        var ctx = sharedAudioCtx, now = ctx.currentTime;
+        [587.33, 880.00].forEach(function (freq, idx) {
+          var osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+          gain.gain.linearRampToValueAtTime(0.22, now + idx * 0.14 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.24);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now + idx * 0.14); osc.stop(now + idx * 0.14 + 0.26);
         });
-
-        if (navigator.vibrate) {
-          navigator.vibrate([400, 120, 400, 120, 400, 120, 500]);
-        }
       } catch (e) {}
     }
-
     function sendBackgroundAndPopupAlert(title, bodyText) {
       playLoudNotificationAlarm();
       if ('Notification' in window && Notification.permission === 'granted') {
@@ -1271,8 +1232,14 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
         ctx.restore();
         y += cardH + gap;
       });
-      return encodeCanvasSharpHD(canvas, 200);
+      return encodeCanvasSharpHD(canvas, 2048);
     }
+
+    document.addEventListener("contextmenu", function (e) {
+      if (e.target && e.target.closest && e.target.closest("#cropModal, .cropper-container, #cropContainer")) {
+        e.preventDefault();
+      }
+    }, true);
 
     (function setupPrecisionCropperControls() {
       var altPanning = false, lastX = 0, lastY = 0;
@@ -1546,7 +1513,7 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
       var cVal = parseInt(document.getElementById('rngContrast').value, 10) || 100;
       var sVal = parseInt(document.getElementById('rngSharp').value, 10) || 0;
       var outCanvas = (bVal === 100 && cVal === 100 && sVal === 0) ? rawCropped : renderFilteredCroppedCanvas(rawCropped);
-      var maxKB = (isPanService || isSign) ? null : (isPhoto ? 50 : 200);
+      var maxKB = (isPanService || isSign) ? null : (isPhoto ? 350 : 2048);
       var crispDataUrl = isSign ? outCanvas.toDataURL('image/png') : (maxKB ? encodeCanvasSharpHD(outCanvas, maxKB) : outCanvas.toDataURL('image/jpeg', 0.96));
       var outExt = isSign ? '.png' : '.jpg';
       var outMime = isSign ? 'image/png' : 'image/jpeg';
@@ -1756,7 +1723,7 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
       body.innerHTML = isPdf ? ('<iframe src="' + url + '" style="width:100%;height:64vh;border:none;background:#fff;border-radius:8px"></iframe>') : ('<img src="' + url + '" alt="Preview">');
       var kbBar = document.getElementById('adminKbControlBar');
       kbBar.style.display = (isAdmin && !isPdf && !keepMaxQuality) ? 'flex' : 'none';
-      if (isAdmin && !isPdf && !keepMaxQuality) { document.getElementById('adminKbSlider').value = isGrahakPhoto ? 45 : 180; updateAdminKbSliderLabel(); }
+      if (isAdmin && !isPdf && !keepMaxQuality) { document.getElementById('adminKbSlider').value = isGrahakPhoto ? 320 : 1500; updateAdminKbSliderLabel(); }
       var studioBtn = document.getElementById('prevModalOpenStudioBtn');
       if (isAdmin && isGrahakPhoto && !isPdf) {
         studioBtn.style.display = 'inline-block';
@@ -2078,7 +2045,8 @@ function formatInitialUploadStamp(o) {
         '<div class="r"><strong>सेवा:</strong> ' + escapeHtmlSafe(o.service_type || '--') + '</div>' +
         '<div class="r"><strong>स्थिति:</strong> ' + escapeHtmlSafe(o.status || 'processing') + '</div>' +
         '<div class="r"><strong>अपलोड समय:</strong> ' + escapeHtmlSafe(upTime) + '</div>' +
-        '</div><script>window.onload=function(){window.print();};<\/script></body></html>'
+        '</div><script>window.onload=function(){window.print();};<\/script>  <script src="vasudha-portal-upgrades.js"></script>
+</body></html>'
       );
       w.document.close();
     }
