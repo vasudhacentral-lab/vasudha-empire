@@ -455,6 +455,12 @@
               <button type="button" onclick="logoutAdminDesk()" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer">🚪 LOGOUT</button>
             </div>
           </div>
+          <div id="adFourStatusFilterBar" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:8px;">
+            <button type="button" id="adFilt_processing" onclick="setAdminStatusFilter('processing')" style="padding:7px 4px;border:1.5px solid #93c5fd;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#eff6ff;color:#1e3a8a;">🕒 Processing</button>
+            <button type="button" id="adFilt_completed" onclick="setAdminStatusFilter('completed')" style="padding:7px 4px;border:1.5px solid #86efac;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#f0fdf4;color:#166534;">✅ Complete</button>
+            <button type="button" id="adFilt_hold" onclick="setAdminStatusFilter('hold')" style="padding:7px 4px;border:1.5px solid #fcd34d;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#fffbeb;color:#92400e;">⚠️ Hold</button>
+            <button type="button" id="adFilt_saved" onclick="setAdminStatusFilter('saved')" style="padding:7px 4px;border:1.5px solid #a5b4fc;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#eef2ff;color:#3730a3;">📌 Saved</button>
+          </div>
           <div id="adminLiveOrdersList"></div>
         </div>
       </div>
@@ -1323,7 +1329,8 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
         cropCont.addEventListener('wheel', function (e) {
           if (!cropperInstance) return;
           e.preventDefault();
-          cropperInstance.zoom(e.deltaY > 0 ? 0.12 : -0.12);
+          // Scroll down (deltaY > 0) = zoom in; Scroll up (deltaY < 0) = zoom out
+          cropperInstance.zoom(e.deltaY > 0 ? 0.14 : -0.14);
         }, { passive: false });
       }
 
@@ -1471,7 +1478,27 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
           center: true,
           guides: true,
           background: false,
-          responsive: true
+          responsive: true,
+          ready: function () {
+            try {
+              var det = detectDocumentBoundsOnImage(imgEl);
+              if (det && cropperInstance && imgEl.naturalWidth && imgEl.naturalHeight) {
+                var iData = cropperInstance.getImageData();
+                var sx = iData.width / iData.naturalWidth;
+                var sy = iData.height / iData.naturalHeight;
+                var wBox = Math.max(80, Math.round(det.width * sx));
+                var hBox = currentCropAspectMode === 'aadhar'
+                  ? Math.round(wBox / getActiveAspectRatioValue())
+                  : Math.max(80, Math.round(det.height * sy));
+                cropperInstance.setCropBoxData({
+                  left: Math.round(iData.left + det.x * sx),
+                  top: Math.round(iData.top + det.y * sy),
+                  width: wBox,
+                  height: hBox
+                });
+              }
+            } catch (e) {}
+          }
         });
       };
       imgEl.src = imgSrc;
@@ -1852,6 +1879,9 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
     async function sendAdminHoldQuery(orderId) {
       if (!sb) return;
       var notePayload = buildHoldNoteMessage(orderId);
+      if (!confirm("⚠️ 2-Step पुष्टि: क्या आप वाकई इस आवेदन को HOLD पर डालना चाहते हैं?\n\n" + notePayload)) return;
+      var code2 = window.prompt("सुरक्षा पुष्टि के लिए HOLD लिखें:");
+      if (!code2 || code2.trim().toUpperCase() !== "HOLD") return;
       openHoldDrawerId = null; delete holdDraftTexts[orderId]; delete holdTargetDocMap[orderId];
       var upd = await sb.from('vasudha_orders').update({ status: 'hold', notes: notePayload }).eq('id', orderId);
       if (upd.error) { alert('Error: ' + upd.error.message); return; }
@@ -1985,7 +2015,9 @@ function formatInitialUploadStamp(o) {
         ? cleanNote
         : ((cleanNote ? cleanNote + ' ' : '') + '[SAVED_ARCHIVE] [SAVED_AT:' + savedStamp + ']');
       if (!alreadySaved) {
-        if (!confirm('क्या आप "' + personName + '" को सेव करना चाहते हैं?')) return;
+        if (!confirm('⚠️ 2-Step पुष्टि: क्या आप "' + personName + '" को Long-Time Saved में सेव करना चाहते हैं?')) return;
+        var saveCode = window.prompt("पुष्टि के लिए SAVE लिखें:");
+        if (!saveCode || saveCode.trim().toUpperCase() !== "SAVE") return;
       }
       var upd = await sb.from('vasudha_orders').update({ notes: nextNote }).eq('id', orderId);
       if (upd.error) { alert('Error: ' + upd.error.message); return; }
@@ -2331,7 +2363,14 @@ var safeRawNote = (o.notes || '').replace(/'/g, '');
 
           var saveBtnAd = '<button type="button" class="btn-save-archive ' + (isSavedItem ? 'is-saved' : '') + '" onclick="toggleLongTimeSave(\'' + o.id + '\',\'' + safeRawNote + '\',' + (isSavedItem ? 'true' : 'false') + ',event)">' + (isSavedItem ? '📌 Saved' : '💾 Save') + '</button>';
           adCard.querySelector('.order-summary-row > div:last-child').insertAdjacentHTML('afterbegin', saveBtnAd);
-          if (isSavedItem) adSavedCards.push(adCard); else adBox.appendChild(adCard);
+          var matchesAdminFilter = true;
+          if (adminActiveFilter === 'saved') matchesAdminFilter = isSavedItem;
+          else if (adminActiveFilter === 'completed') matchesAdminFilter = (!isSavedItem && isDone);
+          else if (adminActiveFilter === 'hold') matchesAdminFilter = (!isSavedItem && isHold);
+          else if (adminActiveFilter === 'processing') matchesAdminFilter = (!isSavedItem && !isDone && !isHold);
+          if (matchesAdminFilter) {
+            if (isSavedItem) adSavedCards.push(adCard); else adBox.appendChild(adCard);
+          }
         }
       });
 
@@ -4907,6 +4946,86 @@ function updateOnlineStatus() {
 
   document.addEventListener("DOMContentLoaded", addCleanCardCollageHelper);
 })();
+
+    var adminActiveFilter = null;
+    function setAdminStatusFilter(fName) {
+      adminActiveFilter = (adminActiveFilter === fName) ? null : fName;
+      ['processing', 'completed', 'hold', 'saved'].forEach(function (k) {
+        var b = document.getElementById('adFilt_' + k);
+        if (!b) return;
+        var active = (k === fName);
+        b.style.background = active ? '#0f172a' : (k === 'processing' ? '#eff6ff' : k === 'completed' ? '#f0fdf4' : k === 'hold' ? '#fffbeb' : '#eef2ff');
+        b.style.color = active ? '#fff' : (k === 'processing' ? '#1e3a8a' : k === 'completed' ? '#166534' : k === 'hold' ? '#92400e' : '#3730a3');
+      });
+      renderLiveDeskLists();
+    }
+
+    (function enablePreviewZoomAndDragBothSides() {
+      var prevBody = document.getElementById('prevModalBody');
+      if (!prevBody) return;
+      var zoom = 1.0, panX = 0, panY = 0, dragging = false, startX = 0, startY = 0;
+
+      function applyTransform() {
+        var target = prevBody.querySelector('img, iframe, canvas');
+        if (!target) return;
+        target.style.transformOrigin = 'center center';
+        target.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(' + zoom + ')';
+        target.style.cursor = zoom > 1 ? (dragging ? 'grabbing' : 'grab') : 'zoom-in';
+      }
+
+      prevBody.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        // Scroll down (deltaY > 0) = zoom in; Scroll up (deltaY < 0) = zoom out
+        zoom = e.deltaY > 0 ? Math.min(4.5, zoom + 0.18) : Math.max(1.0, zoom - 0.18);
+        if (zoom <= 1.01) { zoom = 1.0; panX = 0; panY = 0; }
+        applyTransform();
+      }, { passive: false });
+
+      prevBody.addEventListener('mousedown', function (e) {
+        if (e.button !== 0) return;
+        dragging = true;
+        startX = e.clientX - panX;
+        startY = e.clientY - panY;
+        applyTransform();
+      });
+
+      window.addEventListener('mousemove', function (e) {
+        if (!dragging) return;
+        panX = e.clientX - startX;
+        panY = e.clientY - startY;
+        applyTransform();
+      });
+
+      window.addEventListener('mouseup', function () {
+        if (!dragging) return;
+        dragging = false;
+        applyTransform();
+      });
+
+      // Touch pinch-to-zoom support
+      var pinchStartDist = 0, pinchStartZoom = 1.0;
+      prevBody.addEventListener('touchstart', function (e) {
+        if (e.touches.length === 2) {
+          var dx = e.touches[0].clientX - e.touches[1].clientX;
+          var dy = e.touches[0].clientY - e.touches[1].clientY;
+          pinchStartDist = Math.hypot(dx, dy);
+          pinchStartZoom = zoom;
+        }
+      }, { passive: true });
+
+      prevBody.addEventListener('touchmove', function (e) {
+        if (e.touches.length === 2 && pinchStartDist > 0) {
+          e.preventDefault();
+          var dx = e.touches[0].clientX - e.touches[1].clientX;
+          var dy = e.touches[0].clientY - e.touches[1].clientY;
+          var dist = Math.hypot(dx, dy);
+          zoom = Math.max(1.0, Math.min(4.5, pinchStartZoom * (dist / pinchStartDist)));
+          if (zoom <= 1.01) { zoom = 1.0; panX = 0; panY = 0; }
+          applyTransform();
+        }
+      }, { passive: false });
+    })();
+
 </script>
 
 </body>
