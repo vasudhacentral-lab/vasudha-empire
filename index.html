@@ -2068,7 +2068,9 @@ function formatInitialUploadStamp(o) {
       if (e) e.stopPropagation();
       var target = liveOrders.find(function (o) { return o.id === orderId; });
       if (target && isOrderLongSaved(target)) {
-        if (!confirm('क्या आप Saved Folder से "' + tokenLabel + '" को हमेशा के लिए डिलीट करना चाहते हैं?\n\n(यह Admin और Operator दोनों साइड से हट जाएगा)')) return;
+        if (!confirm('⚠️ 2-Step पुष्टि: क्या आप Saved Folder से "' + tokenLabel + '" को हमेशा के लिए डिलीट करना चाहते हैं?\n\n(यह Admin और Operator दोनों साइड से हट जाएगा)')) return;
+        var delCodeSaved = window.prompt("पुष्टि के लिए DELETE लिखें:");
+        if (!delCodeSaved || delCodeSaved.trim().toUpperCase() !== "DELETE") return;
         var paths = [];
         (target.customer_docs || []).forEach(function (d) { if (d.path) paths.push(d.path); });
         (target.receipt_docs || []).forEach(function (d) { if (d.path) paths.push(d.path); });
@@ -2081,7 +2083,9 @@ function formatInitialUploadStamp(o) {
         fetchLiveDeskOrders();
         return;
       }
-      if (!confirm('"' + tokenLabel + '" को केवल Admin डैशबोर्ड से हटाएं?\n\n(Operator साइड पर यह रिकॉर्ड सुरक्षित रहेगा)')) return;
+      if (!confirm('⚠️ 2-Step पुष्टि: "' + tokenLabel + '" को Admin डैशबोर्ड से हटाएं?')) return;
+      var delCode = window.prompt("पुष्टि के लिए DELETE लिखें:");
+      if (!delCode || delCode.trim().toUpperCase() !== "DELETE") return;
       addAdminHiddenId(orderId);
       if (expandedOrderId === orderId) expandedOrderId = null;
       renderLiveDeskLists();
@@ -4953,7 +4957,7 @@ function updateOnlineStatus() {
       ['processing', 'completed', 'hold', 'saved'].forEach(function (k) {
         var b = document.getElementById('adFilt_' + k);
         if (!b) return;
-        var active = (k === fName);
+        var active = (adminActiveFilter === k);
         b.style.background = active ? '#0f172a' : (k === 'processing' ? '#eff6ff' : k === 'completed' ? '#f0fdf4' : k === 'hold' ? '#fffbeb' : '#eef2ff');
         b.style.color = active ? '#fff' : (k === 'processing' ? '#1e3a8a' : k === 'completed' ? '#166534' : k === 'hold' ? '#92400e' : '#3730a3');
       });
