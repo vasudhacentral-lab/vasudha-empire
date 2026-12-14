@@ -283,23 +283,23 @@
         <button type="button" onclick="loadR2PanArchiveList('')" style="background:#e2e8f0; color:#1e293b; border:none; border-radius:8px; padding:9px 10px; font-size:12px; font-weight:700; cursor:pointer;">सभी</button>
       </div>
       <div id="r2PanArchiveResults" style="margin-top:10px; display:none; flex-direction:column; gap:8px;"></div>
-    </div>
 
-    <button type="button" id="btnProcess" class="btn-submit" onclick="processAndStampPdf()">
-      ⚡ प्रोसेस करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)
-    </button>
+      <button type="button" id="btnProcess" class="btn-submit" onclick="processAndStampPdf()">
+        ☁️⚡ R2 में सेव करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)
+      </button>
 
-    <div id="r2TransferBox" style="display:none; margin-top:12px; background:#eff6ff; border:1.5px solid #93c5fd; border-radius:10px; padding:10px 12px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; font-weight:800; color:#1e3a8a; margin-bottom:6px;">
-        <span id="r2TransferLabel">☁️ Cloudflare R2 पर अपलोड हो रहा है...</span>
-        <span id="r2TransferPct" style="background:#0d6efd; color:#fff; padding:2px 8px; border-radius:99px; font-size:11.5px;">0%</span>
+      <div id="r2TransferBox" style="display:none; margin-top:12px; background:#eff6ff; border:1.5px solid #93c5fd; border-radius:10px; padding:10px 12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; font-weight:800; color:#1e3a8a; margin-bottom:6px;">
+          <span id="r2TransferLabel">☁️ Cloudflare R2 पर अपलोड हो रहा है...</span>
+          <span id="r2TransferPct" style="background:#0d6efd; color:#fff; padding:2px 8px; border-radius:99px; font-size:11.5px;">0%</span>
+        </div>
+        <div style="width:100%; height:10px; background:#dbeafe; border-radius:99px; overflow:hidden;">
+          <div id="r2TransferBar" style="width:0%; height:100%; background:linear-gradient(90deg, #0d6efd, #10b981); transition:width 0.15s ease;"></div>
+        </div>
+        <div id="r2TransferBytes" style="font-size:11px; color:#475569; margin-top:5px; text-align:right;">0 KB / 0 KB</div>
       </div>
-      <div style="width:100%; height:10px; background:#dbeafe; border-radius:99px; overflow:hidden;">
-        <div id="r2TransferBar" style="width:0%; height:100%; background:linear-gradient(90deg, #0d6efd, #10b981); transition:width 0.15s ease;"></div>
-      </div>
-      <div id="r2TransferBytes" style="font-size:11px; color:#475569; margin-top:5px; text-align:right;">0 KB / 0 KB</div>
+      <div id="statusBox"></div>
     </div>
-    <div id="statusBox"></div>
   </div>
   </div>
 
@@ -962,7 +962,7 @@
             status.style.color = "#f59e0b";
             status.innerText = "✅ फाइल डाउनलोड हो गई! इंटरनेट ऑफलाइन है — ऑनलाइन आते ही अपलोड हो जाएगी।";
             btn.disabled = false;
-            btn.innerText = "⚡ प्रोसेस करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
+            btn.innerText = "☁️⚡ R2 में सेव करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
             return;
           }
 
@@ -973,7 +973,7 @@
                 ? ("✅ सम्पूर्ण सेट डाउनलोड हुआ, Cloudflare R2 (100%) और Drive में सेव हो गया!")
                 : ("⚠️ Drive में सेव हुआ, लेकिन R2 त्रुटि: " + r2ErrorMsg);
               btn.disabled = false;
-              btn.innerText = "⚡ प्रोसेस करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
+              btn.innerText = "☁️⚡ R2 में सेव करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
             })
             .withFailureHandler(function() {
               savePendingDriveUpload(uploadPayload);
@@ -982,7 +982,7 @@
                 ? "✅ Cloudflare R2 (100%) में सेव हो गया! (Drive कतार में है)"
                 : ("⚠️ R2 त्रुटि: " + r2ErrorMsg);
               btn.disabled = false;
-              btn.innerText = "⚡ प्रोसेस करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
+              btn.innerText = "☁️⚡ R2 में सेव करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
             })
             .uploadFinalPanPdfToDrive(uploadPayload);
         } else {
@@ -994,7 +994,7 @@
             status.innerText = "⚠️ फाइल डाउनलोड हो गई, लेकिन R2 अपलोड विफल रहा: " + r2ErrorMsg;
           }
           btn.disabled = false;
-          btn.innerText = "⚡ प्रोसेस करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
+          btn.innerText = "☁️⚡ R2 में सेव करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
         }
 
       } catch (err) {
@@ -1002,7 +1002,7 @@
         status.style.color = "#dc2626";
         status.innerText = "त्रुटि: " + err.message;
         btn.disabled = false;
-        btn.innerText = "⚡ प्रोसेस करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
+        btn.innerText = "☁️⚡ R2 में सेव करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
       }
     }
 
