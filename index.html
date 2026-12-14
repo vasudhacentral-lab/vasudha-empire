@@ -2367,7 +2367,7 @@ var safeRawNote = (o.notes || '').replace(/'/g, '');
 
           var saveBtnAd = '<button type="button" class="btn-save-archive ' + (isSavedItem ? 'is-saved' : '') + '" onclick="toggleLongTimeSave(\'' + o.id + '\',\'' + safeRawNote + '\',' + (isSavedItem ? 'true' : 'false') + ',event)">' + (isSavedItem ? '📌 Saved' : '💾 Save') + '</button>';
           adCard.querySelector('.order-summary-row > div:last-child').insertAdjacentHTML('afterbegin', saveBtnAd);
-          var matchesAdminFilter = true;
+          var matchesAdminFilter = false;
           if (adminActiveFilter === 'saved') matchesAdminFilter = isSavedItem;
           else if (adminActiveFilter === 'completed') matchesAdminFilter = (!isSavedItem && isDone);
           else if (adminActiveFilter === 'hold') matchesAdminFilter = (!isSavedItem && isHold);
@@ -2384,7 +2384,7 @@ var safeRawNote = (o.notes || '').replace(/'/g, '');
         opBox.appendChild(opFolder);
         opSavedCards.forEach(function (c) { opFolder.querySelector('#opSavedFolderList').appendChild(c); });
       }
-      if (adSavedCards.length > 0) {
+      if (adminActiveFilter === 'saved' && adSavedCards.length > 0) {
         var adFolder = document.createElement('div'); adFolder.className = 'saved-folder-box';
         adFolder.innerHTML = '<div class="saved-folder-header" onclick="toggleSavedFolderSection()"><span>📁 Saved Folder (Long-Time • ' + adSavedCards.length + ')</span><span>' + (savedFolderExpanded ? '▾ Hide' : '▸ Open') + '</span></div><div id="adSavedFolderList" style="display:' + (savedFolderExpanded ? 'block' : 'none') + ';margin-top:8px"></div>';
         adBox.appendChild(adFolder);
