@@ -203,6 +203,33 @@
       </select>
     </div>
 
+    <!-- SECTION 3: CLOUDFLARE R2 PAN ARCHIVE & SEARCH -->
+    <div class="section-title">☁️ 3. Cloudflare R2 स्थायी PAN संग्रह एवं सर्च (Permanent Archive)</div>
+    <details style="margin-bottom:10px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:10px; padding:8px 12px;">
+      <summary style="font-size:12px; font-weight:700; color:#0369a1; cursor:pointer;">⚙️ R2 स्टोरेज सेटिंग्स (पहले से सेट है • देखने/बदलने के लिए क्लिक करें)</summary>
+      <div style="margin-top:8px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+          <input type="text" id="r2WorkerUrl" value="https://vasudha-r2-worker.vasudhacentral.workers.dev" placeholder="R2 Worker URL" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; width:100%;">
+          <input type="text" id="r2PublicBaseUrl" placeholder="R2 Public URL (ऐच्छिक)" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; width:100%;">
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:center;">
+          <input type="text" id="r2BucketInput" value="vasudha-permanent" placeholder="Bucket Name" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; width:100%;">
+          <input type="password" id="r2WriteTokenInput" placeholder="Upload Token (ऐच्छिक)" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; width:100%;">
+          <button type="button" onclick="saveR2SettingsFromUi()" style="background:#0284c7; color:#fff; border:none; border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; cursor:pointer;">💾 सेव</button>
+        </div>
+        <div class="drop-hint" id="r2ConfigStatus">✅ R2 सक्रिय है (Bucket: <b>vasudha-permanent</b>) — फाइनल PDF उसी नाम से सेव होगी जिस नाम से डाउनलोड होती है।</div>
+      </div>
+    </details>
+
+    <div class="field-box" style="background:#f8fafc; border-color:#cbd5e1;">
+      <label class="field-label" for="r2PanSearchInput">🔍 नाम या PAN रिसीविंग/एकनॉलेजमेंट नंबर से खोजें (Search by Name or Receipt/Ack No.)</label>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="r2PanSearchInput" placeholder="आवेदक का नाम या रिसीविंग नंबर लिखें..." onkeydown="if(event.key==='Enter') searchR2PanArchive()" style="flex:1; padding:9px 12px; border:1.5px solid #94a3b8; border-radius:8px; font-size:13px;">
+        <button type="button" onclick="searchR2PanArchive()" style="background:#0d6efd; color:#fff; border:none; border-radius:8px; padding:9px 14px; font-size:13px; font-weight:700; cursor:pointer;">खोजें</button>
+        <button type="button" onclick="loadR2PanArchiveList('')" style="background:#e2e8f0; color:#1e293b; border:none; border-radius:8px; padding:9px 10px; font-size:12px; font-weight:700; cursor:pointer;">सभी</button>
+      </div>
+      <div id="r2PanArchiveResults" style="margin-top:10px; display:none; flex-direction:column; gap:8px;"></div>
+
     <!-- SECTION 1: PAN STAMPING -->
     <div class="section-title" id="secTitle1">📌 1. पैन फॉर्म एवं आवेदक विवरण</div>
 
@@ -257,49 +284,24 @@
     </div>
 
     
-    <!-- SECTION 3: CLOUDFLARE R2 PAN ARCHIVE & SEARCH -->
-    <div class="section-title">☁️ 3. Cloudflare R2 स्थायी PAN संग्रह एवं सर्च (Permanent Archive)</div>
-    <details style="margin-bottom:10px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:10px; padding:8px 12px;">
-      <summary style="font-size:12px; font-weight:700; color:#0369a1; cursor:pointer;">⚙️ R2 स्टोरेज सेटिंग्स (पहले से सेट है • देखने/बदलने के लिए क्लिक करें)</summary>
-      <div style="margin-top:8px;">
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
-          <input type="text" id="r2WorkerUrl" value="https://vasudha-r2-worker.vasudhacentral.workers.dev" placeholder="R2 Worker URL" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; width:100%;">
-          <input type="text" id="r2PublicBaseUrl" placeholder="R2 Public URL (ऐच्छिक)" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; width:100%;">
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:center;">
-          <input type="text" id="r2BucketInput" value="vasudha-permanent" placeholder="Bucket Name" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; width:100%;">
-          <input type="password" id="r2WriteTokenInput" placeholder="Upload Token (ऐच्छिक)" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; width:100%;">
-          <button type="button" onclick="saveR2SettingsFromUi()" style="background:#0284c7; color:#fff; border:none; border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; cursor:pointer;">💾 सेव</button>
-        </div>
-        <div class="drop-hint" id="r2ConfigStatus">✅ R2 सक्रिय है (Bucket: <b>vasudha-permanent</b>) — फाइनल PDF उसी नाम से सेव होगी जिस नाम से डाउनलोड होती है।</div>
-      </div>
-    </details>
 
-    <div class="field-box" style="background:#f8fafc; border-color:#cbd5e1;">
-      <label class="field-label" for="r2PanSearchInput">🔍 नाम या PAN रिसीविंग/एकनॉलेजमेंट नंबर से खोजें (Search by Name or Receipt/Ack No.)</label>
-      <div style="display:flex; gap:8px;">
-        <input type="text" id="r2PanSearchInput" placeholder="आवेदक का नाम या रिसीविंग नंबर लिखें..." onkeydown="if(event.key==='Enter') searchR2PanArchive()" style="flex:1; padding:9px 12px; border:1.5px solid #94a3b8; border-radius:8px; font-size:13px;">
-        <button type="button" onclick="searchR2PanArchive()" style="background:#0d6efd; color:#fff; border:none; border-radius:8px; padding:9px 14px; font-size:13px; font-weight:700; cursor:pointer;">खोजें</button>
-        <button type="button" onclick="loadR2PanArchiveList('')" style="background:#e2e8f0; color:#1e293b; border:none; border-radius:8px; padding:9px 10px; font-size:12px; font-weight:700; cursor:pointer;">सभी</button>
-      </div>
-      <div id="r2PanArchiveResults" style="margin-top:10px; display:none; flex-direction:column; gap:8px;"></div>
-
-      <button type="button" id="btnProcess" class="btn-submit" onclick="processAndStampPdf()">
-        ☁️⚡ R2 में सेव करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)
-      </button>
-
-      <div id="r2TransferBox" style="display:none; margin-top:12px; background:#eff6ff; border:1.5px solid #93c5fd; border-radius:10px; padding:10px 12px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; font-weight:800; color:#1e3a8a; margin-bottom:6px;">
-          <span id="r2TransferLabel">☁️ Cloudflare R2 पर अपलोड हो रहा है...</span>
-          <span id="r2TransferPct" style="background:#0d6efd; color:#fff; padding:2px 8px; border-radius:99px; font-size:11.5px;">0%</span>
-        </div>
-        <div style="width:100%; height:10px; background:#dbeafe; border-radius:99px; overflow:hidden;">
-          <div id="r2TransferBar" style="width:0%; height:100%; background:linear-gradient(90deg, #0d6efd, #10b981); transition:width 0.15s ease;"></div>
-        </div>
-        <div id="r2TransferBytes" style="font-size:11px; color:#475569; margin-top:5px; text-align:right;">0 KB / 0 KB</div>
-      </div>
-      <div id="statusBox"></div>
     </div>
+
+    <button type="button" id="btnProcess" class="btn-submit" onclick="processAndStampPdf()">
+      ⚡ प्रोसेस करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)
+    </button>
+
+    <div id="r2TransferBox" style="display:none; margin-top:12px; background:#eff6ff; border:1.5px solid #93c5fd; border-radius:10px; padding:10px 12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; font-weight:800; color:#1e3a8a; margin-bottom:6px;">
+        <span id="r2TransferLabel">☁️ Cloudflare R2 पर अपलोड हो रहा है...</span>
+        <span id="r2TransferPct" style="background:#0d6efd; color:#fff; padding:2px 8px; border-radius:99px; font-size:11.5px;">0%</span>
+      </div>
+      <div style="width:100%; height:10px; background:#dbeafe; border-radius:99px; overflow:hidden;">
+        <div id="r2TransferBar" style="width:0%; height:100%; background:linear-gradient(90deg, #0d6efd, #10b981); transition:width 0.15s ease;"></div>
+      </div>
+      <div id="r2TransferBytes" style="font-size:11px; color:#475569; margin-top:5px; text-align:right;">0 KB / 0 KB</div>
+    </div>
+    <div id="statusBox"></div>
   </div>
   </div>
 
@@ -335,12 +337,7 @@
     </div>
     
     <div class="crop-workspace">
-      <div id="cropContainer" style="position:relative;">
-        <div id="cropLoadingBadge" style="display:none;position:absolute;inset:0;background:rgba(9,13,22,0.88);color:#38bdf8;font-size:13.5px;font-weight:800;z-index:25;align-items:center;justify-content:center;gap:8px;flex-direction:column;">
-          <span>⏳ दस्तावेज लोड / तैयार हो रहा है...</span>
-        </div>
-        <img id="cropImageEl" src="">
-      </div>
+      <div id="cropContainer"><img id="cropImageEl" src=""></div>
       
       <div class="crop-right-sidebar">
         <div class="slider-box" id="sliderControls">
@@ -473,8 +470,8 @@
     function openCropWithSrc(imageSrc, target) {
       currentCropTarget = target;
       const image = document.getElementById('cropImageEl');
-      const loaderEl = document.getElementById('cropLoadingBadge');
-
+      image.src = imageSrc;
+      
       let defaultB = 100, defaultC = 100;
       if (target !== 'photo' && target !== 'sign') {
         defaultB = 105;
@@ -489,6 +486,7 @@
       let title = "दस्तावेज क्रॉप एवं एडजस्ट करें";
       let ratio = NaN;
 
+      // Point 2: Always keep sliders visible on right sidebar including Sign section
       const sliderBox = document.getElementById('sliderControls');
       sliderBox.style.display = 'flex';
 
@@ -504,81 +502,52 @@
 
       document.getElementById('cropTitle').innerText = title;
       document.getElementById('cropModal').style.display = 'flex';
-      if (loaderEl) {
-        loaderEl.style.display = 'flex';
-        loaderEl.innerHTML = '<span>⏳ दस्तावेज लोड / तैयार हो रहा है...</span>';
-      }
+      
+      if (cropper) cropper.destroy();
 
-      if (cropper) { cropper.destroy(); cropper = null; }
+      // Point 3: 100% full page selected by default (autoCropArea: 1.0)
+      cropper = new Cropper(image, {
+        aspectRatio: ratio,
+        viewMode: 1,
+        autoCropArea: 1.0,
+        background: false,
+        movable: true,
+        zoomable: true,
+        rotatable: true,
+        scalable: false,
+        ready: function() {
+          applyLiveFilter();
+          
+          const cropBox = document.querySelector('.cropper-crop-box');
+          if (cropBox) {
+            cropBox.addEventListener('dblclick', function(ev) {
+              ev.preventDefault();
+              confirmCrop();
+            });
 
-      const mountCropper = function() {
-        if (cropper) { cropper.destroy(); cropper = null; }
-        cropper = new Cropper(image, {
-          aspectRatio: ratio,
-          viewMode: 1,
-          autoCropArea: 1.0,
-          background: false,
-          movable: true,
-          zoomable: true,
-          rotatable: true,
-          scalable: false,
-          ready: function() {
-            if (loaderEl) loaderEl.style.display = 'none';
-            applyLiveFilter();
-
-            const cropBox = document.querySelector('.cropper-crop-box');
-            if (cropBox) {
-              cropBox.addEventListener('dblclick', function(ev) {
+            let lastTap = 0;
+            cropBox.addEventListener('touchend', function(ev) {
+              const now = new Date().getTime();
+              const diff = now - lastTap;
+              if (diff < 350 && diff > 0) {
                 ev.preventDefault();
                 confirmCrop();
-              });
-
-              let lastTap = 0;
-              cropBox.addEventListener('touchend', function(ev) {
-                const now = new Date().getTime();
-                const diff = now - lastTap;
-                if (diff < 350 && diff > 0) {
-                  ev.preventDefault();
-                  confirmCrop();
-                }
-                lastTap = now;
-              });
-            }
+              }
+              lastTap = now;
+            });
           }
-        });
-      };
-
-      image.onload = function() {
-        image.onload = null;
-        mountCropper();
-      };
-      image.src = imageSrc;
-      if (image.complete && image.naturalWidth > 0) {
-        image.onload = null;
-        mountCropper();
-      }
+        }
+      });
     }
 
     function initCrop(input, target) {
       if (!input.files || !input.files[0]) return;
       const file = input.files[0];
-      currentCropTarget = target;
-      document.getElementById('cropModal').style.display = 'flex';
-      const loaderEl = document.getElementById('cropLoadingBadge');
-      if (loaderEl) {
-        loaderEl.style.display = 'flex';
-        loaderEl.innerHTML = '<span>⏳ दस्तावेज लोड / तैयार हो रहा है...</span>';
-      }
-      if (typeof URL !== 'undefined' && URL.createObjectURL) {
-        const objUrl = URL.createObjectURL(file);
-        openCropWithSrc(objUrl, target);
-      } else {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-          openCropWithSrc(e.target.result, target);
-        };
-        reader.readAsDataURL(file);
-      }
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        openCropWithSrc(e.target.result, target);
+      };
+      reader.readAsDataURL(file);
     }
 
     // WhatsApp Direct Drag & Drop and Clipboard Paste Support
@@ -962,7 +931,7 @@
             status.style.color = "#f59e0b";
             status.innerText = "✅ फाइल डाउनलोड हो गई! इंटरनेट ऑफलाइन है — ऑनलाइन आते ही अपलोड हो जाएगी।";
             btn.disabled = false;
-            btn.innerText = "☁️⚡ R2 में सेव करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
+            btn.innerText = "⚡ प्रोसेस करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
             return;
           }
 
@@ -973,7 +942,7 @@
                 ? ("✅ सम्पूर्ण सेट डाउनलोड हुआ, Cloudflare R2 (100%) और Drive में सेव हो गया!")
                 : ("⚠️ Drive में सेव हुआ, लेकिन R2 त्रुटि: " + r2ErrorMsg);
               btn.disabled = false;
-              btn.innerText = "☁️⚡ R2 में सेव करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
+              btn.innerText = "⚡ प्रोसेस करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
             })
             .withFailureHandler(function() {
               savePendingDriveUpload(uploadPayload);
@@ -982,7 +951,7 @@
                 ? "✅ Cloudflare R2 (100%) में सेव हो गया! (Drive कतार में है)"
                 : ("⚠️ R2 त्रुटि: " + r2ErrorMsg);
               btn.disabled = false;
-              btn.innerText = "☁️⚡ R2 में सेव करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
+              btn.innerText = "⚡ प्रोसेस करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
             })
             .uploadFinalPanPdfToDrive(uploadPayload);
         } else {
@@ -994,7 +963,7 @@
             status.innerText = "⚠️ फाइल डाउनलोड हो गई, लेकिन R2 अपलोड विफल रहा: " + r2ErrorMsg;
           }
           btn.disabled = false;
-          btn.innerText = "☁️⚡ R2 में सेव करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
+          btn.innerText = "⚡ प्रोसेस करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
         }
 
       } catch (err) {
@@ -1002,7 +971,7 @@
         status.style.color = "#dc2626";
         status.innerText = "त्रुटि: " + err.message;
         btn.disabled = false;
-        btn.innerText = "☁️⚡ R2 में सेव करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
+        btn.innerText = "⚡ प्रोसेस करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)";
       }
     }
 
@@ -1219,7 +1188,6 @@
       const cfg = getR2Config();
       const box = document.getElementById("r2PanArchiveResults");
       if (!box) return;
-      box.style.display = "flex";
 
       const trimmedQ = (queryText || "").trim();
       if (!trimmedQ) {
@@ -1294,13 +1262,7 @@
     }
 
     function searchR2PanArchive() {
-      const val = (document.getElementById("r2PanSearchInput")?.value || "").trim();
-      const box = document.getElementById("r2PanArchiveResults");
-      if (!val) {
-        if (box) { box.style.display = "none"; box.innerHTML = ""; }
-        return;
-      }
-      if (box) box.style.display = "flex";
+      const val = document.getElementById("r2PanSearchInput")?.value || "";
       loadR2PanArchiveList(val);
     }
 
