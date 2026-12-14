@@ -1262,7 +1262,16 @@
     }
 
     function searchR2PanArchive() {
-      const val = document.getElementById("r2PanSearchInput")?.value || "";
+      const inp = document.getElementById("r2PanSearchInput");
+      const val = (inp ? inp.value : "").trim();
+      const box = document.getElementById("r2PanArchiveResults");
+      if (!val) {
+        if (box) {
+          box.style.display = "none";
+          box.innerHTML = "";
+        }
+        return;
+      }
       loadR2PanArchiveList(val);
     }
 
