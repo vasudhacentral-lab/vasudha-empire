@@ -275,6 +275,15 @@
       </div>
     </details>
 
+    <div class="field-box" style="background:#f8fafc; border-color:#cbd5e1;">
+      <label class="field-label" for="r2PanSearchInput">🔍 डॉक्यूमेंट / PAN खोजें (Search R2)</label>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="r2PanSearchInput" placeholder="नाम या नंबर लिखें..." onkeydown="if(event.key==='Enter'){event.preventDefault();searchR2PanArchive();}" style="flex:1; padding:9px 12px; border:1.5px solid #94a3b8; border-radius:8px; font-size:13px;">
+        <button type="button" onclick="searchR2PanArchive()" style="background:#0d6efd; color:#fff; border:none; border-radius:8px; padding:9px 14px; font-size:13px; font-weight:700; cursor:pointer;">खोजें</button>
+      </div>
+      <div id="r2PanArchiveResults" style="margin-top:10px; display:none; flex-direction:column; gap:8px;"></div>
+    </div>
+
     <button type="button" id="btnProcess" class="btn-submit" onclick="processAndStampPdf()">
       ⚡ प्रोसेस करें एवं सम्पूर्ण PDF डाउनलोड करें (< 2 MB)
     </button>
@@ -1171,12 +1180,87 @@
       }
     }
 
-    async function loadR2PanArchiveList() {
-      return [];
+    async function loadR2PanArchiveList(queryText) {
+      const cfg = getR2Config();
+      const box = document.getElementById("r2PanArchiveResults");
+      if (!box) return;
+      const q = String(queryText || "").trim();
+      if (!q) {
+        box.style.display = "none";
+        box.innerHTML = "";
+        return;
+      }
+      box.style.display = "flex";
+      box.innerHTML = '<div style="font-size:12px; color:#0284c7; font-weight:700;">⏳ खोजा जा रहा है...</div>';
+      try {
+        const url = `${cfg.workerUrl}/list?bucket=${encodeURIComponent(cfg.bucket)}&prefix=${encodeURIComponent(cfg.prefix)}&q=${encodeURIComponent(q)}&t=${Date.now()}`;
+        const headers = {};
+        if (cfg.writeToken) headers["X-R2-Token"] = cfg.writeToken;
+        const resp = await fetch(url, { headers, cache: "no-store" });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        const data = await resp.json();
+        const rawItems = Array.isArray(data.items) ? data.items : (Array.isArray(data) ? data : []);
+        const ql = q.toLowerCase();
+        const matched = rawItems.filter(it => {
+          const k = String(it.key || "");
+          const n = String(it.fileName || k);
+          if (!k.startsWith(cfg.prefix) || !/\.pdf$/i.test(n)) return false;
+          const hay = (n + " " + k + " " + String(it.searchText || "")).toLowerCase();
+          return hay.includes(ql);
+        });
+        if (!matched.length) {
+          box.innerHTML = '<div style="font-size:12px; color:#dc2626; font-weight:700;">कोई मैचिंग डॉक्यूमेंट नहीं मिला।</div>';
+          return;
+        }
+        box.innerHTML = matched.map(it => {
+          const name = it.fileName || (it.key || "").split("/").pop() || "document.pdf";
+          const key = it.key || (cfg.prefix + name);
+          const viewUrl = it.url || (cfg.publicBaseUrl ? `${cfg.publicBaseUrl}/${key}` : `${cfg.workerUrl}/file?key=${encodeURIComponent(key)}`);
+          const dlUrl = viewUrl.includes("?") ? `${viewUrl}&download=1` : `${viewUrl}?download=1`;
+          return `
+            <div style="background:#ffffff; border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div style="min-width:0; flex:1; font-size:12.5px; font-weight:700; color:#0f172a; word-break:break-all;">📄 ${escapeHtmlR2(name)}</div>
+              <div style="display:flex; gap:6px;">
+                <button type="button" onclick="openR2PdfPreviewModal('${encodeURIComponent(name)}', '${encodeURIComponent(viewUrl)}', '${encodeURIComponent(dlUrl)}')" style="background:#0284c7; color:#fff; border:none; border-radius:6px; padding:5px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">👁 प्रीव्यू</button>
+                <a href="${escapeHtmlR2(dlUrl)}" download="${escapeHtmlR2(name)}" target="_blank" style="background:#10b981; color:#fff; text-decoration:none; border-radius:6px; padding:5px 10px; font-size:11.5px; font-weight:700;">⬇ डाउनलोड</a>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        box.innerHTML = `<div style="font-size:12px; color:#dc2626;">त्रुटि: ${escapeHtmlR2(err.message)}</div>`;
+      }
     }
-    function searchR2PanArchive() {}
-    function openR2PdfPreviewModal() {}
-    function closeR2PdfPreviewModal() {}
+
+    function searchR2PanArchive() {
+      const val = (document.getElementById("r2PanSearchInput")?.value || "").trim();
+      loadR2PanArchiveList(val);
+    }
+
+    function openR2PdfPreviewModal(encodedName, encodedUrl, encodedDlUrl) {
+      const name = decodeURIComponent(encodedName || "PAN.pdf");
+      const url = decodeURIComponent(encodedUrl || "");
+      const dlUrl = decodeURIComponent(encodedDlUrl || url);
+      const modal = document.getElementById("r2PdfPreviewModal");
+      const title = document.getElementById("r2PreviewTitle");
+      const frame = document.getElementById("r2PreviewFrame");
+      const dlLink = document.getElementById("r2PreviewDownloadLink");
+      if (!modal || !frame) return;
+      if (title) title.innerText = "📄 " + name;
+      if (dlLink) {
+        dlLink.href = dlUrl;
+        dlLink.setAttribute("download", name);
+      }
+      frame.src = url;
+      modal.style.display = "flex";
+    }
+
+    function closeR2PdfPreviewModal() {
+      const modal = document.getElementById("r2PdfPreviewModal");
+      const frame = document.getElementById("r2PreviewFrame");
+      if (frame) frame.src = "";
+      if (modal) modal.style.display = "none";
+    }
 
     window.addEventListener("load", function() {
       loadR2SettingsIntoUi();
