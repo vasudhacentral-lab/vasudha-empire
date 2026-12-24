@@ -135,7 +135,7 @@
   </style>
 </head>
 <body style="background:#eef2f6;margin:0;padding:0;display:block;color:#1e293b;">
-  <div style="background:linear-gradient(135deg,#0d6efd,#0b5ed7);color:#fff;padding:12px 14px 14px;border-radius:0 0 20px 20px;box-shadow:0 4px 15px rgba(13,110,253,0.25);margin-bottom:14px;">
+    <div id="unifiedTopHeader" style="background:linear-gradient(135deg,#0d6efd,#0b5ed7);color:#fff;padding:12px 14px 14px;border-radius:0 0 20px 20px;box-shadow:0 4px 15px rgba(13,110,253,0.25);margin-bottom:14px;width:100%;">
     <div style="max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:10px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div style="display:flex;align-items:center;gap:10px;">
@@ -145,18 +145,32 @@
             <div style="font-size:11px;opacity:0.95;">अकबरपुर, पूर्णिया | ऑनलाइन एवं इंस्टेंट प्रिंट डेस्क</div>
           </div>
         </div>
-        <span style="font-size:10.5px;font-weight:800;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,0.22);color:#fff;">🪪 ADHAR / PAN A4</span>
+        <span id="unifiedHeaderBadge" style="font-size:10.5px;font-weight:800;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,0.22);color:#fff;">🪪 ADHAR / PAN A4</span>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;background:rgba(255,255,255,0.14);padding:6px;border-radius:12px;border:1px solid rgba(255,255,255,0.22);">
-        <a href="index.html" style="flex:1 1 30%;min-width:105px;text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 6px;border-radius:8px;font-size:12px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;">📝 नया आवेदन करें</a>
-        <a href="index.html#billing" style="flex:1 1 30%;min-width:105px;text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 6px;border-radius:8px;font-size:12px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;">🧾 नया बिलिंग करें</a>
-        <a href="index.html#track" style="flex:1 1 30%;min-width:105px;text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 6px;border-radius:8px;font-size:12px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;">🔍 स्थिति जांचें</a>
-        <a href="adhar.html" style="flex:1 1 30%;min-width:105px;text-align:center;background:#fff;color:#0d6efd;padding:8px 6px;border-radius:8px;font-size:12px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.12);">🪪 आधार/पैन A4</a>
-        <a href="passport.html" style="flex:1 1 30%;min-width:105px;text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 6px;border-radius:8px;font-size:12px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;">📸 फोटो स्टूडियो</a>
-        <a href="tools.html" style="flex:1 1 30%;min-width:105px;text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 6px;border-radius:8px;font-size:12px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;">🛠️ टूल्स डेस्क</a>
+      <div id="unifiedNavGrid" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:rgba(255,255,255,0.14);padding:6px;border-radius:12px;border:1px solid rgba(255,255,255,0.22);">
+        <a data-nav="apply" href="index.html" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:11px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">📝 नया आवेदन</a>
+        <a data-nav="billing" href="index.html#billing" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:11px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">🧾 नया बिलिंग</a>
+        <a data-nav="track" href="index.html#track" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:11px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">🔍 स्थिति जांचें</a>
+        <a data-nav="tools" href="tools.html" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:11px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">🛠️ टूल्स डेस्क</a>
+        <a data-nav="adhar" href="adhar.html" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:11px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">🪪 आधार/पैन</a>
+        <a data-nav="passport" href="passport.html" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:11px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">📸 फोटो स्टूडियो</a>
+        <a data-nav="cash" href="cash-calculator.html" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:11px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">💵 कैश कैलकुलेटर</a>
+        <a data-nav="note" href="index.html#note" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:11px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">📌 NOTE</a>
       </div>
     </div>
   </div>
+  <script>
+  (function () {
+    var activeKey = "adhar";
+    document.querySelectorAll("#unifiedNavGrid [data-nav]").forEach(function (el) {
+      if (el.getAttribute("data-nav") === activeKey) {
+        el.style.background = "#fff";
+        el.style.color = "#0d6efd";
+        el.style.boxShadow = "0 2px 6px rgba(0,0,0,0.12)";
+      }
+    });
+  })();
+  </script>
   <div style="padding:0 12px 30px;display:flex;justify-content:center;">
   <div class="card">
     <h2>🆔 आधार, पैन एवं राशन/पासबुक A4 प्रिंटिंग</h2>
