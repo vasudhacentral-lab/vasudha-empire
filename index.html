@@ -1840,7 +1840,7 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
       var studioBtn = document.getElementById('prevModalOpenStudioBtn');
       if (isAdmin && isGrahakPhoto && !isPdf) {
         studioBtn.style.display = 'inline-block';
-        studioBtn.onclick = function () { closeAdminPreviewModal(); openAdminPassportStudio(url, filename, activePreviewContext && activePreviewContext.orderId, activePreviewContext && activePreviewContext.docPath); };
+        studioBtn.onclick = function () { var oid = activePreviewContext && activePreviewContext.orderId; var dp = activePreviewContext && activePreviewContext.docPath; closeAdminPreviewModal(); openAdminPassportStudio(url, filename, oid, dp); };
       } else { studioBtn.style.display = 'none'; }
       document.getElementById('prevModalDownloadBtn').onclick = executePreviewDownload;
       document.getElementById('adminPreviewModal').style.display = 'flex';
@@ -2275,7 +2275,7 @@ async function renderLiveDeskLists() {
           var safeTitle = (d.label || d.name || 'Document').replace(/'/g, "");
           var adStamp = d.uploadedAt ? (' <span style="font-size:10px;color:#334155;font-weight:800;">' + escapeHtmlSafe(d.uploadedAt) + '</span>') : '';
           return '<div class="file-chip-group ' + (isCol ? 'collage-chip' : '') + '">' +
-            '<button type="button" class="file-chip-btn" onclick="openDocumentPreviewFirst(\'' + d.url + '\',\'' + safeTitle + '\',\'' + dlName + '\',true,' + (isGrahakPhoto ? 'true' : 'false') + ',' + (isPanOrder ? 'true' : 'false') + ')">' + (isCol ? '🪪 ' + d.label : '👁️ ' + (d.label || d.name)) + adStamp + '</button>' +
+            '<button type="button" class="file-chip-btn" onclick="openDocumentPreviewFirst(\'' + d.url + '\',\'' + safeTitle + '\',\'' + dlName + '\',true,' + (isGrahakPhoto ? 'true' : 'false') + ',' + (isPanOrder ? 'true' : 'false') + ');if(activePreviewContext){activePreviewContext.orderId=\'' + o.id + '\';activePreviewContext.docPath=\'' + (d.path || '').replace(/'/g, '') + '\';}">' + (isCol ? '🪪 ' + d.label : '👁️ ' + (d.label || d.name)) + adStamp + '</button>' +
             (isGrahakPhoto ? '<button type="button" class="file-chip-studio-btn" onclick="openAdminPassportStudio(\'' + d.url + '\',\'' + dlName + '\')">🎨 Studio</button>' : '') +
           '</div>';
         }).join('');
@@ -2593,29 +2593,51 @@ var safeRawNote = (o.notes || '').replace(/'/g, '');
       var cv = document.getElementById('psPreviewCanvas');
       var targetKB = parseInt(document.getElementById('psKbSlider').value, 10) || 45;
       var dataUrl = encodeCanvasSharpHD(cv, targetKB);
-      if (!sb || !psOrderId) {
-        var a = document.createElement('a'); a.href = dataUrl; a.download = 'Studio_' + psFilename;
-        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      if (!sb) {
+        alert('Supabase कनेक्शन उपलब्ध नहीं है। अपडेट नहीं हो सका।');
         return;
       }
+
+      // Resolve orderId even if opened from preview modal without explicit orderId
+      var resolvedOrderId = psOrderId;
+      if (!resolvedOrderId && Array.isArray(liveOrders)) {
+        var matchedOrd = liveOrders.find(function (o) {
+          var docs = Array.isArray(o.customer_docs) ? o.customer_docs : [];
+          return docs.some(function (d) {
+            return (psDocPath && d.path === psDocPath) ||
+                   (psDocUrl && (d.url === psDocUrl || psDocUrl.indexOf(d.url || '___') === 0 || (d.url && psDocUrl.indexOf(d.url) === 0)));
+          });
+        });
+        if (matchedOrd) resolvedOrderId = matchedOrd.id;
+      }
+
+      if (!resolvedOrderId) {
+        alert('ऑर्डर ID नहीं मिल सका। कृपया Admin Desk के कार्ड से सीधे Studio खोलकर Update दबाएं।');
+        return;
+      }
+
       var btn = document.getElementById('psBtnUpdatePhoto');
       if (btn) { btn.disabled = true; btn.innerText = '⏳ Updating...'; }
       try {
-        var ord = liveOrders.find(function (x) { return String(x.id) === String(psOrderId); });
+        var ord = liveOrders.find(function (x) { return String(x.id) === String(resolvedOrderId); });
         var docs = (ord && Array.isArray(ord.customer_docs)) ? ord.customer_docs.slice() : [];
         var targetIdx = docs.findIndex(function (d) {
-          return (psDocPath && d.path === psDocPath) || (psDocUrl && d.url === psDocUrl) || d.isPhoto || ((d.label || '').indexOf('फोटो') !== -1);
+          return (psDocPath && d.path === psDocPath) ||
+                 (psDocUrl && (d.url === psDocUrl || (d.url && psDocUrl.indexOf(d.url) === 0))) ||
+                 d.isPhoto ||
+                 ((d.label || '').indexOf('फोटो') !== -1);
         });
         var path = (targetIdx !== -1 && docs[targetIdx].path) ? docs[targetIdx].path : ('orders/' + Date.now() + '_studio_photo.jpg');
         var upRes = await sb.storage.from('vasudha-files').upload(path, dataUrlToBlob(dataUrl), { contentType: 'image/jpeg', upsert: true });
         if (upRes.error) throw upRes.error;
-        var pubUrl = sb.storage.from('vasudha-files').getPublicUrl(path).data.publicUrl + '?v=' + Date.now();
+        var basePubUrl = sb.storage.from('vasudha-files').getPublicUrl(path).data.publicUrl;
+        var pubUrl = basePubUrl + (basePubUrl.indexOf('?') === -1 ? '?v=' : '&v=') + Date.now();
         if (targetIdx !== -1) {
           docs[targetIdx] = Object.assign({}, docs[targetIdx], { url: pubUrl, path: path, isPhoto: true, uploadedAt: formatDocStamp24(new Date()) });
         } else {
           docs.unshift({ label: 'ग्राहक फोटो (Photo)', name: psFilename, url: pubUrl, path: path, isPhoto: true, mime: 'image/jpeg', uploadedAt: formatDocStamp24(new Date()) });
         }
-        var upd = await sb.from('vasudha_orders').update({ customer_docs: docs }).eq('id', psOrderId);
+        var upd = await sb.from('vasudha_orders').update({ customer_docs: docs }).eq('id', resolvedOrderId);
         if (upd.error) throw upd.error;
         alert('✅ फोटो अपडेट हो गई! अब Fetch में नंबर लिखने पर यही अपडेटेड फोटो आएगी।');
         closePassportStudioModal();
