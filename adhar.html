@@ -132,45 +132,57 @@
       .full-a4-sheet:last-child{page-break-after:auto!important;break-after:auto!important;}
       body.mode-full-a4 .card-item{width:198mm!important;height:285mm!important;object-fit:contain!important;border:none!important;}
     }
-  </style>
+  
+    .app-header {
+      background: linear-gradient(135deg, #0d6efd, #0b5ed7); color: #fff; padding: 12px 14px 16px;
+      border-radius: 0 0 20px 20px; box-shadow: 0 4px 15px rgba(13, 110, 253, 0.25);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; position: relative;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .header-logo-img { width: 48px; height: 48px; object-fit: contain; background: #fff; border-radius: 50%; padding: 3px; flex-shrink: 0; }
+    .brand-title { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.15; }
+    .brand-sub { margin: 2px 0 0; font-size: 11px; opacity: 0.95; }
+    .header-right-pills { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0; }
+    .live-net-badge { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 20px; background: rgba(255,255,255,0.22); color: #fff; }
+    </style>
 </head>
 <body style="background:#eef2f6;margin:0;padding:0;display:block;color:#1e293b;">
-    <div id="unifiedTopHeader" style="background:linear-gradient(135deg,#0d6efd,#0b5ed7);color:#fff;padding:12px 14px 14px;border-radius:0 0 20px 20px;box-shadow:0 4px 15px rgba(13,110,253,0.25);margin-bottom:14px;width:100%;">
-    <div style="max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:10px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-        <div style="display:flex;align-items:center;gap:10px;">
-          <img src="https://lh3.googleusercontent.com/d/1_HuK6cSbUY8NRMBwvvO7feSnNOowD42v" style="width:46px;height:46px;object-fit:contain;background:#fff;border-radius:50%;padding:3px;" alt="वसुधा केंद्र लोगो">
-          <div>
-            <div style="font-size:19px;font-weight:800;line-height:1.15;">वसुधा केंद्र</div>
-            <div style="font-size:11px;opacity:0.95;">अकबरपुर, पूर्णिया | ऑनलाइन एवं इंस्टेंट प्रिंट डेस्क</div>
-          </div>
+  <div class="app-header" style="flex-direction:column;align-items:stretch;gap:10px;margin-bottom:12px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <div class="header-left">
+        <img src="https://lh3.googleusercontent.com/d/1_HuK6cSbUY8NRMBwvvO7feSnNOowD42v" class="header-logo-img" alt="वसुधा केंद्र लोगो">
+        <div>
+          <h1 class="brand-title">वसुधा केंद्र</h1>
+          <p class="brand-sub">अकबरपुर, पूर्णिया | ऑनलाइन एवं बिलिंग पोर्टल</p>
         </div>
-        <span id="unifiedHeaderBadge" style="font-size:10.5px;font-weight:800;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,0.22);color:#fff;">🪪 ADHAR / PAN A4</span>
       </div>
-      <div id="unifiedNavGrid" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:rgba(255,255,255,0.14);padding:6px;border-radius:12px;border:1px solid rgba(255,255,255,0.22);">
-        <a data-nav="apply" href="index.html" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:11px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">📝 नया आवेदन</a>
-        <a data-nav="billing" href="index.html#billing" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:11px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">🧾 नया बिलिंग</a>
-        <a data-nav="track" href="index.html#track" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:11px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">🔍 स्थिति जांचें</a>
-        <a data-nav="tools" href="tools.html" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:11px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">🛠️ टूल्स डेस्क</a>
-        <a data-nav="adhar" href="adhar.html" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:11px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">🪪 आधार/पैन</a>
-        <a data-nav="passport" href="passport.html" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:11px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">📸 फोटो स्टूडियो</a>
-        <a data-nav="cash" href="cash-calculator.html" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:11px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">💵 कैश कैलकुलेटर</a>
-        <a data-nav="note" href="index.html#note" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:11px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">📌 NOTE</a>
+      <div class="header-right-pills">
+        <div style="display:flex;align-items:center;gap:5px;">
+          <button type="button" onclick="if(typeof openVasudhaRulesModal==='function'){openVasudhaRulesModal();}" style="background:#f59e0b;color:#0f172a;border:none;border-radius:20px;padding:3px 9px;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;">📝 NOTE</button>
+          <span id="netStatusBadge" class="live-net-badge">🟢 Live</span>
+        </div>
+        <div id="adminSoundPillGroup" style="display:inline-flex;align-items:center;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,0.45);background:rgba(16,185,129,0.92);">
+          <span id="compactSoundToggle" style="font-size:10.5px;font-weight:800;padding:3px 6px 3px 8px;color:#fff;white-space:nowrap;">🔔</span>
+          <select id="adminMuteMinutes" onchange="if(typeof onSoundModeDropdownChange==='function'){onSoundModeDropdownChange('admin',this.value);}" onclick="event.stopPropagation()" style="width:auto!important;padding:2px 6px!important;font-size:10.5px!important;font-weight:800;border:none!important;border-left:1px solid rgba(255,255,255,0.35)!important;border-radius:0!important;background:rgba(0,0,0,0.18)!important;color:#fff!important;cursor:pointer;outline:none;">
+            <option value="0" selected>On</option>
+            <option value="10">10 min</option>
+            <option value="30">30 min</option>
+          </select>
+        </div>
       </div>
     </div>
+
+    <div id="topNavFourByTwoGrid" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;background:rgba(255,255,255,0.14);padding:6px;border-radius:12px;border:1px solid rgba(255,255,255,0.22);max-width:960px;width:100%;margin:0 auto;">
+      <a id="tabApply" href="index.html" style="text-align:center;padding:8px 4px;border:none;border-radius:8px;font-size:10.5px;font-weight:800;cursor:pointer;background:rgba(255,255,255,0.16);color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">📝 नया आवेदन</a>
+      <a id="tabBilling" href="index.html#billing" style="text-align:center;padding:8px 4px;border:none;border-radius:8px;font-size:10.5px;font-weight:800;cursor:pointer;background:rgba(255,255,255,0.16);color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">🧾 नया बिलिंग</a>
+      <a id="tabTrack" href="index.html#track" style="text-align:center;padding:8px 4px;border:none;border-radius:8px;font-size:10.5px;font-weight:800;cursor:pointer;background:rgba(255,255,255,0.16);color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">🔍 स्थिति जांचें</a>
+      <a href="tools.html" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:10.5px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">🛠️ टूल्स डेस्क</a>
+      <a href="adhar.html" style="text-align:center;background:#fff;color:#0d6efd;box-shadow:0 2px 6px rgba(0,0,0,0.12);padding:8px 4px;border-radius:8px;font-size:10.5px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">🪪 आधार/पैन</a>
+      <a href="passport.html" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:10.5px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">📸 फोटो स्टूडियो</a>
+      <a href="cash-calculator.html" id="tabCashCalc" style="text-align:center;background:rgba(255,255,255,0.16);color:#fff;padding:8px 4px;border-radius:8px;font-size:10.5px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">💵 कैश कैलकुलेटर</a>
+      <a id="tabQuickNote" href="index.html#note" style="text-align:center;padding:8px 4px;border:none;border-radius:8px;font-size:10.5px;font-weight:800;cursor:pointer;background:rgba(255,255,255,0.16);color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:center;line-height:1.2;">📌 NOTE</a>
+    </div>
   </div>
-  <script>
-  (function () {
-    var activeKey = "adhar";
-    document.querySelectorAll("#unifiedNavGrid [data-nav]").forEach(function (el) {
-      if (el.getAttribute("data-nav") === activeKey) {
-        el.style.background = "#fff";
-        el.style.color = "#0d6efd";
-        el.style.boxShadow = "0 2px 6px rgba(0,0,0,0.12)";
-      }
-    });
-  })();
-  </script>
   <div style="padding:0 12px 30px;display:flex;justify-content:center;">
   <div class="card">
     <h2>🆔 आधार, पैन एवं राशन/पासबुक A4 प्रिंटिंग</h2>
