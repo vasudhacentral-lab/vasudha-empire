@@ -615,7 +615,7 @@
       <div class="editor-sliders-panel" id="editorSlidersBox">
         <div class="slider-row"><label>☀️ Brightness</label><input type="range" id="rngBright" min="60" max="160" value="100" oninput="updateLiveEditorFilters()"><span class="slider-val" id="valBright">100%</span></div>
         <div class="slider-row"><label>🌓 Contrast</label><input type="range" id="rngContrast" min="70" max="190" value="100" oninput="updateLiveEditorFilters()"><span class="slider-val" id="valContrast">100%</span></div>
-        <div class="slider-row"><label>✨ Sharp/Crisp</label><input type="range" id="rngSharp" min="0" max="100" value="0" oninput="updateLiveEditorFilters()"><span class="slider-val" id="valSharp">0%</span></div>
+        <div class="slider-row"><label>🔪 Sharpness</label><input type="range" id="rngSharp" min="0" max="100" value="25" oninput="updateLiveEditorFilters()"><span class="slider-val" id="valSharp">25%</span></div>
         <div style="display:flex;gap:6px;margin-top:6px">
           <button type="button" onclick="applyCrispDocPreset()" style="flex:1;background:#0284c7;color:#fff;border:none;border-radius:6px;padding:6px;font-size:11.5px;font-weight:800;cursor:pointer">✨ Auto Crisp Doc</button>
           <button type="button" onclick="resetEditorSliders()" style="flex:.7;background:#334155;color:#e2e8f0;border:none;border-radius:6px;padding:6px;font-size:11.5px;font-weight:700;cursor:pointer">↺ Reset</button>
@@ -1399,7 +1399,7 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
       cropperInstance.moveTo(0, Math.round((cData.height - updatedImg.height) / 2));
     }
 
-    function resetEditorSliders() { document.getElementById('rngBright').value = 100; document.getElementById('rngContrast').value = 100; document.getElementById('rngSharp').value = 0; updateLiveEditorFilters(); }
+    function resetEditorSliders() { document.getElementById('rngBright').value = 100; document.getElementById('rngContrast').value = 100; document.getElementById('rngSharp').value = 25; updateLiveEditorFilters(); }
     function applyCrispDocPreset() { document.getElementById('rngBright').value = 108; document.getElementById('rngContrast').value = 132; document.getElementById('rngSharp').value = 55; updateLiveEditorFilters(); }
     function updateLiveEditorFilters() {
       var b = document.getElementById('rngBright').value, c = document.getElementById('rngContrast').value, s = document.getElementById('rngSharp').value;
@@ -1617,7 +1617,7 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
           return tmp;
         } catch (e) { return cv; }
       })(rawCropped);
-      var outCanvas = (bVal === 100 && cVal === 100 && sVal === 0) ? sharpCanvas : renderFilteredCroppedCanvas(sharpCanvas);
+      var outCanvas = (bVal === 100 && cVal === 100 && sVal === 0) ? rawCropped : renderFilteredCroppedCanvas(rawCropped);
       var maxKB = (isPanService || isSign) ? null : (isPhoto ? 350 : (targetKey === 'parchi' ? 200 : 2048));
       var crispDataUrl = isSign ? outCanvas.toDataURL('image/png') : (maxKB ? encodeCanvasSharpHD(outCanvas, maxKB) : outCanvas.toDataURL('image/jpeg', 0.96));
       var outExt = isSign ? '.png' : '.jpg';
@@ -1915,6 +1915,15 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
     async function moveOrderBackToProcessing(orderId) {
       if (!sb) return;
       var ord = liveOrders.find(function (x) { return String(x.id) === String(orderId); });
+      var label = (ord && (ord.token_label || ord.customer_name)) || 'आवेदन';
+      if (!confirm('⚠️ 2-Step पुष्टि: क्या आप "' + label + '" को Pending से बाहर निकालकर (Unpending / Release) Processing में भेजना चाहते हैं?')) return;
+      var code = window.prompt('पुष्टि के लिए RELEASE या UNPENDING लिखें:');
+      if (!code) return;
+      var norm = code.trim().toUpperCase();
+      if (norm !== 'RELEASE' && norm !== 'UNPENDING') {
+        alert('कृपया RELEASE या UNPENDING लिखें।');
+        return;
+      }
       var cleanNotes = String((ord && ord.notes) || '').replace(/⏳\s*PENDING\s*\[[^\]]+\]:\s*[^\n]*/g, '').trim();
       var upd = await sb.from('vasudha_orders').update({ status: 'processing', notes: cleanNotes || null }).eq('id', orderId);
       if (upd.error) { alert('Error: ' + upd.error.message); return; }
@@ -2384,7 +2393,7 @@ var safeRawNote = (o.notes || '').replace(/'/g, '');
                   '<div class="admin-btn-row">' +
                     '<input type="file" id="rec_' + o.id + '" multiple accept="image/*,application/pdf" style="display:none" onchange="onAdminPickReceipts(\'' + o.id + '\',this)">' +
                     '<button type="button" class="btn-attach-r" onclick="document.getElementById(\'rec_' + o.id + '\').click()">' + (staged.length > 0 ? '➕ और रसीद' : '📎 रसीद') + '</button>' +
-                    (isAdExplicitPending ? ('<button type="button" class="btn-attach-r" style="background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc" onclick="event.stopPropagation();moveOrderBackToProcessing(\'' + o.id + '\')">↩ Move to Processing</button>') : ('<button type="button" class="btn-hold-r" style="background:#ffedd5;color:#9a3412;border:1px solid #fdba74" onclick="event.stopPropagation();setOrderPendingWithReason(\'' + o.id + '\',\'' + (o.token_label || '').replace(/'/g, '') + '\',\'' + (o.service_type || '').replace(/'/g, '') + '\')">⏳ Pending</button>')) +
+                    (isAdExplicitPending ? ('<button type="button" class="btn-attach-r" style="background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc" onclick="event.stopPropagation();moveOrderBackToProcessing(\'' + o.id + '\')">🔓 Unpending / Release</button>') : ('<button type="button" class="btn-hold-r" style="background:#ffedd5;color:#9a3412;border:1px solid #fdba74" onclick="event.stopPropagation();setOrderPendingWithReason(\'' + o.id + '\',\'' + (o.token_label || '').replace(/'/g, '') + '\',\'' + (o.service_type || '').replace(/'/g, '') + '\')">⏳ Pending</button>')) +
                     '<button type="button" class="btn-hold-r" onclick="toggleHoldDrawer(\'' + o.id + '\',event)">⚠️ Hold / Need Doc</button>' +
                     '<button type="button" class="btn-complete" onclick="completeOrderWithOptionalReceipts(\'' + o.id + '\')">✅ Complete</button>' +
                   '</div>' +
