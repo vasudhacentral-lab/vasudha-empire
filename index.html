@@ -1910,6 +1910,23 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
       if (upd.error) { alert('Error: ' + upd.error.message); return; }
       fetchLiveDeskOrders();
     }
+
+    async function setOrderPendingWithReason(orderId, tokenLabel, serviceType) {
+      if (!sb) return;
+      if (!confirm('⚠️ 2-Step पुष्टि: क्या आप "' + (tokenLabel || 'आवेदन') + '" को PENDING में रखना चाहते हैं?')) return;
+      var code = window.prompt('पुष्टि के लिए PENDING लिखें:');
+      if (!code || code.trim().toUpperCase() !== 'PENDING') return;
+      var reason = window.prompt('Pending का कारण (Reason) लिखें (ताकि यह लंबे समय तक Pending न रहे):');
+      if (!reason || !reason.trim()) {
+        alert('कृपया Pending का कारण लिखें।');
+        return;
+      }
+      var noteText = '⏳ PENDING [' + (serviceType || 'आवेदन') + ']: ' + reason.trim();
+      var upd = await sb.from('vasudha_orders').update({ status: 'pending', notes: noteText }).eq('id', orderId);
+      if (upd.error) { alert('Error: ' + upd.error.message); return; }
+      fetchLiveDeskOrders();
+    }
+
     function sendHoldOnWhatsApp(orderId, tokenLabel, serviceType, notes) {
       var noteText = buildHoldNoteMessage(orderId);
       var phoneMatch = (notes || '').replace(/\D/g, '').match(/[6-9]\d{9}/);
@@ -2302,7 +2319,7 @@ var safeRawNote = (o.notes || '').replace(/'/g, '');
         if (operatorActiveFilter === 'saved') matchesFilter = isSavedItem;
         else if (operatorActiveFilter === 'completed') matchesFilter = (!isSavedItem && isDone);
         else if (operatorActiveFilter === 'hold') matchesFilter = (!isSavedItem && isHold);
-        else if (operatorActiveFilter === 'pending') matchesFilter = (!isSavedItem && !isDone && !isHold && o.status === 'pending');
+        else if (operatorActiveFilter === 'pending') matchesFilter = (!isSavedItem && !isDone && !isHold && (o.status === 'pending' || (o.notes || '').indexOf('PENDING [') !== -1));
         else if (operatorActiveFilter === 'processing') matchesFilter = (!isSavedItem && !isDone && !isHold);
         if (matchesFilter && matchesSearch) opBox.appendChild(opCard);
 
@@ -2356,6 +2373,7 @@ var safeRawNote = (o.notes || '').replace(/'/g, '');
                   '<div class="admin-btn-row">' +
                     '<input type="file" id="rec_' + o.id + '" multiple accept="image/*,application/pdf" style="display:none" onchange="onAdminPickReceipts(\'' + o.id + '\',this)">' +
                     '<button type="button" class="btn-attach-r" onclick="document.getElementById(\'rec_' + o.id + '\').click()">' + (staged.length > 0 ? '➕ और रसीद' : '📎 रसीद') + '</button>' +
+                    '<button type="button" class="btn-hold-r" style="background:#ffedd5;color:#9a3412;border:1px solid #fdba74" onclick="event.stopPropagation();setOrderPendingWithReason(\'' + o.id + '\',\'' + (o.token_label || '').replace(/'/g, '') + '\',\'' + (o.service_type || '').replace(/'/g, '') + '\')">⏳ Pending</button>' +
                     '<button type="button" class="btn-hold-r" onclick="toggleHoldDrawer(\'' + o.id + '\',event)">⚠️ Hold / Need Doc</button>' +
                     '<button type="button" class="btn-complete" onclick="completeOrderWithOptionalReceipts(\'' + o.id + '\')">✅ Complete</button>' +
                   '</div>' +
@@ -2395,7 +2413,7 @@ var safeRawNote = (o.notes || '').replace(/'/g, '');
           if (adminActiveFilter === 'saved') matchesAdminFilter = isSavedItem;
           else if (adminActiveFilter === 'completed') matchesAdminFilter = (!isSavedItem && isDone);
           else if (adminActiveFilter === 'hold') matchesAdminFilter = (!isSavedItem && isHold);
-          else if (adminActiveFilter === 'pending') matchesAdminFilter = (!isSavedItem && !isDone && !isHold && o.status === 'pending');
+          else if (adminActiveFilter === 'pending') matchesAdminFilter = (!isSavedItem && !isDone && !isHold && (o.status === 'pending' || (o.notes || '').indexOf('PENDING [') !== -1));
           else if (adminActiveFilter === 'processing') matchesAdminFilter = (!isSavedItem && !isDone && !isHold);
           if (matchesAdminFilter) {
             if (isSavedItem) adSavedCards.push(adCard); else adBox.appendChild(adCard);
@@ -4978,14 +4996,6 @@ function updateOnlineStatus() {
 
     var adminActiveFilter = null;
     function setAdminStatusFilter(fName) {
-      if (fName === 'pending' && adminActiveFilter !== 'pending') {
-        if (!confirm('⚠️ 2-Step पुष्टि: क्या आप Pending श्रेणी में जाना चाहते हैं?')) return;
-        var pCode = window.prompt('पुष्टि के लिए PENDING लिखें:');
-        if (!pCode || pCode.trim().toUpperCase() !== 'PENDING') return;
-        var pReason = window.prompt('Pending का कारण (Reason) लिखें:');
-        if (!pReason || !pReason.trim()) return;
-        try { localStorage.setItem('vasudha_pending_reason_note', pReason.trim()); } catch (e) {}
-      }
       adminActiveFilter = (adminActiveFilter === fName) ? null : fName;
       ['processing', 'pending', 'completed', 'hold', 'saved'].forEach(function (k) {
         var b = document.getElementById('adFilt_' + k);
