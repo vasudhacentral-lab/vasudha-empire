@@ -308,7 +308,8 @@
             <label class="input-label"><span>1. सेवा चुनें *</span><span class="req-tag">अनिवार्य</span></label>
             <select id="cService" onchange="onServiceTypeChanged()" required>
               <option value="JATI AAY NIWAS PRAMAN PATRA">जाति आय निवास प्रमाण पत्र (Caste, Income, Resi. Certificate)</option>
-              <option value="PAN CARD">पैन कार्ड (PAN Card Apply / Correction)</option>
+              <option value="NEW_PAN_CARD">New PAN Card (नया पैन कार्ड - फॉर्म 49A)</option>
+              <option value="CSF_PAN_CARD">CSF PAN Card (पैन सुधार / Correction)</option>
               <option value="OTHER">अन्य ऑनलाइन सेवा</option>
             </select>
           </div>
@@ -429,11 +430,12 @@
         <div style="margin-bottom:8px;">
           <input type="text" id="opQuickSearchInput" placeholder="🔍 नाम या नंबर से तुरंत खोजें..." oninput="renderLiveDeskLists()" autocomplete="off" style="padding:8px 11px;font-size:14px!important;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;">
         </div>
-        <div id="opFourStatusFilterBar" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:8px;">
-          <button type="button" id="opFilt_processing" onclick="setOperatorStatusFilter('processing')" style="padding:7px 4px;border:1.5px solid #93c5fd;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#eff6ff;color:#1e3a8a;">🕒 Processing</button>
-          <button type="button" id="opFilt_completed" onclick="setOperatorStatusFilter('completed')" style="padding:7px 4px;border:1.5px solid #86efac;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#f0fdf4;color:#166534;">✅ Complete</button>
-          <button type="button" id="opFilt_hold" onclick="setOperatorStatusFilter('hold')" style="padding:7px 4px;border:1.5px solid #fcd34d;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#fffbeb;color:#92400e;">⚠️ Hold</button>
-          <button type="button" id="opFilt_saved" onclick="setOperatorStatusFilter('saved')" style="padding:7px 4px;border:1.5px solid #a5b4fc;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#eef2ff;color:#3730a3;">📌 Saved</button>
+        <div id="opFourStatusFilterBar" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:8px;">
+          <button type="button" id="opFilt_processing" onclick="setOperatorStatusFilter('processing')" style="padding:7px 3px;border:1.5px solid #93c5fd;border-radius:8px;font-size:10.5px;font-weight:900;cursor:pointer;background:#eff6ff;color:#1e3a8a;">🕒 Processing</button>
+          <button type="button" id="opFilt_pending" onclick="setOperatorStatusFilter('pending')" style="padding:7px 3px;border:1.5px solid #fdba74;border-radius:8px;font-size:10.5px;font-weight:900;cursor:pointer;background:#fff7ed;color:#9a3412;">⏳ Pending</button>
+          <button type="button" id="opFilt_completed" onclick="setOperatorStatusFilter('completed')" style="padding:7px 3px;border:1.5px solid #86efac;border-radius:8px;font-size:10.5px;font-weight:900;cursor:pointer;background:#f0fdf4;color:#166534;">✅ Complete</button>
+          <button type="button" id="opFilt_hold" onclick="setOperatorStatusFilter('hold')" style="padding:7px 3px;border:1.5px solid #fcd34d;border-radius:8px;font-size:10.5px;font-weight:900;cursor:pointer;background:#fffbeb;color:#92400e;">⚠️ Hold</button>
+          <button type="button" id="opFilt_saved" onclick="setOperatorStatusFilter('saved')" style="padding:7px 3px;border:1.5px solid #a5b4fc;border-radius:8px;font-size:10.5px;font-weight:900;cursor:pointer;background:#eef2ff;color:#3730a3;">📌 Saved</button>
         </div>
         <div id="operatorLiveOrdersList"></div>
       </div>
@@ -455,11 +457,12 @@
               <button type="button" onclick="logoutAdminDesk()" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer">🚪 LOGOUT</button>
             </div>
           </div>
-          <div id="adFourStatusFilterBar" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:8px;">
-            <button type="button" id="adFilt_processing" onclick="setAdminStatusFilter('processing')" style="padding:7px 4px;border:1.5px solid #93c5fd;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#eff6ff;color:#1e3a8a;">🕒 Processing</button>
-            <button type="button" id="adFilt_completed" onclick="setAdminStatusFilter('completed')" style="padding:7px 4px;border:1.5px solid #86efac;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#f0fdf4;color:#166534;">✅ Complete</button>
-            <button type="button" id="adFilt_hold" onclick="setAdminStatusFilter('hold')" style="padding:7px 4px;border:1.5px solid #fcd34d;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#fffbeb;color:#92400e;">⚠️ Hold</button>
-            <button type="button" id="adFilt_saved" onclick="setAdminStatusFilter('saved')" style="padding:7px 4px;border:1.5px solid #a5b4fc;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;background:#eef2ff;color:#3730a3;">📌 Saved</button>
+          <div id="adFourStatusFilterBar" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:8px;">
+            <button type="button" id="adFilt_processing" onclick="setAdminStatusFilter('processing')" style="padding:7px 3px;border:1.5px solid #93c5fd;border-radius:8px;font-size:10.5px;font-weight:900;cursor:pointer;background:#eff6ff;color:#1e3a8a;">🕒 Processing</button>
+            <button type="button" id="adFilt_pending" onclick="setAdminStatusFilter('pending')" style="padding:7px 3px;border:1.5px solid #fdba74;border-radius:8px;font-size:10.5px;font-weight:900;cursor:pointer;background:#fff7ed;color:#9a3412;">⏳ Pending</button>
+            <button type="button" id="adFilt_completed" onclick="setAdminStatusFilter('completed')" style="padding:7px 3px;border:1.5px solid #86efac;border-radius:8px;font-size:10.5px;font-weight:900;cursor:pointer;background:#f0fdf4;color:#166534;">✅ Complete</button>
+            <button type="button" id="adFilt_hold" onclick="setAdminStatusFilter('hold')" style="padding:7px 3px;border:1.5px solid #fcd34d;border-radius:8px;font-size:10.5px;font-weight:900;cursor:pointer;background:#fffbeb;color:#92400e;">⚠️ Hold</button>
+            <button type="button" id="adFilt_saved" onclick="setAdminStatusFilter('saved')" style="padding:7px 3px;border:1.5px solid #a5b4fc;border-radius:8px;font-size:10.5px;font-weight:900;cursor:pointer;background:#eef2ff;color:#3730a3;">📌 Saved</button>
           </div>
           <div id="adminLiveOrdersList"></div>
         </div>
@@ -1040,7 +1043,7 @@ function playLoudNotificationAlarm() {
     function onServiceTypeChanged() {
       var svc = document.getElementById('cService').value;
       var isJati = (svc === 'JATI AAY NIWAS PRAMAN PATRA');
-      var isPan = (svc === 'PAN CARD');
+      var isPan = (svc === 'PAN CARD' || svc === 'NEW_PAN_CARD' || svc === 'CSF_PAN_CARD');
       var isOther = (svc === 'OTHER');
       var tagPhoto = document.getElementById('tagPhoto'), tagParchi = document.getElementById('tagParchi');
       var btnPhoto = document.getElementById('btnPhoto'), btnParchi = document.getElementById('btnParchi');
@@ -1584,7 +1587,7 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
       if (!cropperInstance) return;
       if (isBarcodeCropMode) { var bc = cropperInstance.getCroppedCanvas({ maxWidth: 1200, maxHeight: 1200 }); closeCropper(); decodeCroppedBarcodeCanvas(bc); return; }
       var svcVal = (document.getElementById('cService') ? document.getElementById('cService').value : '');
-      var isPanService = (svcVal === 'PAN CARD');
+      var isPanService = (svcVal === 'PAN CARD' || svcVal === 'NEW_PAN_CARD' || svcVal === 'CSF_PAN_CARD');
       var isSign = (targetKey === 'panSign');
       var isPhoto = (targetKey === 'photo');
       var isAadhar = isAadharSlotKey(targetKey);
@@ -1594,7 +1597,27 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
       var bVal = parseInt(document.getElementById('rngBright').value, 10) || 100;
       var cVal = parseInt(document.getElementById('rngContrast').value, 10) || 100;
       var sVal = parseInt(document.getElementById('rngSharp').value, 10) || 0;
-      var outCanvas = (bVal === 100 && cVal === 100 && sVal === 0) ? rawCropped : renderFilteredCroppedCanvas(rawCropped);
+      var sharpCanvas = (function (cv) {
+        try {
+          var w = cv.width, h = cv.height;
+          if (!w || !h || w * h > 4000000) return cv;
+          var tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
+          var tctx = tmp.getContext('2d'); tctx.drawImage(cv, 0, 0);
+          var id = tctx.getImageData(0, 0, w, h), d = id.data, copy = new Uint8ClampedArray(d), amt = 0.22;
+          for (var y = 1; y < h - 1; y++) {
+            for (var x = 1; x < w - 1; x++) {
+              var idx = (y * w + x) * 4;
+              for (var ch = 0; ch < 3; ch++) {
+                var sv = copy[idx + ch] * 5 - copy[((y - 1) * w + x) * 4 + ch] - copy[((y + 1) * w + x) * 4 + ch] - copy[(y * w + (x - 1)) * 4 + ch] - copy[(y * w + (x + 1)) * 4 + ch];
+                d[idx + ch] = Math.min(255, Math.max(0, copy[idx + ch] * (1 - amt) + sv * amt));
+              }
+            }
+          }
+          tctx.putImageData(id, 0, 0);
+          return tmp;
+        } catch (e) { return cv; }
+      })(rawCropped);
+      var outCanvas = (bVal === 100 && cVal === 100 && sVal === 0) ? sharpCanvas : renderFilteredCroppedCanvas(sharpCanvas);
       var maxKB = (isPanService || isSign) ? null : (isPhoto ? 350 : (targetKey === 'parchi' ? 200 : 2048));
       var crispDataUrl = isSign ? outCanvas.toDataURL('image/png') : (maxKB ? encodeCanvasSharpHD(outCanvas, maxKB) : outCanvas.toDataURL('image/jpeg', 0.96));
       var outExt = isSign ? '.png' : '.jpg';
@@ -1680,7 +1703,7 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
         if (!filesStore.aadharFront) { alert("जाति, आय, निवास प्रमाण पत्र के लिए आधार आगे का भाग (Aadhar Front) अनिवार्य है!"); return; }
         if (!filesStore.aadharBack) { alert("जाति, आय, निवास प्रमाण पत्र के लिए आधार पीछे का भाग (Aadhar Back) अनिवार्य है!"); return; }
       }
-      if (svcCode === 'PAN CARD') {
+      if (svcCode === 'PAN CARD' || svcCode === 'NEW_PAN_CARD' || svcCode === 'CSF_PAN_CARD') {
         if (!filesStore.photo) { alert("पैन कार्ड के लिए ग्राहक की फोटो (Photo) अनिवार्य है!"); return; }
         if (!filesStore.panSign) { alert("पैन कार्ड (PAN Card) के लिए हस्ताक्षर (Sign) अनिवार्य है!"); return; }
         if (!filesStore.parchi) { alert("पैन कार्ड के लिए पर्ची (Parchi) अनिवार्य है!"); return; }
@@ -1697,7 +1720,7 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
       if (filesStore.panSign) files.push({ label: 'हस्ताक्षर (Sign)', fileName: filesStore.panSign.fileName, dataUrl: filesStore.panSign.dataUrl, mime: filesStore.panSign.mime, uploadedAt: nowStamp24 });
       if (filesStore.parchi) files.push({ label: 'पर्ची (Parchi)', fileName: filesStore.parchi.fileName, dataUrl: filesStore.parchi.dataUrl, mime: filesStore.parchi.mime, uploadedAt: nowStamp24 });
 
-      if (svcCode !== 'PAN CARD') {
+      if (svcCode !== 'PAN CARD' && svcCode !== 'NEW_PAN_CARD' && svcCode !== 'CSF_PAN_CARD') {
         var pages = [];
         if (filesStore.aadharFront) pages.push(filesStore.aadharFront.dataUrl);
         if (filesStore.aadharBack) pages.push(filesStore.aadharBack.dataUrl);
@@ -1711,7 +1734,7 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
       if (filesStore.nivasSup) files.push({ label: 'Nivas Supportive', fileName: filesStore.nivasSup.fileName, dataUrl: filesStore.nivasSup.dataUrl, mime: filesStore.nivasSup.mime, uploadedAt: nowStamp24 });
       if (filesStore.aaySup) files.push({ label: 'Aay Supportive', fileName: filesStore.aaySup.fileName, dataUrl: filesStore.aaySup.dataUrl, mime: filesStore.aaySup.mime, uploadedAt: nowStamp24 });
       if (filesStore.casteSup) files.push({ label: 'Caste Supportive', fileName: filesStore.casteSup.fileName, dataUrl: filesStore.casteSup.dataUrl, mime: filesStore.casteSup.mime, uploadedAt: nowStamp24 });
-      if (filesStore.normDoc1) files.push({ label: (svcCode === 'PAN CARD' ? 'Adhar signed copy' : 'Supportive Document 1'), fileName: filesStore.normDoc1.fileName, dataUrl: filesStore.normDoc1.dataUrl, mime: filesStore.normDoc1.mime, uploadedAt: nowStamp24 });
+      if (filesStore.normDoc1) files.push({ label: ((svcCode === 'PAN CARD' || svcCode === 'NEW_PAN_CARD' || svcCode === 'CSF_PAN_CARD') ? 'Adhar signed copy' : 'Supportive Document 1'), fileName: filesStore.normDoc1.fileName, dataUrl: filesStore.normDoc1.dataUrl, mime: filesStore.normDoc1.mime, uploadedAt: nowStamp24 });
       if (filesStore.normDoc2) files.push({ label: 'Supportive Document 2', fileName: filesStore.normDoc2.fileName, dataUrl: filesStore.normDoc2.dataUrl, mime: filesStore.normDoc2.mime, uploadedAt: nowStamp24 });
       extraDocSlots.forEach(function (slot, idx) { if (slot.fileObj) files.push({ label: 'अतिरिक्त दस्तावेज #' + (idx + 1), fileName: slot.fileObj.fileName, dataUrl: slot.fileObj.dataUrl, mime: slot.fileObj.mime, uploadedAt: nowStamp24 }); });
 
@@ -1970,12 +1993,12 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
     var operatorActiveFilter = null;
     function setOperatorStatusFilter(fName) {
       operatorActiveFilter = (operatorActiveFilter === fName) ? null : fName;
-      ['processing', 'completed', 'hold', 'saved'].forEach(function (k) {
+      ['processing', 'pending', 'completed', 'hold', 'saved'].forEach(function (k) {
         var b = document.getElementById('opFilt_' + k);
         if (!b) return;
-        var active = (k === fName);
-        b.style.background = active ? '#0f172a' : (k === 'processing' ? '#eff6ff' : k === 'completed' ? '#f0fdf4' : k === 'hold' ? '#fffbeb' : '#eef2ff');
-        b.style.color = active ? '#fff' : (k === 'processing' ? '#1e3a8a' : k === 'completed' ? '#166534' : k === 'hold' ? '#92400e' : '#3730a3');
+        var active = (operatorActiveFilter === k);
+        b.style.background = active ? '#0f172a' : (k === 'processing' ? '#eff6ff' : k === 'pending' ? '#fff7ed' : k === 'completed' ? '#f0fdf4' : k === 'hold' ? '#fffbeb' : '#eef2ff');
+        b.style.color = active ? '#fff' : (k === 'processing' ? '#1e3a8a' : k === 'pending' ? '#9a3412' : k === 'completed' ? '#166534' : k === 'hold' ? '#92400e' : '#3730a3');
       });
       renderLiveDeskLists();
     }
@@ -2279,6 +2302,7 @@ var safeRawNote = (o.notes || '').replace(/'/g, '');
         if (operatorActiveFilter === 'saved') matchesFilter = isSavedItem;
         else if (operatorActiveFilter === 'completed') matchesFilter = (!isSavedItem && isDone);
         else if (operatorActiveFilter === 'hold') matchesFilter = (!isSavedItem && isHold);
+        else if (operatorActiveFilter === 'pending') matchesFilter = (!isSavedItem && !isDone && !isHold && o.status === 'pending');
         else if (operatorActiveFilter === 'processing') matchesFilter = (!isSavedItem && !isDone && !isHold);
         if (matchesFilter && matchesSearch) opBox.appendChild(opCard);
 
@@ -2371,6 +2395,7 @@ var safeRawNote = (o.notes || '').replace(/'/g, '');
           if (adminActiveFilter === 'saved') matchesAdminFilter = isSavedItem;
           else if (adminActiveFilter === 'completed') matchesAdminFilter = (!isSavedItem && isDone);
           else if (adminActiveFilter === 'hold') matchesAdminFilter = (!isSavedItem && isHold);
+          else if (adminActiveFilter === 'pending') matchesAdminFilter = (!isSavedItem && !isDone && !isHold && o.status === 'pending');
           else if (adminActiveFilter === 'processing') matchesAdminFilter = (!isSavedItem && !isDone && !isHold);
           if (matchesAdminFilter) {
             if (isSavedItem) adSavedCards.push(adCard); else adBox.appendChild(adCard);
@@ -4953,13 +4978,21 @@ function updateOnlineStatus() {
 
     var adminActiveFilter = null;
     function setAdminStatusFilter(fName) {
+      if (fName === 'pending' && adminActiveFilter !== 'pending') {
+        if (!confirm('⚠️ 2-Step पुष्टि: क्या आप Pending श्रेणी में जाना चाहते हैं?')) return;
+        var pCode = window.prompt('पुष्टि के लिए PENDING लिखें:');
+        if (!pCode || pCode.trim().toUpperCase() !== 'PENDING') return;
+        var pReason = window.prompt('Pending का कारण (Reason) लिखें:');
+        if (!pReason || !pReason.trim()) return;
+        try { localStorage.setItem('vasudha_pending_reason_note', pReason.trim()); } catch (e) {}
+      }
       adminActiveFilter = (adminActiveFilter === fName) ? null : fName;
-      ['processing', 'completed', 'hold', 'saved'].forEach(function (k) {
+      ['processing', 'pending', 'completed', 'hold', 'saved'].forEach(function (k) {
         var b = document.getElementById('adFilt_' + k);
         if (!b) return;
         var active = (adminActiveFilter === k);
-        b.style.background = active ? '#0f172a' : (k === 'processing' ? '#eff6ff' : k === 'completed' ? '#f0fdf4' : k === 'hold' ? '#fffbeb' : '#eef2ff');
-        b.style.color = active ? '#fff' : (k === 'processing' ? '#1e3a8a' : k === 'completed' ? '#166534' : k === 'hold' ? '#92400e' : '#3730a3');
+        b.style.background = active ? '#0f172a' : (k === 'processing' ? '#eff6ff' : k === 'pending' ? '#fff7ed' : k === 'completed' ? '#f0fdf4' : k === 'hold' ? '#fffbeb' : '#eef2ff');
+        b.style.color = active ? '#fff' : (k === 'processing' ? '#1e3a8a' : k === 'pending' ? '#9a3412' : k === 'completed' ? '#166534' : k === 'hold' ? '#92400e' : '#3730a3');
       });
       renderLiveDeskLists();
     }
