@@ -369,10 +369,16 @@
 
           <div id="normalDocsGroup" style="display:none">
             <div class="input-group">
-              <label class="input-label"><span>Supportive Document 1 (Image / PDF)</span><span class="opt-tag">Optional</span></label>
-              <div style="display:flex;gap:6px;align-items:stretch;"><div class="touch-upload-btn" id="btnNormDoc1" style="flex:1;margin-top:0;" onclick="triggerFileSelect('fNormDoc1')">📄 Supportive Document 1 चुनें</div><button type="button" onclick="openWebcamModalForSlot('normDoc1')" style="background:#0f172a;color:#fff;border:none;border-radius:10px;padding:0 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💻 कैमरा</button></div>
+              <label class="input-label"><span>Adhar signed copy *</span><span class="req-tag">अनिवार्य</span></label>
+              <div style="display:flex;gap:6px;align-items:stretch;"><div class="touch-upload-btn req-btn" id="btnNormDoc1" style="flex:1;margin-top:0;" onclick="triggerFileSelect('fNormDoc1')">🪪 Adhar signed copy चुनें *</div><button type="button" onclick="openWebcamModalForSlot('normDoc1')" style="background:#0f172a;color:#fff;border:none;border-radius:10px;padding:0 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💻 कैमरा</button></div>
               <input type="file" id="fNormDoc1" accept="image/*,application/pdf" style="display:none" onchange="handleAnyFilePicked(this,'normDoc1')">
               <img id="prev_normDoc1" class="preview-box" onclick="reEditStoredImage('normDoc1')">
+            </div>
+            <div class="input-group">
+              <label class="input-label"><span>Supportive Document 1 (Image / PDF)</span><span class="opt-tag">Optional</span></label>
+              <div style="display:flex;gap:6px;align-items:stretch;"><div class="touch-upload-btn" id="btnSupDoc1" style="flex:1;margin-top:0;" onclick="triggerFileSelect('fSupDoc1')">📄 Supportive Document 1 चुनें</div><button type="button" onclick="openWebcamModalForSlot('supDoc1')" style="background:#0f172a;color:#fff;border:none;border-radius:10px;padding:0 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💻 कैमरा</button></div>
+              <input type="file" id="fSupDoc1" accept="image/*,application/pdf" style="display:none" onchange="handleAnyFilePicked(this,'supDoc1')">
+              <img id="prev_supDoc1" class="preview-box" onclick="reEditStoredImage('supDoc1')">
             </div>
             <div class="input-group">
               <label class="input-label"><span>Supportive Document 2 (Image / PDF)</span><span class="opt-tag">Optional</span></label>
@@ -724,7 +730,7 @@
             <span id="psKbLabel">~45 KB</span>
           </div>
 
-          <button type="button" onclick="psDownloadEditedPhoto()" class="btn-submit-main" style="margin-top:auto;padding:10px;font-size:13px">⬇️ Download Edited Photo</button>
+          <button type="button" id="psBtnUpdatePhoto" onclick="psUpdatePhotoInOrder()" class="btn-submit-main" style="margin-top:auto;padding:10px;font-size:13px;background:#0d6efd">🔄 Update</button>
         </div>
       </div>
     </div>
@@ -781,7 +787,7 @@
     var POOF_API_KEY = "pk_a2e96d6ac49a701c628187ffd990c64e";
 
     var cropperInstance = null, targetKey = '', isBarcodeCropMode = false, activeBarcodeField = '', activeBarcodeBtn = '', webcamStream = null, webcamModeType = '';
-    var filesStore = { photo: null, panSign: null, parchi: null, aadharFront: null, aadharBack: null, nivasSup: null, aaySup: null, casteSup: null, normDoc1: null, normDoc2: null };
+    var filesStore = { photo: null, panSign: null, parchi: null, aadharFront: null, aadharBack: null, nivasSup: null, aaySup: null, casteSup: null, normDoc1: null, supDoc1: null, normDoc2: null };
     var productImgData = '';
     var extraAadharSlots = [], extraDocSlots = [], adminStagedReceipts = {}, liveOrders = [], isFlushing = false, lastSyncError = '';
     var expandedOrderId = null, openHoldDrawerId = null, holdDraftTexts = {}, holdTargetDocMap = {};
@@ -1133,6 +1139,7 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
         aaySup: { btn: 'btnAaySup', text: '✅ Aay Supportive: ' + fileObj.fileName },
         casteSup: { btn: 'btnCasteSup', text: '✅ Caste Supportive: ' + fileObj.fileName },
         normDoc1: { btn: 'btnNormDoc1', text: '✅ Adhar signed copy: ' + fileObj.fileName },
+        supDoc1: { btn: 'btnSupDoc1', text: '✅ Supportive Document 1: ' + fileObj.fileName },
         normDoc2: { btn: 'btnNormDoc2', text: '✅ Supportive Doc 2: ' + fileObj.fileName }
       };
       if (btnMap[key]) {
@@ -1735,6 +1742,7 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
       if (filesStore.aaySup) files.push({ label: 'Aay Supportive', fileName: filesStore.aaySup.fileName, dataUrl: filesStore.aaySup.dataUrl, mime: filesStore.aaySup.mime, uploadedAt: nowStamp24 });
       if (filesStore.casteSup) files.push({ label: 'Caste Supportive', fileName: filesStore.casteSup.fileName, dataUrl: filesStore.casteSup.dataUrl, mime: filesStore.casteSup.mime, uploadedAt: nowStamp24 });
       if (filesStore.normDoc1) files.push({ label: ((svcCode === 'PAN CARD' || svcCode === 'NEW_PAN_CARD' || svcCode === 'CSF_PAN_CARD') ? 'Adhar signed copy' : 'Supportive Document 1'), fileName: filesStore.normDoc1.fileName, dataUrl: filesStore.normDoc1.dataUrl, mime: filesStore.normDoc1.mime, uploadedAt: nowStamp24 });
+      if (filesStore.supDoc1) files.push({ label: 'Supportive Document 1', fileName: filesStore.supDoc1.fileName, dataUrl: filesStore.supDoc1.dataUrl, mime: filesStore.supDoc1.mime, uploadedAt: nowStamp24 });
       if (filesStore.normDoc2) files.push({ label: 'Supportive Document 2', fileName: filesStore.normDoc2.fileName, dataUrl: filesStore.normDoc2.dataUrl, mime: filesStore.normDoc2.mime, uploadedAt: nowStamp24 });
       extraDocSlots.forEach(function (slot, idx) { if (slot.fileObj) files.push({ label: 'अतिरिक्त दस्तावेज #' + (idx + 1), fileName: slot.fileObj.fileName, dataUrl: slot.fileObj.dataUrl, mime: slot.fileObj.mime, uploadedAt: nowStamp24 }); });
 
@@ -1822,7 +1830,7 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
       var isPdf = url.toLowerCase().indexOf('.pdf') !== -1;
       var isPng = url.toLowerCase().indexOf('.png') !== -1 || (filename || '').toLowerCase().endsWith('.png');
       var keepMaxQuality = !!isPanOrder || isPng;
-      activePreviewContext = { url: url, title: title, filename: filename, isAdmin: !!isAdmin, isImage: !isPdf, keepMaxQuality: keepMaxQuality };
+      activePreviewContext = { url: url, title: title, filename: filename, isAdmin: !!isAdmin, isImage: !isPdf, keepMaxQuality: keepMaxQuality, orderId: null, docPath: '' };
       document.getElementById('prevModalTitle').innerText = title || 'Document Preview';
       var body = document.getElementById('prevModalBody');
       body.innerHTML = isPdf ? ('<iframe src="' + url + '" style="width:100%;height:64vh;border:none;background:#fff;border-radius:8px"></iframe>') : ('<img src="' + url + '" alt="Preview">');
@@ -1832,7 +1840,7 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
       var studioBtn = document.getElementById('prevModalOpenStudioBtn');
       if (isAdmin && isGrahakPhoto && !isPdf) {
         studioBtn.style.display = 'inline-block';
-        studioBtn.onclick = function () { closeAdminPreviewModal(); openAdminPassportStudio(url, filename); };
+        studioBtn.onclick = function () { closeAdminPreviewModal(); openAdminPassportStudio(url, filename, activePreviewContext && activePreviewContext.orderId, activePreviewContext && activePreviewContext.docPath); };
       } else { studioBtn.style.display = 'none'; }
       document.getElementById('prevModalDownloadBtn').onclick = executePreviewDownload;
       document.getElementById('adminPreviewModal').style.display = 'flex';
@@ -2459,11 +2467,14 @@ var safeRawNote = (o.notes || '').replace(/'/g, '');
       if (pill) { pill.innerText = pendingCount; pill.style.display = pendingCount > 0 ? 'inline-block' : 'none'; }
     }
 
-    var psOrigCanvas = null, psWorkCanvas = null, psBgColor = '#ffffff', psBgRemoved = false, psBrushMode = null, psIsBrushing = false, psScale = 1.0, psPanX = 0, psPanY = 0, psFilename = 'grahak_photo.jpg';
+    var psOrigCanvas = null, psWorkCanvas = null, psBgColor = '#ffffff', psBgRemoved = false, psBrushMode = null, psIsBrushing = false, psScale = 1.0, psPanX = 0, psPanY = 0, psFilename = 'grahak_photo.jpg', psOrderId = null, psDocUrl = '', psDocPath = '';
     var PS_W = 730, PS_H = 834;
 
-    async function openAdminPassportStudio(url, filename) {
+    async function openAdminPassportStudio(url, filename, orderId, docPath) {
       psFilename = filename || 'grahak_photo.jpg';
+      psOrderId = orderId || null;
+      psDocUrl = url || '';
+      psDocPath = docPath || '';
       psBgColor = '#ffffff'; psBgRemoved = false; psBrushMode = null; psScale = 1.0; psPanX = 0; psPanY = 0;
       psResetSlidersOnly();
       document.getElementById('passportStudioModal').style.display = 'flex';
@@ -2576,6 +2587,44 @@ var safeRawNote = (o.notes || '').replace(/'/g, '');
       var cv = document.getElementById('psPreviewCanvas'), targetKB = parseInt(document.getElementById('psKbSlider').value, 10) || 45;
       var a = document.createElement('a'); a.href = encodeCanvasSharpHD(cv, targetKB); a.download = 'Studio_' + psFilename;
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }
+
+    async function psUpdatePhotoInOrder() {
+      var cv = document.getElementById('psPreviewCanvas');
+      var targetKB = parseInt(document.getElementById('psKbSlider').value, 10) || 45;
+      var dataUrl = encodeCanvasSharpHD(cv, targetKB);
+      if (!sb || !psOrderId) {
+        var a = document.createElement('a'); a.href = dataUrl; a.download = 'Studio_' + psFilename;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        return;
+      }
+      var btn = document.getElementById('psBtnUpdatePhoto');
+      if (btn) { btn.disabled = true; btn.innerText = '⏳ Updating...'; }
+      try {
+        var ord = liveOrders.find(function (x) { return String(x.id) === String(psOrderId); });
+        var docs = (ord && Array.isArray(ord.customer_docs)) ? ord.customer_docs.slice() : [];
+        var targetIdx = docs.findIndex(function (d) {
+          return (psDocPath && d.path === psDocPath) || (psDocUrl && d.url === psDocUrl) || d.isPhoto || ((d.label || '').indexOf('फोटो') !== -1);
+        });
+        var path = (targetIdx !== -1 && docs[targetIdx].path) ? docs[targetIdx].path : ('orders/' + Date.now() + '_studio_photo.jpg');
+        var upRes = await sb.storage.from('vasudha-files').upload(path, dataUrlToBlob(dataUrl), { contentType: 'image/jpeg', upsert: true });
+        if (upRes.error) throw upRes.error;
+        var pubUrl = sb.storage.from('vasudha-files').getPublicUrl(path).data.publicUrl + '?v=' + Date.now();
+        if (targetIdx !== -1) {
+          docs[targetIdx] = Object.assign({}, docs[targetIdx], { url: pubUrl, path: path, isPhoto: true, uploadedAt: formatDocStamp24(new Date()) });
+        } else {
+          docs.unshift({ label: 'ग्राहक फोटो (Photo)', name: psFilename, url: pubUrl, path: path, isPhoto: true, mime: 'image/jpeg', uploadedAt: formatDocStamp24(new Date()) });
+        }
+        var upd = await sb.from('vasudha_orders').update({ customer_docs: docs }).eq('id', psOrderId);
+        if (upd.error) throw upd.error;
+        alert('✅ फोटो अपडेट हो गई! अब Fetch में नंबर लिखने पर यही अपडेटेड फोटो आएगी।');
+        closePassportStudioModal();
+        fetchLiveDeskOrders();
+      } catch (err) {
+        alert('Update Error: ' + (err.message || err));
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerText = '🔄 Update'; }
+      }
     }
 
 function playScanBeep() {
