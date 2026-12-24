@@ -21,6 +21,7 @@
   <!-- PDF Engine -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -217,7 +218,7 @@
 
     <div class="field-box" data-drop-target="photo">
       <label class="field-label">2. आवेदक की Photo (Passport 3.5 × 4.5 Ratio) *</label>
-      <input type="file" id="photoInput" accept="image/*" onchange="initCrop(this, 'photo')">
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">      <input type="file" id="photoInput" accept="image/*" onchange="initCrop(this, 'photo')"><input type="text" id="fetchNo_photo" placeholder="No. (166)" onkeydown="if(event.key==='Enter'){event.preventDefault();fetchOrderSlotIntoTools('photo',this.value);}" style="width:118px;padding:7px 9px;border:1.5px solid #0d6efd;border-radius:8px;font-size:13px;font-weight:700;background:#f0f7ff;"><button type="button" onclick="fetchOrderSlotIntoTools('photo',document.getElementById('fetchNo_photo').value)" style="background:#0d6efd;color:#fff;border:none;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">⚡ Fetch</button></div>
       <div class="drop-hint">💡 WhatsApp से फोटो सीधे यहाँ Drag & Drop करें</div>
       <img id="photoThumb" class="preview-thumb" alt="Cropped Photo">
     </div>
@@ -227,7 +228,7 @@
         3. आवेदक का Signature / अंगूठा * 
         <span class="tag-clean">✨ Auto Ink Extractor</span>
       </label>
-      <input type="file" id="signInput" accept="image/*" onchange="initCrop(this, 'sign')">
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">      <input type="file" id="signInput" accept="image/*" onchange="initCrop(this, 'sign')"><input type="text" id="fetchNo_sign" placeholder="No. (166)" onkeydown="if(event.key==='Enter'){event.preventDefault();fetchOrderSlotIntoTools('sign',this.value);}" style="width:118px;padding:7px 9px;border:1.5px solid #0d6efd;border-radius:8px;font-size:13px;font-weight:700;background:#f0f7ff;"><button type="button" onclick="fetchOrderSlotIntoTools('sign',document.getElementById('fetchNo_sign').value)" style="background:#0d6efd;color:#fff;border:none;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">⚡ Fetch</button></div>
       <div class="drop-hint">💡 WhatsApp से सिग्नेचर फोटो सीधे यहाँ Drag & Drop करें</div>
       <img id="signThumb" class="preview-sign-thumb" alt="Cropped Sign">
     </div>
@@ -237,21 +238,21 @@
 
     <div class="field-box" data-drop-target="aadhaar">
       <label class="field-label">4. आधार कार्ड (Aadhaar Card) *</label>
-      <input type="file" id="docAadhaarInput" accept="image/*" capture="environment" onchange="initCrop(this, 'aadhaar')">
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">      <input type="file" id="docAadhaarInput" accept="image/*" capture="environment" onchange="initCrop(this, 'aadhaar')"><input type="text" id="fetchNo_aadhaar" placeholder="No. (166)" onkeydown="if(event.key==='Enter'){event.preventDefault();fetchOrderSlotIntoTools('aadhaar',this.value);}" style="width:118px;padding:7px 9px;border:1.5px solid #0d6efd;border-radius:8px;font-size:13px;font-weight:700;background:#f0f7ff;"><button type="button" onclick="fetchOrderSlotIntoTools('aadhaar',document.getElementById('fetchNo_aadhaar').value)" style="background:#0d6efd;color:#fff;border:none;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">⚡ Fetch</button></div>
       <div class="drop-hint">💡 WhatsApp से आधार फोटो सीधे यहाँ Drag & Drop करें</div>
       <img id="docAadhaarThumb" class="preview-doc-thumb" alt="Color Aadhaar">
     </div>
 
     <div class="field-box" data-drop-target="support1">
       <label class="field-label">5. Supportive Docs 1 <span class="tag-opt">ऐच्छिक (Optional)</span></label>
-      <input type="file" id="docSupport1Input" accept="image/*" capture="environment" onchange="initCrop(this, 'support1')">
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">      <input type="file" id="docSupport1Input" accept="image/*" capture="environment" onchange="initCrop(this, 'support1')"><input type="text" id="fetchNo_support1" placeholder="No. (166)" onkeydown="if(event.key==='Enter'){event.preventDefault();fetchOrderSlotIntoTools('support1',this.value);}" style="width:118px;padding:7px 9px;border:1.5px solid #0d6efd;border-radius:8px;font-size:13px;font-weight:700;background:#f0f7ff;"><button type="button" onclick="fetchOrderSlotIntoTools('support1',document.getElementById('fetchNo_support1').value)" style="background:#0d6efd;color:#fff;border:none;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">⚡ Fetch</button></div>
       <div class="drop-hint">💡 WhatsApp से दस्तावेज फोटो सीधे यहाँ Drag & Drop करें</div>
       <img id="docSupport1Thumb" class="preview-doc-thumb" alt="Color Support 1">
     </div>
 
     <div class="field-box" data-drop-target="support2">
       <label class="field-label">6. Supportive Docs 2 <span class="tag-opt">ऐच्छिक (Optional)</span></label>
-      <input type="file" id="docSupport2Input" accept="image/*" capture="environment" onchange="initCrop(this, 'support2')">
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">      <input type="file" id="docSupport2Input" accept="image/*" capture="environment" onchange="initCrop(this, 'support2')"><input type="text" id="fetchNo_support2" placeholder="No. (166)" onkeydown="if(event.key==='Enter'){event.preventDefault();fetchOrderSlotIntoTools('support2',this.value);}" style="width:118px;padding:7px 9px;border:1.5px solid #0d6efd;border-radius:8px;font-size:13px;font-weight:700;background:#f0f7ff;"><button type="button" onclick="fetchOrderSlotIntoTools('support2',document.getElementById('fetchNo_support2').value)" style="background:#0d6efd;color:#fff;border:none;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">⚡ Fetch</button></div>
       <div class="drop-hint">💡 WhatsApp से दस्तावेज फोटो सीधे यहाँ Drag & Drop करें</div>
       <img id="docSupport2Thumb" class="preview-doc-thumb" alt="Color Support 2">
     </div>
@@ -1269,5 +1270,109 @@
     window.addEventListener("online", flushPendingR2Uploads);
 
   </script>
+
+  <script>
+    (function () {
+      const SB_URL = 'https://zfsegjoguhwklzteaxfx.supabase.co';
+      const SB_KEY = 'sb_publishable_T8m7JqYY8evUeHq9ILo4lQ_tu_RmT7-';
+      const sbTools = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+
+      function matchDocForSlotStrict(docs, slotKey) {
+        if (!Array.isArray(docs) || !docs.length) return null;
+        const norm = (d) => ((d.label || '') + ' ' + (d.name || '') + ' ' + (d.url || '')).toLowerCase();
+
+        if (slotKey === 'photo') {
+          return docs.find(d => d.isPhoto || norm(d).includes('photo') || norm(d).includes('फोटो')) || null;
+        }
+        if (slotKey === 'sign') {
+          return docs.find(d => norm(d).includes('sign') || norm(d).includes('हस्ताक्षर') || norm(d).includes('thumb')) || null;
+        }
+        if (slotKey === 'aadhaar') {
+          return docs.find(d => d.isCollage || norm(d).includes('adhar') || norm(d).includes('aadhar') || norm(d).includes('aadhaar') || norm(d).includes('आधार')) || null;
+        }
+        if (slotKey === 'support1') {
+          return docs.find(d => {
+            const t = norm(d);
+            return t.includes('supportive document 1') || t.includes('support 1') || t.includes('supportive 1') || t.includes('nivas') || t.includes('aay') || t.includes('caste') || t.includes('निवास') || t.includes('आय') || t.includes('जाति');
+          }) || null;
+        }
+        if (slotKey === 'support2') {
+          return docs.find(d => {
+            const t = norm(d);
+            return t.includes('supportive document 2') || t.includes('support 2') || t.includes('supportive 2') || t.includes('अतिरिक्त');
+          }) || null;
+        }
+        return null;
+      }
+
+      window.fetchOrderSlotIntoTools = async function (slotKey, rawNo) {
+        const q = String(rawNo || '').trim();
+        if (!q) return alert('कृपया नंबर लिखें (जैसे 166)।');
+        if (!sbTools) return alert('Supabase client उपलब्ध नहीं है।');
+
+        const numMatch = q.match(/\d+/);
+        const numPart = numMatch ? numMatch[0] : q;
+        const statusEl = document.getElementById('statusBox');
+        if (statusEl) {
+          statusEl.style.color = '#0284c7';
+          statusEl.innerText = '⏳ ऑर्डर ' + q + ' से ' + slotKey + ' फ़ेच हो रहा है...';
+        }
+
+        const { data, error } = await sbTools
+          .from('vasudha_orders')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(150);
+
+        if (error) {
+          if (statusEl) { statusEl.style.color = '#dc2626'; statusEl.innerText = '❌ ' + error.message; }
+          return;
+        }
+
+        const found = (data || []).find(o => {
+          const hay = ((o.token_label || '') + ' ' + (o.customer_name || '') + ' ' + (o.id || '')).toLowerCase();
+          return hay.includes(q.toLowerCase()) || new RegExp('\\b' + numPart + '\\b').test(o.token_label || '');
+        });
+
+        if (!found) {
+          if (statusEl) { statusEl.style.color = '#dc2626'; statusEl.innerText = '❌ "' + q + '" के लिए कोई रिकॉर्ड नहीं मिला।'; }
+          return;
+        }
+
+        const doc = matchDocForSlotStrict(found.customer_docs || [], slotKey);
+        if (!doc || !doc.url) {
+          const msg = '⚠️ इस ऑर्डर में ' + slotKey + ' अपलोड नहीं किया गया है, इसलिए कुछ भी फ़ेच नहीं किया गया।';
+          if (statusEl) { statusEl.style.color = '#b45309'; statusEl.innerText = msg; }
+          alert(msg);
+          return;
+        }
+
+        try {
+          const resp = await fetch(doc.url, { mode: 'cors' });
+          const blob = await resp.blob();
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            if (typeof openCropWithSrc === 'function') {
+              openCropWithSrc(ev.target.result, slotKey);
+            }
+            if (statusEl) {
+              statusEl.style.color = '#15803d';
+              statusEl.innerText = '✅ ' + (found.token_label || q) + ' से "' + (doc.label || slotKey) + '" लोड हुआ — क्रॉप/एडिट करें।';
+            }
+          };
+          reader.readAsDataURL(blob);
+        } catch (err) {
+          if (typeof openCropWithSrc === 'function') {
+            openCropWithSrc(doc.url, slotKey);
+          }
+          if (statusEl) {
+            statusEl.style.color = '#b45309';
+            statusEl.innerText = '⚠️ Direct URL से खोला गया (CORS fallback): ' + (doc.label || slotKey);
+          }
+        }
+      };
+    })();
+  </script>
+
 </body>
 </html>
