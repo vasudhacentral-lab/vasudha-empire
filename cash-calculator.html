@@ -237,7 +237,7 @@
 
     var ccCounts = {}, ccUpiAmount = 0, ccStagedReceipts = [], ccDepositorPhotos = [];
     var expandedCashEntryId = null, ccRealtimeChannel = null, showSavedCashPanel = false, expandedCashDateKey = null;
-    var ccCamStream = null, ccCamTarget = "depositor";
+    var ccCamStream = null, ccCamTarget = "depositor", ccProofEntryId = null;
 
     function getActiveCashPass() {
       try {
@@ -368,12 +368,19 @@
       c.width = vid.videoWidth || 1280; c.height = vid.videoHeight || 720;
       c.getContext("2d").drawImage(vid, 0, 0, c.width, c.height);
       var dataUrl = c.toDataURL("image/jpeg", 0.88);
-      var item = { name: (ccCamTarget === "upi" ? "upi_cam_" : "doc_cam_") + Date.now() + ".jpg", mime: "image/jpeg", dataUrl: dataUrl };
-      if (ccCamTarget === "upi") ccStagedReceipts.push(item);
-      else ccDepositorPhotos.push(item);
-      persistCashCalcDraft();
-      renderCashStagedReceipts();
-      renderDepositorPhotos();
+      var item = { name: (ccCamTarget === "proof" ? "proof_cam_" : (ccCamTarget === "upi" ? "upi_cam_" : "doc_cam_")) + Date.now() + ".jpg", mime: "image/jpeg", dataUrl: dataUrl };
+      if (ccCamTarget === "proof" && ccProofEntryId) {
+        appendProofToSavedCashEntry(ccProofEntryId, item);
+        ccProofEntryId = null;
+      } else if (ccCamTarget === "upi") {
+        ccStagedReceipts.push(item);
+        persistCashCalcDraft();
+        renderCashStagedReceipts();
+      } else {
+        ccDepositorPhotos.push(item);
+        persistCashCalcDraft();
+        renderDepositorPhotos();
+      }
       closeLiveCamera();
     }
 
@@ -706,6 +713,26 @@
               };
               addMediaSection("📸 Depositor Uploads", depPhotos);
               addMediaSection("📲 UPI Camera / Receipts", upiPhotos);
+
+              var proofBox = document.createElement("div");
+              proofBox.style.cssText = "margin-top:9px;padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;";
+              var camProofBtn = document.createElement("button");
+              camProofBtn.type = "button";
+              camProofBtn.className = "icon-action-btn btn-cam";
+              camProofBtn.style.padding = "7px 10px";
+              camProofBtn.textContent = "📸 Save Receipt (Camera)";
+              camProofBtn.onclick = function (ev) { ev.stopPropagation(); openProofCaptureForEntry(sid, "camera"); };
+
+              var galProofBtn = document.createElement("button");
+              galProofBtn.type = "button";
+              galProofBtn.className = "icon-action-btn btn-gal";
+              galProofBtn.style.padding = "7px 10px";
+              galProofBtn.textContent = "🖼️ Upload Receipt (Gallery)";
+              galProofBtn.onclick = function (ev) { ev.stopPropagation(); openProofCaptureForEntry(sid, "gallery"); };
+
+              proofBox.appendChild(camProofBtn);
+              proofBox.appendChild(galProofBtn);
+              detail.appendChild(proofBox);
               itemCard.appendChild(detail);
             }
             rowsWrap.appendChild(itemCard);
@@ -718,6 +745,64 @@
       container.appendChild(groupsWrap);
       box.innerHTML = "";
       box.appendChild(container);
+    }
+
+
+    function appendProofToSavedCashEntry(entryId, item) {
+      var list = getSavedCashEntries();
+      var changed = false;
+      list = list.map(function (it) {
+        if (String(it.id) === String(entryId)) {
+          var recs = Array.isArray(it.receipts) ? it.receipts.slice() : [];
+          recs.push(item);
+          changed = true;
+          return Object.assign({}, it, { receipts: recs });
+        }
+        return it;
+      });
+      if (changed) {
+        saveLocalCashEntries(list);
+        autoBackupAndBroadcastCashList(list);
+        expandedCashEntryId = String(entryId);
+        renderSavedCashEntries();
+      }
+    }
+
+    function openProofCaptureForEntry(entryId, mode) {
+      ccProofEntryId = String(entryId);
+      if (mode === "camera") {
+        ccCamTarget = "proof";
+        openLiveCameraForTarget("proof");
+        return;
+      }
+      var inp = document.getElementById("ccProofGalleryInput");
+      if (!inp) {
+        inp = document.createElement("input");
+        inp.type = "file";
+        inp.id = "ccProofGalleryInput";
+        inp.accept = "image/*,application/pdf";
+        inp.multiple = true;
+        inp.style.display = "none";
+        inp.onchange = function () {
+          if (!inp.files || !inp.files.length || !ccProofEntryId) return;
+          var targetId = ccProofEntryId;
+          Array.prototype.slice.call(inp.files).forEach(function (f) {
+            var r = new FileReader();
+            r.onload = function (ev) {
+              appendProofToSavedCashEntry(targetId, {
+                name: f.name || "proof_" + Date.now() + ".jpg",
+                mime: f.type || "image/jpeg",
+                dataUrl: ev.target.result
+              });
+            };
+            r.readAsDataURL(f);
+          });
+          inp.value = "";
+          ccProofEntryId = null;
+        };
+        document.body.appendChild(inp);
+      }
+      inp.click();
     }
 
     pullCashPassFromCloud();
