@@ -119,9 +119,9 @@
       body *{visibility:hidden;}
       #printArea,#printArea *{visibility:visible;}
       #printArea img{image-rendering:auto!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
-      body.mode-card #printArea,body.mode-free-card #printArea{display:flex!important;position:absolute;left:0;top:0;width:210mm;min-height:297mm;background:#fff;margin:0;padding-top:32mm;padding-left:12mm;padding-right:12mm;flex-direction:column!important;justify-content:flex-start!important;align-items:center!important;gap:8mm!important;}
+      body.mode-card #printArea,body.mode-free-card #printArea{display:flex!important;position:absolute;left:0;top:0;width:210mm;min-height:297mm;background:#fff;margin:0;padding-top:38mm;padding-left:12mm;padding-right:12mm;flex-direction:column!important;justify-content:flex-start!important;align-items:center!important;gap:8mm!important;}
       .card-pair-row{display:flex!important;flex-direction:row!important;justify-content:center!important;align-items:center!important;gap:5mm!important;page-break-inside:avoid;position:relative;}
-      body.fold-lamination #printArea{padding-top:5mm!important;gap:3.5mm!important;}
+      body.fold-lamination #printArea{padding-top:11mm!important;gap:3.5mm!important;}
       body.fold-lamination .card-pair-row{gap:1.25mm!important;}
       .fold-guide-line{width:0;height:55mm;border-left:0.45mm dashed #64748b;display:inline-block;}
       body.mode-card .card-item,body.mode-free-card .card-item{width:86mm!important;height:54mm!important;object-fit:fill!important;border:0.5px solid #64748b;border-radius:2mm;}
@@ -548,27 +548,31 @@
           while(left < sw*0.25 && !Array.from({length:sh},(_,y)=>y).some(y=>isDark(left,y))) left++;
           while(right > sw*0.75 && !Array.from({length:sh},(_,y)=>y).some(y=>isDark(right,y))) right--;
 
-          // Skip top scissors line if present (~6% of card height)
-          const cardTop = Math.min(bottom - 20, top + Math.round((bottom - top)*0.055));
+          // Keep top emblem & header band intact (tiny safety margin above top edge)
+          const padTop = Math.max(0, top - Math.round(sh * 0.02));
+          const cardTop = Math.min(bottom - 20, padTop);
           const tw = Math.max(20, right - left + 1);
           const th = Math.max(20, bottom - cardTop + 1);
 
-          // Output exact 86:54 aspect ratio canvas (1720 x 1080 px) with clean white fill
+          // Output exact 86:54 aspect ratio canvas (1720 x 1080 px) with clean white & downward offset
           const outW = 1720, outH = 1080;
           const outC = document.createElement('canvas'); outC.width = outW; outC.height = outH;
           const oCtx = outC.getContext('2d');
           oCtx.imageSmoothingEnabled = true; oCtx.imageSmoothingQuality = 'high';
           oCtx.fillStyle = '#fff'; oCtx.fillRect(0,0,outW,outH);
-          const scale = Math.min(outW / tw, outH / th);
+          const innerPadX = Math.round(outW * 0.02);
+          const innerPadTop = Math.round(outH * 0.065);
+          const innerPadBot = Math.round(outH * 0.03);
+          const scale = Math.min((outW - innerPadX * 2) / tw, (outH - innerPadTop - innerPadBot) / th);
           const dw = Math.round(tw * scale), dh = Math.round(th * scale);
-          const dx = Math.round((outW - dw)/2), dy = Math.round((outH - dh)/2);
+          const dx = Math.round((outW - dw)/2), dy = innerPadTop + Math.round(((outH - innerPadTop - innerPadBot) - dh)/2);
           oCtx.drawImage(rawC, left, cardTop, tw, th, dx, dy, dw, dh);
           return outC.toDataURL('image/png');
         };
 
         // Pixel-calibrated UIDAI e-Aadhaar bottom card boxes (Front left, Back right)
-        const frontCard = trimAndFitCard(0.022, 0.728, 0.468, 0.258);
-        const backCard  = trimAndFitCard(0.510, 0.728, 0.468, 0.258);
+        const frontCard = trimAndFitCard(0.020, 0.718, 0.470, 0.270);
+        const backCard  = trimAndFitCard(0.510, 0.718, 0.470, 0.270);
 
         document.getElementById('docFormat').value = 'card';
         updateDocFormat();
@@ -1043,7 +1047,7 @@
         const sheet=document.createElement('canvas');sheet.width=a4W;sheet.height=a4H;const ctx=sheet.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,a4W,a4H);
         const cardW=Math.round(86*mmToPx),cardH=Math.round(54*mmToPx),radiusPx=Math.round(2*mmToPx);
         const gapX=Math.round((isFold?1.25:5)*mmToPx),gapY=Math.round((isFold?3.5:8)*mmToPx);
-        let curY=Math.round((isFold?5:32)*mmToPx);
+        let curY=Math.round((isFold?11:38)*mmToPx);
         for(let i=0;i<Math.min(5,allCards.length);i++){
           const item=allCards[i],totalRowW=item.back?(cardW*2+gapX):cardW,startX=Math.round((a4W-totalRowW)/2);
           drawRoundedCardOnCanvas(ctx,await loadImg(item.front),startX,curY,cardW,cardH,radiusPx);
