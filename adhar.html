@@ -224,8 +224,7 @@
         <span>📑 अपलोड की गई PDF के पेज (किसी भी पेज पर क्लिक करें या ऑटो-स्प्लिट चलाएं):</span>
         <button type="button" onclick="clearLoadedPdf()" style="background:#ef4444;color:#fff;border:none;border-radius:4px;padding:2px 7px;font-size:11px;cursor:pointer;">✕ हटाएं</button>
       </div>
-      <button type="button" id="btnAutoSplitPdf" class="btn-auto-split-pdf" onclick="autoSplitOfficialCardPdf()">⚡ Auto-Extract Front & Back Card (e-Aadhaar / e-PAN 1-Click Split)</button>
-      <button type="button" id="btnExtractEAadhaarSheet" class="btn-auto-split-pdf" style="background:linear-gradient(135deg,#059669,#0d9488);" onclick="autoExtractEAadhaarFrontBack()">🪪 e-Aadhaar Auto Front & Back (Ready to Print)</button>
+            <button type="button" id="btnExtractEAadhaarSheet" class="btn-auto-split-pdf" style="background:linear-gradient(135deg,#059669,#0d9488);" onclick="autoExtractEAadhaarFrontBack()">🪪 e-Aadhaar Auto Front & Back (Ready to Print)</button>
       <div class="pdf-target-switch" id="pdfTargetSwitchRow">
         <button type="button" id="pillFront" class="target-pill active" onclick="setPdfExtractTarget('front')">1. फ्रंट (Front) के लिए निकालें</button>
         <button type="button" id="pillBack" class="target-pill" onclick="setPdfExtractTarget('back')">2. बैक (Back) के लिए निकालें</button>
@@ -466,7 +465,6 @@
       const isFullA4=(format==='full-a4'||format==='full-a4-free');
       document.getElementById('fullA4BatchBox').style.display=isFullA4?'block':'none';
       document.getElementById('a4PageNumToggleBox').style.display=isFullA4?'flex':'none';
-      document.getElementById('btnAutoSplitPdf').style.display=isCardMode?'block':'none';
       const dropBack=document.getElementById('dropBack'),pillBack=document.getElementById('pillBack');
       if(format==='half-a4'){
         dropBack.style.display='block';pillBack.style.display='inline-block';
@@ -567,8 +565,8 @@
         };
 
         // Pixel-calibrated UIDAI e-Aadhaar bottom card boxes (shifted ~5px upward)
-        const frontCard = trimAndFitCard(0.022, 0.7235, 0.468, 0.258);
-        const backCard  = trimAndFitCard(0.510, 0.7235, 0.468, 0.258);
+        const frontCard = trimAndFitCard(0.022, 0.7172, 0.468, 0.258);
+        const backCard  = trimAndFitCard(0.510, 0.7172, 0.468, 0.258);
 
         document.getElementById('docFormat').value = 'card';
         updateDocFormat();
@@ -669,7 +667,6 @@
       loadedPdfDoc=pdf;
       const grid=document.getElementById('pdfThumbsGrid');grid.innerHTML='';
       document.getElementById('pdfPagesShelf').style.display='block';
-      document.getElementById('btnAutoSplitPdf').style.display=isCardSizeOutputMode()?'block':'none';
       for(let pageNum=1;pageNum<=pdf.numPages;pageNum++){
         const page=await pdf.getPage(pageNum),vp=page.getViewport({scale:0.35});
         const card=document.createElement('div');card.className='pdf-page-card';
