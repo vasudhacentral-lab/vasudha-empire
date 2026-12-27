@@ -195,7 +195,6 @@
         <option value="card" selected>1. Standard ID Card (Aadhaar / PAN - 86 × 54 mm Proportional)</option>
         <option value="half-a4">2. Ration Card / Passbook (Free Crop & Half A4 Sheet - No Stretch)</option>
         <option value="full-a4">3. Full Page Print - Fixed A4 Crop (210×297 mm)</option>
-        <option value="full-a4-free">3b. Full Page Print - Free Crop (Custom Size)</option>
         <option value="free-card">4. Custom Free Crop (Output in Aadhaar Card Size 86×54 mm)</option>
       </select>
       <div class="toggle-row-box" id="laminationToggleBox">
@@ -260,7 +259,7 @@
     <div class="queue-box full-a4-theme" id="fullA4BatchBox">
       <div class="queue-header">
         <span class="queue-title" id="fullA4QueueTitle">📚 Full A4 पेज लिस्ट (Page-by-Page Print)</span>
-        <button type="button" class="btn-add-queue" style="background:#7c3aed;" onclick="addCurrentPageToFullA4Queue()">➕ पेज लिस्ट में जोड़ें (अगला पेज)</button>
+        <span style="background:#ede9fe;color:#5b21b6;border-radius:7px;padding:6px 10px;font-size:11.5px;font-weight:800;">⚡ Auto-Add on Save</span>
       </div>
       <div style="font-size:11px;color:#5b21b6;margin-bottom:6px;">पहला पेज सेट करके लिस्ट में जोड़ें, फिर दूसरा या तीसरा फोटो/PDF डालें — प्रिंट करने पर हर दस्तावेज अलग A4 पेज पर निकलेगा।</div>
       <div class="queue-list" id="fullA4QueueList"></div>
@@ -522,7 +521,7 @@
       if(!loadedPdfDoc){ alert('कृपया पहले e-Aadhaar PDF अपलोड करें।'); return; }
       try{
         const page = await loadedPdfDoc.getPage(1);
-        const vp = page.getViewport({scale: 3.5});
+        const vp = page.getViewport({scale: 4.0});
         const fullCanvas = document.createElement('canvas');
         fullCanvas.width = vp.width; fullCanvas.height = vp.height;
         const ctx = fullCanvas.getContext('2d');
@@ -530,16 +529,46 @@
         await page.render({canvasContext:ctx, viewport:vp}).promise;
 
         const W = fullCanvas.width, H = fullCanvas.height;
-        const cutBox = (rx, ry, rw, rh) => {
+        const trimAndFitCard = (rx, ry, rw, rh) => {
           const sx = Math.round(W*rx), sy = Math.round(H*ry), sw = Math.round(W*rw), sh = Math.round(H*rh);
-          const c = document.createElement('canvas'); c.width = sw; c.height = sh;
-          const cCtx = c.getContext('2d'); cCtx.fillStyle = '#fff'; cCtx.fillRect(0,0,sw,sh);
-          cCtx.drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
-          return c.toDataURL('image/png');
+          const rawC = document.createElement('canvas'); rawC.width = sw; rawC.height = sh;
+          const rCtx = rawC.getContext('2d');
+          rCtx.fillStyle = '#fff'; rCtx.fillRect(0,0,sw,sh);
+          rCtx.drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+
+          // Tightly trim outer whitespace/scissors border using pixel scan
+          const imgD = rCtx.getImageData(0,0,sw,sh).data;
+          let top = 0, bottom = sh - 1, left = 0, right = sw - 1;
+          const isDark = (x,y) => {
+            const idx = (y*sw + x)*4;
+            return (imgD[idx] < 238 || imgD[idx+1] < 238 || imgD[idx+2] < 238);
+          };
+          while(top < sh*0.25 && !Array.from({length:sw},(_,x)=>x).some(x=>isDark(x,top))) top++;
+          while(bottom > sh*0.75 && !Array.from({length:sw},(_,x)=>x).some(x=>isDark(x,bottom))) bottom--;
+          while(left < sw*0.25 && !Array.from({length:sh},(_,y)=>y).some(y=>isDark(left,y))) left++;
+          while(right > sw*0.75 && !Array.from({length:sh},(_,y)=>y).some(y=>isDark(right,y))) right--;
+
+          // Skip top scissors line if present (~6% of card height)
+          const cardTop = Math.min(bottom - 20, top + Math.round((bottom - top)*0.055));
+          const tw = Math.max(20, right - left + 1);
+          const th = Math.max(20, bottom - cardTop + 1);
+
+          // Output exact 86:54 aspect ratio canvas (1720 x 1080 px) with clean white fill
+          const outW = 1720, outH = 1080;
+          const outC = document.createElement('canvas'); outC.width = outW; outC.height = outH;
+          const oCtx = outC.getContext('2d');
+          oCtx.imageSmoothingEnabled = true; oCtx.imageSmoothingQuality = 'high';
+          oCtx.fillStyle = '#fff'; oCtx.fillRect(0,0,outW,outH);
+          const scale = Math.min(outW / tw, outH / th);
+          const dw = Math.round(tw * scale), dh = Math.round(th * scale);
+          const dx = Math.round((outW - dw)/2), dy = Math.round((outH - dh)/2);
+          oCtx.drawImage(rawC, left, cardTop, tw, th, dx, dy, dw, dh);
+          return outC.toDataURL('image/png');
         };
-        // Standard UIDAI e-Aadhaar card layout (bottom cards: left = Front, right = Back)
-        const frontCard = cutBox(0.025, 0.715, 0.465, 0.255);
-        const backCard  = cutBox(0.510, 0.715, 0.465, 0.255);
+
+        // Pixel-calibrated UIDAI e-Aadhaar bottom card boxes (Front left, Back right)
+        const frontCard = trimAndFitCard(0.022, 0.728, 0.468, 0.258);
+        const backCard  = trimAndFitCard(0.510, 0.728, 0.468, 0.258);
 
         document.getElementById('docFormat').value = 'card';
         updateDocFormat();
@@ -548,7 +577,10 @@
         const pf = document.getElementById('prev_front'); pf.src = frontCard; pf.style.display = 'block';
         const pb = document.getElementById('prev_back');  pb.src = backCard;  pb.style.display = 'block';
         if(document.getElementById('chkLaminationFold').checked) renderLaminationQueue();
-        alert('✅ e-Aadhaar Front और Back ऑटो-एक्सट्रैक्ट हो गए! अब प्रिंट या डाउनलोड के लिए तैयार हैं।');
+        const stEl = document.getElementById('lblFront');
+        if(stEl && !stEl.querySelector('.eaadhaar-ok-tag')) {
+          stEl.insertAdjacentHTML('beforeend', ' <span class="eaadhaar-ok-tag" style="color:#15803d;font-size:11px;">(Auto-Extracted ✓)</span>');
+        }
       }catch(err){
         alert('e-Aadhaar Extract Error: ' + (err.message || err));
       }
@@ -972,10 +1004,17 @@
         if(s>0||hd||laser)restoreCrispDocumentPixels(ctx,fc.width,fc.height,s,hd,laser);
         crispData=fc.toDataURL('image/png');
       }
-      docs[currentTarget]=crispData;
-      const prev=document.getElementById('prev_'+currentTarget);prev.src=crispData;prev.style.display='block';
-      if(isCardSizeOutputMode()&&document.getElementById('chkLaminationFold').checked)renderLaminationQueue();
-      if(document.getElementById('docFormat').value==='full-a4'||document.getElementById('docFormat').value==='full-a4-free')renderFullA4Queue();
+      const curFmt = document.getElementById('docFormat').value;
+      if(curFmt==='full-a4'||curFmt==='full-a4-free'){
+        fullA4PagesQueue.push(crispData);
+        docs.front='';
+        const prev=document.getElementById('prev_front');if(prev){prev.src='';prev.style.display='none';}
+        renderFullA4Queue();
+      } else {
+        docs[currentTarget]=crispData;
+        const prev=document.getElementById('prev_'+currentTarget);prev.src=crispData;prev.style.display='block';
+        if(isCardSizeOutputMode()&&document.getElementById('chkLaminationFold').checked)renderLaminationQueue();
+      }
       closeCropper();
     }
 
