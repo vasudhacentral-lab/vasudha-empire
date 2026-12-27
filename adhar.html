@@ -120,17 +120,17 @@
       #printArea,#printArea *{visibility:visible;}
       #printArea img{image-rendering:auto!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
       body.mode-card #printArea,body.mode-free-card #printArea{display:flex!important;position:absolute;left:0;top:0;width:210mm;min-height:297mm;background:#fff;margin:0;padding-top:32mm;padding-left:12mm;padding-right:12mm;flex-direction:column!important;justify-content:flex-start!important;align-items:center!important;gap:8mm!important;}
-      .card-pair-row{display:flex!important;flex-direction:row!important;justify-content:center!important;align-items:center!important;gap:10mm!important;page-break-inside:avoid;position:relative;}
+      .card-pair-row{display:flex!important;flex-direction:row!important;justify-content:center!important;align-items:center!important;gap:5mm!important;page-break-inside:avoid;position:relative;}
       body.fold-lamination #printArea{padding-top:5mm!important;gap:3.5mm!important;}
-      body.fold-lamination .card-pair-row{gap:2.5mm!important;}
+      body.fold-lamination .card-pair-row{gap:1.25mm!important;}
       .fold-guide-line{width:0;height:55mm;border-left:0.45mm dashed #64748b;display:inline-block;}
       body.mode-card .card-item,body.mode-free-card .card-item{width:86mm!important;height:54mm!important;object-fit:fill!important;border:0.5px solid #64748b;border-radius:2mm;}
       body.mode-half-a4 #printArea{display:flex!important;position:absolute;left:0;top:0;width:210mm;height:297mm;background:#fff;margin:0;padding:12mm 10mm!important;flex-direction:column!important;justify-content:flex-start!important;align-items:center!important;gap:8mm!important;}
       body.mode-half-a4 .card-item{width:195mm!important;height:130mm!important;object-fit:contain!important;border:0.5px dashed #475569;background:#fff;}
-      body.mode-full-a4 #printArea{display:block!important;position:absolute;left:0;top:0;width:210mm;background:#fff;margin:0;padding:0!important;}
+      body.mode-full-a4 #printArea,body.mode-full-a4-free #printArea{display:block!important;position:absolute;left:0;top:0;width:210mm;background:#fff;margin:0;padding:0!important;}
       .full-a4-sheet{width:210mm!important;height:297mm!important;padding:6mm!important;display:flex!important;justify-content:center!important;align-items:center!important;box-sizing:border-box!important;page-break-after:always!important;break-after:page!important;}
       .full-a4-sheet:last-child{page-break-after:auto!important;break-after:auto!important;}
-      body.mode-full-a4 .card-item{width:198mm!important;height:285mm!important;object-fit:contain!important;border:none!important;}
+      body.mode-full-a4 .card-item,body.mode-full-a4-free .card-item{width:198mm!important;height:285mm!important;object-fit:contain!important;border:none!important;}
     }
   
     .app-header {
@@ -193,7 +193,8 @@
       <select id="docFormat" class="doc-select" onchange="updateDocFormat()">
         <option value="card" selected>1. Standard ID Card (Aadhaar / PAN - 86 × 54 mm Proportional)</option>
         <option value="half-a4">2. Ration Card / Passbook (Free Crop & Half A4 Sheet - No Stretch)</option>
-        <option value="full-a4">3. Full Page Print (Single / Multi-Page A4 Sheet)</option>
+        <option value="full-a4">3. Full Page Print - Fixed A4 Crop (210×297 mm)</option>
+        <option value="full-a4-free">3b. Full Page Print - Free Crop (Custom Size)</option>
         <option value="free-card">4. Custom Free Crop (Output in Aadhaar Card Size 86×54 mm)</option>
       </select>
       <div class="toggle-row-box" id="laminationToggleBox">
@@ -449,14 +450,15 @@
       applyBodyPrintClasses();
       document.getElementById('laminationToggleBox').style.display=isCardMode?'flex':'none';
       document.getElementById('laminationBatchBox').style.display=(isCardMode&&isFold)?'block':'none';
-      document.getElementById('fullA4BatchBox').style.display=(format==='full-a4')?'block':'none';
+      const isFullA4=(format==='full-a4'||format==='full-a4-free');
+      document.getElementById('fullA4BatchBox').style.display=isFullA4?'block':'none';
       document.getElementById('btnAutoSplitPdf').style.display=isCardMode?'block':'none';
       const dropBack=document.getElementById('dropBack'),pillBack=document.getElementById('pillBack');
       if(format==='half-a4'){
         dropBack.style.display='block';pillBack.style.display='inline-block';
         document.getElementById('lblFront').innerHTML='1. राशन / पासबुक पेज 1 (Main Page) * <span style="color:#ef4444;font-size:11px;">(अनिवार्य)</span>';
         document.getElementById('lblBack').innerHTML='2. राशन / पासबुक पेज 2 (Secondary Page) <span style="color:#64748b;font-size:11px;font-weight:normal;">(ऐच्छिक)</span>';
-      }else if(format==='full-a4'){
+      }else if(isFullA4){
         dropBack.style.display='none';pillBack.style.display='none';setPdfExtractTarget('front');
         document.getElementById('lblFront').innerHTML='📄 वर्तमान A4 पेज (Photo / PDF चुनें या पेज-दर-पेज जोड़ें) *';
         renderFullA4Queue();
@@ -543,7 +545,7 @@
     async function loadPdfWithPasswordSupport(arrayBuffer,initialTarget){
       if(!window.pdfjsLib){alert("PDF लाइब्रेरी लोड हो रही है, कृपया 2 सेकंड बाद पुनः प्रयास करें।");return;}
       const format=document.getElementById('docFormat').value;
-      setPdfExtractTarget(format==='full-a4'?'front':initialTarget);
+      setPdfExtractTarget((format==='full-a4'||format==='full-a4-free')?'front':initialTarget);
       const openTask=async(password)=>{const p={data:arrayBuffer.slice(0)};if(password!==undefined)p.password=password;return await pdfjsLib.getDocument(p).promise;};
       let pdf=null;
       try{pdf=await openTask();}catch(err){
@@ -604,15 +606,15 @@
       if(!loadedPdfDoc)return;
       try{
         const format=document.getElementById('docFormat').value;
-        if(format==='full-a4'&&docs.front)addCurrentPageToFullA4Queue();
+        if((format==='full-a4'||format==='full-a4-free')&&docs.front)addCurrentPageToFullA4Queue();
         const page=await loadedPdfDoc.getPage(pageNum),vp=page.getViewport({scale:3.5});
         const canvas=document.createElement('canvas');canvas.width=vp.width;canvas.height=vp.height;
         const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
         await page.render({canvasContext:ctx,viewport:vp}).promise;
         savedScrollY=window.scrollY||window.pageYOffset||0;
-        currentTarget=(format==='full-a4')?'front':pdfExtractTarget;
+        currentTarget=(format==='full-a4'||format==='full-a4-free')?'front':pdfExtractTarget;
         startCropper(canvas.toDataURL('image/png'),currentTarget);
-        if(format!=='full-a4'&&pdfExtractTarget==='front')setPdfExtractTarget('back');
+        if(format!=='full-a4'&&format!=='full-a4-free'&&pdfExtractTarget==='front')setPdfExtractTarget('back');
       }catch(err){alert("पेज निकालने में त्रुटि: "+err.message);}
     }
 
@@ -620,7 +622,7 @@
     function processFile(file,target){
       const format=document.getElementById('docFormat').value;
       if(format==='full-a4'&&docs.front)addCurrentPageToFullA4Queue();
-      const effectiveTarget=(format==='full-a4')?'front':target;
+      const effectiveTarget=(format==='full-a4'||format==='full-a4-free')?'front':target;
       if(file.type==='application/pdf'||file.name.toLowerCase().endsWith('.pdf')){
         const reader=new FileReader();reader.onload=(e)=>loadPdfWithPasswordSupport(e.target.result,effectiveTarget);reader.readAsArrayBuffer(file);return;
       }
@@ -635,8 +637,8 @@
       document.getElementById('chkHdRestore').checked=false;document.getElementById('chkLaserClean').checked=false;
       resetAllFilters();
       const format=document.getElementById('docFormat').value;
-      const formatMap={'card':'कार्ड साइज (86×54)','half-a4':'राशन / पासबुक (Half A4)','full-a4':'फुल A4 पेज','free-card':'फ्री क्रॉप ➔ आधार कार्ड साइज (86×54)'};
-      const labelPrefix=(format==='full-a4')?`A4 पेज #${fullA4PagesQueue.length+1} सेट करें`:(target==='front'?"1. फ्रंट पेज सेट करें":"2. बैक पेज सेट करें");
+      const formatMap={'card':'कार्ड साइज (86×54)','half-a4':'राशन / पासबुक (Half A4)','full-a4':'फुल A4 पेज (Fixed)','full-a4-free':'फुल A4 पेज (Free Crop)','free-card':'फ्री क्रॉप ➔ आधार कार्ड साइज (86×54)'};
+      const labelPrefix=(format==='full-a4'||format==='full-a4-free')?`A4 पेज #${fullA4PagesQueue.length+1} सेट करें`:(target==='front'?"1. फ्रंट पेज सेट करें":"2. बैक पेज सेट करें");
       document.getElementById('cropTitle').innerText=labelPrefix+" ["+(formatMap[format]||'कस्टम क्रॉप')+"]";
       document.body.style.overflow='hidden';document.getElementById('cropModal').style.display='flex';
       const initCropperInstance=()=>{
@@ -897,7 +899,7 @@
       docs[currentTarget]=crispData;
       const prev=document.getElementById('prev_'+currentTarget);prev.src=crispData;prev.style.display='block';
       if(isCardSizeOutputMode()&&document.getElementById('chkLaminationFold').checked)renderLaminationQueue();
-      if(document.getElementById('docFormat').value==='full-a4')renderFullA4Queue();
+      if(document.getElementById('docFormat').value==='full-a4'||document.getElementById('docFormat').value==='full-a4-free')renderFullA4Queue();
       closeCropper();
     }
 
@@ -925,7 +927,7 @@
         if(allCards.length===0)return[];
         const sheet=document.createElement('canvas');sheet.width=a4W;sheet.height=a4H;const ctx=sheet.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,a4W,a4H);
         const cardW=Math.round(86*mmToPx),cardH=Math.round(54*mmToPx),radiusPx=Math.round(2*mmToPx);
-        const gapX=Math.round((isFold?2.5:10)*mmToPx),gapY=Math.round((isFold?3.5:8)*mmToPx);
+        const gapX=Math.round((isFold?1.25:5)*mmToPx),gapY=Math.round((isFold?3.5:8)*mmToPx);
         let curY=Math.round((isFold?5:32)*mmToPx);
         for(let i=0;i<Math.min(5,allCards.length);i++){
           const item=allCards[i],totalRowW=item.back?(cardW*2+gapX):cardW,startX=Math.round((a4W-totalRowW)/2);
@@ -940,7 +942,7 @@
           curY+=cardH+gapY;
         }
         pages.push(sheet);
-      }else if(format==='full-a4'){
+      }else if(format==='full-a4'||format==='full-a4-free'){
         const allPages=[...fullA4PagesQueue];if(docs.front)allPages.push(docs.front);if(allPages.length===0)return[];
         for(let i=0;i<allPages.length;i++){
           const img=await loadImg(allPages[i]),sheet=document.createElement('canvas');sheet.width=a4W;sheet.height=a4H;const ctx=sheet.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,a4W,a4H);
@@ -1013,7 +1015,7 @@
           if(item.back){const g=document.createElement('span');g.className='fold-guide-line';row.appendChild(g);const bImg=document.createElement('img');bImg.className='card-item';bImg.src=item.back;row.appendChild(bImg);}
           printArea.appendChild(row);
         });
-      }else if(format==='full-a4'){
+      }else if(format==='full-a4'||format==='full-a4-free'){
         const allPages=[...fullA4PagesQueue];if(docs.front)allPages.push(docs.front);
         if(allPages.length===0){alert("कृपया कम से कम एक A4 पेज सेट करें!");return;}
         allPages.forEach(src=>{const s=document.createElement('div');s.className='full-a4-sheet';const img=document.createElement('img');img.className='card-item';img.src=src;s.appendChild(img);printArea.appendChild(s);});
@@ -1041,13 +1043,13 @@
         if(e.dataTransfer.files&&e.dataTransfer.files.length>0)processFile(e.dataTransfer.files[0],target);
         else{
           const html=e.dataTransfer.getData('text/html'),match=html&&html.match(/src="?([^"\s]+)"?/);
-          if(match&&match[1]){const f=document.getElementById('docFormat').value;if(f==='full-a4'&&docs.front)addCurrentPageToFullA4Queue();savedScrollY=window.scrollY||window.pageYOffset||0;currentTarget=(f==='full-a4')?'front':target;startCropper(match[1],currentTarget);}
+          if(match&&match[1]){const f=document.getElementById('docFormat').value;if((f==='full-a4'||f==='full-a4-free')&&docs.front)addCurrentPageToFullA4Queue();savedScrollY=window.scrollY||window.pageYOffset||0;currentTarget=(f==='full-a4'||f==='full-a4-free')?'front':target;startCropper(match[1],currentTarget);}
         }
       });
     });
     window.addEventListener('paste',(e)=>{
       const items=(e.clipboardData||e.originalEvent.clipboardData).items;
-      for(let item of items)if(item.type.indexOf('image')!==-1){const f=document.getElementById('docFormat').value;processFile(item.getAsFile(),(f==='full-a4'||!docs.front)?'front':'back');break;}
+      for(let item of items)if(item.type.indexOf('image')!==-1){const f=document.getElementById('docFormat').value;processFile(item.getAsFile(),(f==='full-a4'||f==='full-a4-free'||!docs.front)?'front':'back');break;}
     });
   </script>
 </body>
