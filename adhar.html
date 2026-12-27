@@ -224,8 +224,7 @@
         <span>📑 अपलोड की गई PDF के पेज (किसी भी पेज पर क्लिक करें या ऑटो-स्प्लिट चलाएं):</span>
         <button type="button" onclick="clearLoadedPdf()" style="background:#ef4444;color:#fff;border:none;border-radius:4px;padding:2px 7px;font-size:11px;cursor:pointer;">✕ हटाएं</button>
       </div>
-      <button type="button" id="btnAutoSplitPdf" class="btn-auto-split-pdf" onclick="autoSplitOfficialCardPdf()">⚡ Auto-Extract Front & Back Card (e-Aadhaar / e-PAN 1-Click Split)</button>
-      <button type="button" id="btnExtractEAadhaarSheet" class="btn-auto-split-pdf" style="background:linear-gradient(135deg,#059669,#0d9488);" onclick="autoExtractEAadhaarFrontBack()">🪪 e-Aadhaar Auto Front & Back (Ready to Print)</button>
+            <button type="button" id="btnExtractEAadhaarSheet" class="btn-auto-split-pdf" style="background:linear-gradient(135deg,#059669,#0d9488);" onclick="autoExtractEAadhaarFrontBack()">🪪 e-Aadhaar Auto Front & Back (Ready to Print)</button>
       <div class="pdf-target-switch" id="pdfTargetSwitchRow">
         <button type="button" id="pillFront" class="target-pill active" onclick="setPdfExtractTarget('front')">1. फ्रंट (Front) के लिए निकालें</button>
         <button type="button" id="pillBack" class="target-pill" onclick="setPdfExtractTarget('back')">2. बैक (Back) के लिए निकालें</button>
@@ -466,7 +465,6 @@
       const isFullA4=(format==='full-a4'||format==='full-a4-free');
       document.getElementById('fullA4BatchBox').style.display=isFullA4?'block':'none';
       document.getElementById('a4PageNumToggleBox').style.display=isFullA4?'flex':'none';
-      document.getElementById('btnAutoSplitPdf').style.display=isCardMode?'block':'none';
       const dropBack=document.getElementById('dropBack'),pillBack=document.getElementById('pillBack');
       if(format==='half-a4'){
         dropBack.style.display='block';pillBack.style.display='inline-block';
@@ -529,50 +527,53 @@
         await page.render({canvasContext:ctx, viewport:vp}).promise;
 
         const W = fullCanvas.width, H = fullCanvas.height;
-        const trimAndFitCard = (rx, ry, rw, rh) => {
+        const extractTightAadhaarCard = (rx, ry, rw, rh) => {
           const sx = Math.round(W*rx), sy = Math.round(H*ry), sw = Math.round(W*rw), sh = Math.round(H*rh);
           const rawC = document.createElement('canvas'); rawC.width = sw; rawC.height = sh;
           const rCtx = rawC.getContext('2d');
           rCtx.fillStyle = '#fff'; rCtx.fillRect(0,0,sw,sh);
           rCtx.drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
 
-          // Tightly trim outer whitespace/scissors border using pixel scan
+          // Scan pixels to retain emblem/header down to bottom slogan, ignoring outer cut/border marks
           const imgD = rCtx.getImageData(0,0,sw,sh).data;
-          let top = 0, bottom = sh - 1, left = 0, right = sw - 1;
-          const isDark = (x,y) => {
-            const idx = (y*sw + x)*4;
-            return (imgD[idx] < 238 || imgD[idx+1] < 238 || imgD[idx+2] < 238);
+          let top = Math.round(sh*0.03), bottom = sh - 1, left = 0, right = sw - 1;
+          const rowHasInk = (y) => {
+            let hits = 0;
+            const step = Math.max(1, Math.floor(sw / 180));
+            for(let x = Math.round(sw*0.08); x < Math.round(sw*0.92); x += step){
+              const i = (y*sw + x)*4;
+              if(imgD[i] < 225 || imgD[i+1] < 225 || imgD[i+2] < 225) hits++;
+            }
+            return hits >= 4;
           };
-          while(top < sh*0.25 && !Array.from({length:sw},(_,x)=>x).some(x=>isDark(x,top))) top++;
-          while(bottom > sh*0.75 && !Array.from({length:sw},(_,x)=>x).some(x=>isDark(x,bottom))) bottom--;
-          while(left < sw*0.25 && !Array.from({length:sh},(_,y)=>y).some(y=>isDark(left,y))) left++;
-          while(right > sw*0.75 && !Array.from({length:sh},(_,y)=>y).some(y=>isDark(right,y))) right--;
+          while(top < sh*0.28 && !rowHasInk(top)) top++;
+          while(bottom > sh*0.72 && !rowHasInk(bottom)) bottom--;
 
-          // Keep top emblem & header band intact (tiny safety margin above top edge)
-          const padTop = Math.max(0, top - Math.round(sh * 0.02));
-          const cardTop = Math.min(bottom - 20, padTop);
-          const tw = Math.max(20, right - left + 1);
-          const th = Math.max(20, bottom - cardTop + 1);
+          // Slight inward trim to skip top scissor-line while keeping emblem & tricolor bar intact
+          const cropTop = Math.max(0, top - Math.round(sh*0.015));
+          const cropBot = Math.min(sh, bottom + Math.round(sh*0.025));
+          const cropLeft = Math.round(sw*0.025);
+          const cropRight = Math.round(sw*0.975);
+          const tw = Math.max(40, cropRight - cropLeft);
+          const th = Math.max(40, cropBot - cropTop);
 
-          // Output exact 86:54 aspect ratio canvas (1720 x 1080 px) with clean white & downward offset
+          // Fill exact 86:54 card canvas (1720 x 1080) cleanly so emblem & slogan fit edge-to-edge
           const outW = 1720, outH = 1080;
           const outC = document.createElement('canvas'); outC.width = outW; outC.height = outH;
           const oCtx = outC.getContext('2d');
           oCtx.imageSmoothingEnabled = true; oCtx.imageSmoothingQuality = 'high';
           oCtx.fillStyle = '#fff'; oCtx.fillRect(0,0,outW,outH);
-          const innerPadX = Math.round(outW * 0.02);
-          const innerPadTop = Math.round(outH * 0.065);
-          const innerPadBot = Math.round(outH * 0.03);
-          const scale = Math.min((outW - innerPadX * 2) / tw, (outH - innerPadTop - innerPadBot) / th);
+          const padX = Math.round(outW * 0.018);
+          const padY = Math.round(outH * 0.028);
+          const scale = Math.min((outW - padX*2) / tw, (outH - padY*2) / th);
           const dw = Math.round(tw * scale), dh = Math.round(th * scale);
-          const dx = Math.round((outW - dw)/2), dy = innerPadTop + Math.round(((outH - innerPadTop - innerPadBot) - dh)/2);
-          oCtx.drawImage(rawC, left, cardTop, tw, th, dx, dy, dw, dh);
+          const dx = Math.round((outW - dw)/2), dy = Math.round((outH - dh)/2);
+          oCtx.drawImage(rawC, cropLeft, cropTop, tw, th, dx, dy, dw, dh);
           return outC.toDataURL('image/png');
         };
 
-        // Pixel-calibrated UIDAI e-Aadhaar bottom card boxes (Front left, Back right)
-        const frontCard = trimAndFitCard(0.020, 0.718, 0.470, 0.270);
-        const backCard  = trimAndFitCard(0.510, 0.718, 0.470, 0.270);
+        const frontCard = extractTightAadhaarCard(0.020, 0.722, 0.470, 0.268);
+        const backCard  = extractTightAadhaarCard(0.510, 0.722, 0.470, 0.268);
 
         document.getElementById('docFormat').value = 'card';
         updateDocFormat();
@@ -673,7 +674,6 @@
       loadedPdfDoc=pdf;
       const grid=document.getElementById('pdfThumbsGrid');grid.innerHTML='';
       document.getElementById('pdfPagesShelf').style.display='block';
-      document.getElementById('btnAutoSplitPdf').style.display=isCardSizeOutputMode()?'block':'none';
       for(let pageNum=1;pageNum<=pdf.numPages;pageNum++){
         const page=await pdf.getPage(pageNum),vp=page.getViewport({scale:0.35});
         const card=document.createElement('div');card.className='pdf-page-card';
