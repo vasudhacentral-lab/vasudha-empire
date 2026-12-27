@@ -128,7 +128,8 @@
       body.mode-half-a4 #printArea{display:flex!important;position:absolute;left:0;top:0;width:210mm;height:297mm;background:#fff;margin:0;padding:12mm 10mm!important;flex-direction:column!important;justify-content:flex-start!important;align-items:center!important;gap:8mm!important;}
       body.mode-half-a4 .card-item{width:195mm!important;height:130mm!important;object-fit:contain!important;border:0.5px dashed #475569;background:#fff;}
       body.mode-full-a4 #printArea,body.mode-full-a4-free #printArea{display:block!important;position:absolute;left:0;top:0;width:210mm;background:#fff;margin:0;padding:0!important;}
-      .full-a4-sheet{width:210mm!important;height:297mm!important;padding:6mm!important;display:flex!important;justify-content:center!important;align-items:center!important;box-sizing:border-box!important;page-break-after:always!important;break-after:page!important;}
+      .full-a4-sheet{width:210mm!important;height:297mm!important;padding:6mm!important;display:flex!important;justify-content:center!important;align-items:center!important;box-sizing:border-box!important;page-break-after:always!important;break-after:page!important;position:relative!important;}
+      .a4-page-num-badge{position:absolute;right:8mm;bottom:6mm;font-size:14pt;font-weight:900;color:#0f172a;background:rgba(255,255,255,0.92);padding:2px 7px;border-radius:3px;line-height:1.1;}
       .full-a4-sheet:last-child{page-break-after:auto!important;break-after:auto!important;}
       body.mode-full-a4 .card-item,body.mode-full-a4-free .card-item{width:198mm!important;height:285mm!important;object-fit:contain!important;border:none!important;}
     }
@@ -207,6 +208,16 @@
           <span class="slider-switch"></span>
         </label>
       </div>
+      <div class="toggle-row-box" id="a4PageNumToggleBox" style="display:none;">
+        <div class="toggle-info">
+          🔢 A4 Page Numbering (Bottom Right • Bold)
+          <span class="toggle-sub">ON करने पर केवल Multi-Page A4 प्रिंट के नीचे दाईं ओर बोल्ड पेज नंबर दिखेगा</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="chkA4PageNumbering">
+          <span class="slider-switch"></span>
+        </label>
+      </div>
     </div>
 
     <div id="pdfPagesShelf">
@@ -215,6 +226,7 @@
         <button type="button" onclick="clearLoadedPdf()" style="background:#ef4444;color:#fff;border:none;border-radius:4px;padding:2px 7px;font-size:11px;cursor:pointer;">✕ हटाएं</button>
       </div>
       <button type="button" id="btnAutoSplitPdf" class="btn-auto-split-pdf" onclick="autoSplitOfficialCardPdf()">⚡ Auto-Extract Front & Back Card (e-Aadhaar / e-PAN 1-Click Split)</button>
+      <button type="button" id="btnExtractEAadhaarSheet" class="btn-auto-split-pdf" style="background:linear-gradient(135deg,#059669,#0d9488);" onclick="autoExtractEAadhaarFrontBack()">🪪 e-Aadhaar Auto Front & Back (Ready to Print)</button>
       <div class="pdf-target-switch" id="pdfTargetSwitchRow">
         <button type="button" id="pillFront" class="target-pill active" onclick="setPdfExtractTarget('front')">1. फ्रंट (Front) के लिए निकालें</button>
         <button type="button" id="pillBack" class="target-pill" onclick="setPdfExtractTarget('back')">2. बैक (Back) के लिए निकालें</button>
@@ -302,6 +314,8 @@
       <div class="modal-header-bar">
         <span id="cropTitle">दस्तावेज क्रॉप एवं एडजस्ट करें</span>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="btnCropFixedA4" onclick="setCropAspectModeInModal('fixed-a4')" style="background:#0d6efd;color:#fff;border:1px solid #38bdf8;border-radius:6px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer;" title="A4 Fixed Ratio (210×297 mm)">📄 A4 Fixed</button>
+          <button type="button" id="btnCropFreeSize" onclick="setCropAspectModeInModal('free')" style="background:#1e293b;color:#e2e8f0;border:1px solid #64748b;border-radius:6px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer;" title="Free Custom Crop Size">🔓 Free Size</button>
           <button type="button" id="btnToggleDeskew" onclick="togglePerspectiveDeskew()" style="background:#d97706;color:#fff;border:none;border-radius:6px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer;" title="चुने हुए क्षेत्र के 4 कोनों को सीधा करें">📐 4-Corner Deskew</button>
           <button type="button" onclick="runSmartAutoCrop()" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer;" title="दस्तावेज की सीमा स्वतः पहचानें">✨ Auto Crop</button>
           <button type="button" onclick="resetToFullCropBox()" style="background:#334155;color:#e2e8f0;border:none;border-radius:6px;padding:4px 8px;font-size:11.5px;font-weight:700;cursor:pointer;" title="पूरा क्षेत्र चुनें">⬜ Full</button>
@@ -452,6 +466,7 @@
       document.getElementById('laminationBatchBox').style.display=(isCardMode&&isFold)?'block':'none';
       const isFullA4=(format==='full-a4'||format==='full-a4-free');
       document.getElementById('fullA4BatchBox').style.display=isFullA4?'block':'none';
+      document.getElementById('a4PageNumToggleBox').style.display=isFullA4?'flex':'none';
       document.getElementById('btnAutoSplitPdf').style.display=isCardMode?'block':'none';
       const dropBack=document.getElementById('dropBack'),pillBack=document.getElementById('pillBack');
       if(format==='half-a4'){
@@ -476,6 +491,67 @@
       if(f==='card')return 86/54;
       if(f==='full-a4')return 210/297;
       return NaN;
+    }
+
+    var modalCropOverrideRatio = null;
+    function syncCropModeButtonsUI(mode){
+      const bFix = document.getElementById('btnCropFixedA4');
+      const bFree = document.getElementById('btnCropFreeSize');
+      if(!bFix || !bFree) return;
+      if(mode === 'free'){
+        bFree.style.background = '#0d6efd'; bFree.style.color = '#fff'; bFree.style.borderColor = '#38bdf8';
+        bFix.style.background = '#1e293b'; bFix.style.color = '#e2e8f0'; bFix.style.borderColor = '#64748b';
+      } else {
+        bFix.style.background = '#0d6efd'; bFix.style.color = '#fff'; bFix.style.borderColor = '#38bdf8';
+        bFree.style.background = '#1e293b'; bFree.style.color = '#e2e8f0'; bFree.style.borderColor = '#64748b';
+      }
+    }
+    function setCropAspectModeInModal(mode){
+      if(mode === 'free'){
+        modalCropOverrideRatio = NaN;
+        if(cropper) cropper.setAspectRatio(NaN);
+        syncCropModeButtonsUI('free');
+      } else {
+        modalCropOverrideRatio = 210/297;
+        if(cropper) cropper.setAspectRatio(210/297);
+        syncCropModeButtonsUI('fixed-a4');
+      }
+    }
+
+    async function autoExtractEAadhaarFrontBack(){
+      if(!loadedPdfDoc){ alert('कृपया पहले e-Aadhaar PDF अपलोड करें।'); return; }
+      try{
+        const page = await loadedPdfDoc.getPage(1);
+        const vp = page.getViewport({scale: 3.5});
+        const fullCanvas = document.createElement('canvas');
+        fullCanvas.width = vp.width; fullCanvas.height = vp.height;
+        const ctx = fullCanvas.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0,0,fullCanvas.width,fullCanvas.height);
+        await page.render({canvasContext:ctx, viewport:vp}).promise;
+
+        const W = fullCanvas.width, H = fullCanvas.height;
+        const cutBox = (rx, ry, rw, rh) => {
+          const sx = Math.round(W*rx), sy = Math.round(H*ry), sw = Math.round(W*rw), sh = Math.round(H*rh);
+          const c = document.createElement('canvas'); c.width = sw; c.height = sh;
+          const cCtx = c.getContext('2d'); cCtx.fillStyle = '#fff'; cCtx.fillRect(0,0,sw,sh);
+          cCtx.drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+          return c.toDataURL('image/png');
+        };
+        // Standard UIDAI e-Aadhaar card layout (bottom cards: left = Front, right = Back)
+        const frontCard = cutBox(0.025, 0.715, 0.465, 0.255);
+        const backCard  = cutBox(0.510, 0.715, 0.465, 0.255);
+
+        document.getElementById('docFormat').value = 'card';
+        updateDocFormat();
+        docs.front = frontCard;
+        docs.back  = backCard;
+        const pf = document.getElementById('prev_front'); pf.src = frontCard; pf.style.display = 'block';
+        const pb = document.getElementById('prev_back');  pb.src = backCard;  pb.style.display = 'block';
+        if(document.getElementById('chkLaminationFold').checked) renderLaminationQueue();
+        alert('✅ e-Aadhaar Front और Back ऑटो-एक्सट्रैक्ट हो गए! अब प्रिंट या डाउनलोड के लिए तैयार हैं।');
+      }catch(err){
+        alert('e-Aadhaar Extract Error: ' + (err.message || err));
+      }
     }
 
     function addCurrentCardToLaminationQueue(){
@@ -643,7 +719,7 @@
       document.body.style.overflow='hidden';document.getElementById('cropModal').style.display='flex';
       const initCropperInstance=()=>{
         if(cropper)cropper.destroy();
-        cropper=new Cropper(image,{aspectRatio:getTargetAspectRatio(),viewMode:1,autoCropArea:0.98,background:false,movable:true,zoomable:true,rotatable:true,responsive:true,restore:true,ready:function(){applyLiveFilter();if(!skipAutoCrop)setTimeout(()=>runSmartAutoCrop(),40);}});
+        modalCropOverrideRatio=(format==='full-a4-free')?NaN:null;syncCropModeButtonsUI(format==='full-a4-free'?'free':'fixed-a4');cropper=new Cropper(image,{aspectRatio:(modalCropOverrideRatio!==null?modalCropOverrideRatio:getTargetAspectRatio()),viewMode:1,autoCropArea:0.98,background:false,movable:true,zoomable:true,rotatable:true,responsive:true,restore:true,ready:function(){applyLiveFilter();if(!skipAutoCrop)setTimeout(()=>runSmartAutoCrop(),40);}});
       };
       image.onload=initCropperInstance;image.src=imageSrc;
       if(image.complete&&image.naturalWidth>0)initCropperInstance();
@@ -985,7 +1061,28 @@
       if(selectedExportFormat==='pdf'){
         if(!window.jspdf||!window.jspdf.jsPDF){document.getElementById('exportSizeBadge').innerText='PDF Ready';return;}
         const{jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
-        for(let i=0;i<cachedExportCanvases.length;i++){if(i>0)pdf.addPage('a4','portrait');pdf.addImage(scaleCanvasForExport(cachedExportCanvases[i],sv).toDataURL('image/jpeg',q),'JPEG',0,0,210,297,undefined,'FAST');}
+        const showPdfNums = !!(document.getElementById('chkA4PageNumbering') && document.getElementById('chkA4PageNumbering').checked && cachedExportCanvases.length > 1);
+        for(let i=0;i<cachedExportCanvases.length;i++){
+          if(i>0)pdf.addPage('a4','portrait');
+          const cScaled = scaleCanvasForExport(cachedExportCanvases[i],sv);
+          if(showPdfNums){
+            const pCtx = cScaled.getContext('2d');
+            pCtx.save();
+            const fSize = Math.round(cScaled.width * 0.032);
+            pCtx.font = '900 ' + fSize + 'px Arial, sans-serif';
+            const txt = (i+1) + ' / ' + cachedExportCanvases.length;
+            const tw = pCtx.measureText(txt).width;
+            const padX = Math.round(fSize * 0.45), padY = Math.round(fSize * 0.25);
+            const bx = cScaled.width - tw - padX*2 - Math.round(cScaled.width*0.035);
+            const by = cScaled.height - fSize - padY*2 - Math.round(cScaled.height*0.025);
+            pCtx.fillStyle = 'rgba(255,255,255,0.94)';
+            pCtx.fillRect(bx, by, tw + padX*2, fSize + padY*2);
+            pCtx.fillStyle = '#0f172a';
+            pCtx.fillText(txt, bx + padX, by + fSize + padY*0.4);
+            pCtx.restore();
+          }
+          pdf.addImage(cScaled.toDataURL('image/jpeg',q),'JPEG',0,0,210,297,undefined,'FAST');
+        }
         const blob=pdf.output('blob');currentExportBlob=blob;currentExportFileName=`Vasudha_A4_Document_${ts}.pdf`;document.getElementById('exportSizeBadge').innerText=formatBytesHuman(blob.size);
       }else{
         const mime={jpg:'image/jpeg',png:'image/png',webp:'image/webp'}[selectedExportFormat]||'image/jpeg';
@@ -1018,7 +1115,13 @@
       }else if(format==='full-a4'||format==='full-a4-free'){
         const allPages=[...fullA4PagesQueue];if(docs.front)allPages.push(docs.front);
         if(allPages.length===0){alert("कृपया कम से कम एक A4 पेज सेट करें!");return;}
-        allPages.forEach(src=>{const s=document.createElement('div');s.className='full-a4-sheet';const img=document.createElement('img');img.className='card-item';img.src=src;s.appendChild(img);printArea.appendChild(s);});
+        const showNums = !!(document.getElementById('chkA4PageNumbering') && document.getElementById('chkA4PageNumbering').checked && allPages.length > 1);
+        allPages.forEach((src,pIdx)=>{
+          const s=document.createElement('div');s.className='full-a4-sheet';
+          const img=document.createElement('img');img.className='card-item';img.src=src;s.appendChild(img);
+          if(showNums){const badge=document.createElement('div');badge.className='a4-page-num-badge';badge.textContent=(pIdx+1)+' / '+allPages.length;s.appendChild(badge);}
+          printArea.appendChild(s);
+        });
       }else{
         if(!docs.front){alert("कृपया कम से कम फ्रंट दस्तावेज सेट करें!");return;}
         if(isCardSizeOutputMode()){
