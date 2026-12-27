@@ -1015,10 +1015,10 @@
         docs.front='';
         const prev=document.getElementById('prev_front');if(prev){prev.src='';prev.style.display='none';}
         renderFullA4Queue();
-      } else if(isCardSizeOutputMode()&&document.getElementById('chkLaminationFold').checked){
+      } else if(isCardSizeOutputMode()){
         docs[currentTarget]=crispData;
         const prev=document.getElementById('prev_'+currentTarget);prev.src=crispData;prev.style.display='block';
-        if(docs.front && docs.back){
+        if(currentTarget==='back' && docs.front){
           if(laminationQueue.length<5){
             laminationQueue.push({front:docs.front,back:docs.back});
           }
@@ -1026,6 +1026,7 @@
           const pf=document.getElementById('prev_front');if(pf){pf.src='';pf.style.display='none';}
           const pb=document.getElementById('prev_back');if(pb){pb.src='';pb.style.display='none';}
           setPdfExtractTarget('front');
+          document.getElementById('laminationBatchBox').style.display='block';
         } else if(currentTarget==='front'){
           setPdfExtractTarget('back');
         }
@@ -1165,13 +1166,16 @@
     function submitAndPrint(){
       const format=document.getElementById('docFormat').value,isFold=document.getElementById('chkLaminationFold').checked,printArea=document.getElementById('printArea');
       printArea.innerHTML='';applyBodyPrintClasses();
-      if(isCardSizeOutputMode()&&isFold){
+      if(isCardSizeOutputMode()){
         const allCards=[...laminationQueue];if(docs.front)allCards.push({front:docs.front,back:docs.back||''});
         if(allCards.length===0){alert("कृपया कम से कम एक कार्ड का फ्रंट दस्तावेज सेट करें!");return;}
         allCards.slice(0,5).forEach(item=>{
           const row=document.createElement('div');row.className='card-pair-row';
           const fImg=document.createElement('img');fImg.className='card-item';fImg.src=item.front;row.appendChild(fImg);
-          if(item.back){const g=document.createElement('span');g.className='fold-guide-line';row.appendChild(g);const bImg=document.createElement('img');bImg.className='card-item';bImg.src=item.back;row.appendChild(bImg);}
+          if(item.back){
+            if(isFold){const g=document.createElement('span');g.className='fold-guide-line';row.appendChild(g);}
+            const bImg=document.createElement('img');bImg.className='card-item';bImg.src=item.back;row.appendChild(bImg);
+          }
           printArea.appendChild(row);
         });
       }else if(format==='full-a4'||format==='full-a4-free'){
