@@ -119,12 +119,12 @@
       body *{visibility:hidden;}
       #printArea,#printArea *{visibility:visible;}
       #printArea img{image-rendering:auto!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
-      body.mode-card #printArea,body.mode-free-card #printArea{display:flex!important;position:absolute;left:0;top:0;width:210mm;min-height:297mm;background:#fff;margin:0;padding-top:38mm;padding-left:12mm;padding-right:12mm;flex-direction:column!important;justify-content:flex-start!important;align-items:center!important;gap:8mm!important;}
+      body.mode-card #printArea,body.mode-free-card #printArea{display:flex!important;position:absolute;left:0;top:0;width:210mm;min-height:297mm;background:#fff;margin:0;padding-top:32mm;padding-left:12mm;padding-right:12mm;flex-direction:column!important;justify-content:flex-start!important;align-items:center!important;gap:8mm!important;}
       .card-pair-row{display:flex!important;flex-direction:row!important;justify-content:center!important;align-items:center!important;gap:5mm!important;page-break-inside:avoid;position:relative;}
-      body.fold-lamination #printArea{padding-top:11mm!important;gap:3.5mm!important;}
+      body.fold-lamination #printArea{padding-top:5mm!important;gap:3.5mm!important;}
       body.fold-lamination .card-pair-row{gap:1.25mm!important;}
       .fold-guide-line{width:0;height:55mm;border-left:0.45mm dashed #64748b;display:inline-block;}
-      body.mode-card .card-item,body.mode-free-card .card-item{width:86mm!important;height:54mm!important;object-fit:fill!important;border:none!important;border-radius:0!important;}
+      body.mode-card .card-item,body.mode-free-card .card-item{width:86mm!important;height:54mm!important;object-fit:fill!important;border:0.5px solid #64748b;border-radius:2mm;}
       body.mode-half-a4 #printArea{display:flex!important;position:absolute;left:0;top:0;width:210mm;height:297mm;background:#fff;margin:0;padding:12mm 10mm!important;flex-direction:column!important;justify-content:flex-start!important;align-items:center!important;gap:8mm!important;}
       body.mode-half-a4 .card-item{width:195mm!important;height:130mm!important;object-fit:contain!important;border:0.5px dashed #475569;background:#fff;}
       body.mode-full-a4 #printArea,body.mode-full-a4-free #printArea{display:block!important;position:absolute;left:0;top:0;width:210mm;background:#fff;margin:0;padding:0!important;}
@@ -224,7 +224,8 @@
         <span>📑 अपलोड की गई PDF के पेज (किसी भी पेज पर क्लिक करें या ऑटो-स्प्लिट चलाएं):</span>
         <button type="button" onclick="clearLoadedPdf()" style="background:#ef4444;color:#fff;border:none;border-radius:4px;padding:2px 7px;font-size:11px;cursor:pointer;">✕ हटाएं</button>
       </div>
-            <button type="button" id="btnExtractEAadhaarSheet" class="btn-auto-split-pdf" style="background:linear-gradient(135deg,#059669,#0d9488);" onclick="autoExtractEAadhaarFrontBack()">🪪 e-Aadhaar Auto Front & Back (Ready to Print)</button>
+      <button type="button" id="btnAutoSplitPdf" class="btn-auto-split-pdf" onclick="autoSplitOfficialCardPdf()">⚡ Auto-Extract Front & Back Card (e-Aadhaar / e-PAN 1-Click Split)</button>
+      <button type="button" id="btnExtractEAadhaarSheet" class="btn-auto-split-pdf" style="background:linear-gradient(135deg,#059669,#0d9488);" onclick="autoExtractEAadhaarFrontBack()">🪪 e-Aadhaar Auto Front & Back (Ready to Print)</button>
       <div class="pdf-target-switch" id="pdfTargetSwitchRow">
         <button type="button" id="pillFront" class="target-pill active" onclick="setPdfExtractTarget('front')">1. फ्रंट (Front) के लिए निकालें</button>
         <button type="button" id="pillBack" class="target-pill" onclick="setPdfExtractTarget('back')">2. बैक (Back) के लिए निकालें</button>
@@ -465,6 +466,7 @@
       const isFullA4=(format==='full-a4'||format==='full-a4-free');
       document.getElementById('fullA4BatchBox').style.display=isFullA4?'block':'none';
       document.getElementById('a4PageNumToggleBox').style.display=isFullA4?'flex':'none';
+      document.getElementById('btnAutoSplitPdf').style.display=isCardMode?'block':'none';
       const dropBack=document.getElementById('dropBack'),pillBack=document.getElementById('pillBack');
       if(format==='half-a4'){
         dropBack.style.display='block';pillBack.style.display='inline-block';
@@ -527,21 +529,46 @@
         await page.render({canvasContext:ctx, viewport:vp}).promise;
 
         const W = fullCanvas.width, H = fullCanvas.height;
-        const extractExactCard = (rx, ry, rw, rh) => {
+        const trimAndFitCard = (rx, ry, rw, rh) => {
           const sx = Math.round(W*rx), sy = Math.round(H*ry), sw = Math.round(W*rw), sh = Math.round(H*rh);
-          // Direct full-bleed 86:54 card crop covering emblem/tricolor header down to bottom slogan
+          const rawC = document.createElement('canvas'); rawC.width = sw; rawC.height = sh;
+          const rCtx = rawC.getContext('2d');
+          rCtx.fillStyle = '#fff'; rCtx.fillRect(0,0,sw,sh);
+          rCtx.drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+
+          // Tightly trim outer whitespace/scissors border using pixel scan
+          const imgD = rCtx.getImageData(0,0,sw,sh).data;
+          let top = 0, bottom = sh - 1, left = 0, right = sw - 1;
+          const isDark = (x,y) => {
+            const idx = (y*sw + x)*4;
+            return (imgD[idx] < 238 || imgD[idx+1] < 238 || imgD[idx+2] < 238);
+          };
+          while(top < sh*0.25 && !Array.from({length:sw},(_,x)=>x).some(x=>isDark(x,top))) top++;
+          while(bottom > sh*0.75 && !Array.from({length:sw},(_,x)=>x).some(x=>isDark(x,bottom))) bottom--;
+          while(left < sw*0.25 && !Array.from({length:sh},(_,y)=>y).some(y=>isDark(left,y))) left++;
+          while(right > sw*0.75 && !Array.from({length:sh},(_,y)=>y).some(y=>isDark(right,y))) right--;
+
+          // Skip top scissors line if present (~6% of card height)
+          const cardTop = Math.min(bottom - 20, top + Math.round((bottom - top)*0.055));
+          const tw = Math.max(20, right - left + 1);
+          const th = Math.max(20, bottom - cardTop + 1);
+
+          // Output exact 86:54 aspect ratio canvas (1720 x 1080 px) with clean white fill
           const outW = 1720, outH = 1080;
           const outC = document.createElement('canvas'); outC.width = outW; outC.height = outH;
           const oCtx = outC.getContext('2d');
           oCtx.imageSmoothingEnabled = true; oCtx.imageSmoothingQuality = 'high';
           oCtx.fillStyle = '#fff'; oCtx.fillRect(0,0,outW,outH);
-          oCtx.drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, outW, outH);
+          const scale = Math.min(outW / tw, outH / th);
+          const dw = Math.round(tw * scale), dh = Math.round(th * scale);
+          const dx = Math.round((outW - dw)/2), dy = Math.round((outH - dh)/2);
+          oCtx.drawImage(rawC, left, cardTop, tw, th, dx, dy, dw, dh);
           return outC.toDataURL('image/png');
         };
 
-        // UIDAI e-Aadhaar exact bottom card geometry (no inner/outer double-border padding)
-        const frontCard = extractExactCard(0.024, 0.728, 0.464, 0.258);
-        const backCard  = extractExactCard(0.512, 0.728, 0.464, 0.258);
+        // Pixel-calibrated UIDAI e-Aadhaar bottom card boxes (Front left, Back right)
+        const frontCard = trimAndFitCard(0.022, 0.728, 0.468, 0.258);
+        const backCard  = trimAndFitCard(0.510, 0.728, 0.468, 0.258);
 
         document.getElementById('docFormat').value = 'card';
         updateDocFormat();
@@ -642,6 +669,7 @@
       loadedPdfDoc=pdf;
       const grid=document.getElementById('pdfThumbsGrid');grid.innerHTML='';
       document.getElementById('pdfPagesShelf').style.display='block';
+      document.getElementById('btnAutoSplitPdf').style.display=isCardSizeOutputMode()?'block':'none';
       for(let pageNum=1;pageNum<=pdf.numPages;pageNum++){
         const page=await pdf.getPage(pageNum),vp=page.getViewport({scale:0.35});
         const card=document.createElement('div');card.className='pdf-page-card';
@@ -1001,7 +1029,7 @@
     function drawRoundedCardOnCanvas(ctx,img,x,y,w,h,r){
       const path=()=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();};
       ctx.save();path();ctx.clip();ctx.drawImage(img,x,y,w,h);ctx.restore();
-      // No outer double-border around card
+      ctx.save();ctx.strokeStyle='#64748b';ctx.lineWidth=2;path();ctx.stroke();ctx.restore();
     }
 
     async function buildExportCanvases(){
@@ -1015,7 +1043,7 @@
         const sheet=document.createElement('canvas');sheet.width=a4W;sheet.height=a4H;const ctx=sheet.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,a4W,a4H);
         const cardW=Math.round(86*mmToPx),cardH=Math.round(54*mmToPx),radiusPx=Math.round(2*mmToPx);
         const gapX=Math.round((isFold?1.25:5)*mmToPx),gapY=Math.round((isFold?3.5:8)*mmToPx);
-        let curY=Math.round((isFold?11:38)*mmToPx);
+        let curY=Math.round((isFold?5:32)*mmToPx);
         for(let i=0;i<Math.min(5,allCards.length);i++){
           const item=allCards[i],totalRowW=item.back?(cardW*2+gapX):cardW,startX=Math.round((a4W-totalRowW)/2);
           drawRoundedCardOnCanvas(ctx,await loadImg(item.front),startX,curY,cardW,cardH,radiusPx);
