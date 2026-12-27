@@ -566,9 +566,9 @@
           return outC.toDataURL('image/png');
         };
 
-        // Pixel-calibrated UIDAI e-Aadhaar bottom card boxes (Front left, Back right)
-        const frontCard = trimAndFitCard(0.022, 0.728, 0.468, 0.258);
-        const backCard  = trimAndFitCard(0.510, 0.728, 0.468, 0.258);
+        // Pixel-calibrated UIDAI e-Aadhaar bottom card boxes (shifted ~5px upward)
+        const frontCard = trimAndFitCard(0.022, 0.7235, 0.468, 0.258);
+        const backCard  = trimAndFitCard(0.510, 0.7235, 0.468, 0.258);
 
         document.getElementById('docFormat').value = 'card';
         updateDocFormat();
