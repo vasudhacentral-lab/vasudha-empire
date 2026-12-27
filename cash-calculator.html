@@ -596,11 +596,52 @@
     }
 
     function toggleCashEntryDetail(id) { expandedCashEntryId = (String(expandedCashEntryId) === String(id)) ? null : String(id); renderSavedCashEntries(); }
+
+    function confirmTwoFactorDelete(promptTitle) {
+      if (!window.confirm(promptTitle + "\n\nक्या आप वाकई इसे हटाना चाहते हैं?")) return false;
+      var typed = window.prompt("2-Factor पुष्टि: कृपया DELETE लिखें:");
+      if (!typed || typed.trim().toUpperCase() !== "DELETE") {
+        window.alert("पुष्टि रद्द हुई: हटाने के लिए DELETE लिखना आवश्यक है।");
+        return false;
+      }
+      return true;
+    }
+
+    function deleteSavedReceiptByIndex(entryId, idx, ev) {
+      if (ev) ev.stopPropagation();
+      var list = getSavedCashEntries();
+      var target = list.find(function (x) { return String(x.id) === String(entryId); });
+      if (!target) return;
+      var recs = Array.isArray(target.receipts) ? target.receipts : [];
+      var recItem = recs[idx];
+      var recName = (recItem && recItem.name) ? recItem.name : ("Receipt #" + (idx + 1));
+      if (!confirmTwoFactorDelete('रसीद "' + recName + '" हटाएं?')) return;
+
+      var nextRecs = recs.filter(function (_, i) { return i !== idx; });
+      list = list.map(function (it) {
+        if (String(it.id) === String(entryId)) {
+          return Object.assign({}, it, { receipts: nextRecs });
+        }
+        return it;
+      });
+      saveLocalCashEntries(list);
+      autoBackupAndBroadcastCashList(list);
+      expandedCashEntryId = String(entryId);
+      renderSavedCashEntries();
+    }
+
     function deleteSavedCashEntry(id, e) {
       if (e) e.stopPropagation();
       if (!isAdminLoggedInNow()) { alert("एंट्री केवल Admin Login द्वारा ही हटाई जा सकती है।"); return; }
-      var list = getSavedCashEntries().filter(function (x) { return String(x.id) !== String(id); });
-      saveLocalCashEntries(list); autoBackupAndBroadcastCashList(list); renderSavedCashEntries();
+      var list = getSavedCashEntries();
+      var found = list.find(function (x) { return String(x.id) === String(id); });
+      var label = (found && found.depositor) ? found.depositor : "यह एंट्री";
+      if (!confirmTwoFactorDelete('"' + label + '" की यह एंट्री/टैब हटाएं?')) return;
+      var nextList = list.filter(function (x) { return String(x.id) !== String(id); });
+      saveLocalCashEntries(nextList);
+      autoBackupAndBroadcastCashList(nextList);
+      if (String(expandedCashEntryId) === String(id)) expandedCashEntryId = null;
+      renderSavedCashEntries();
     }
     function toggleShowSavedCashPanel() { showSavedCashPanel = !showSavedCashPanel; renderSavedCashEntries(); }
     function toggleCashDateGroup(dk) { expandedCashDateKey = (expandedCashDateKey === dk) ? null : dk; renderSavedCashEntries(); }
@@ -693,26 +734,40 @@
 
               var depPhotos = Array.isArray(it.depositorPhotos) ? it.depositorPhotos : [];
               var upiPhotos = Array.isArray(it.receipts) ? it.receipts : [];
-              var addMediaSection = function (labelText, arr) {
+              var addMediaSection = function (labelText, arr, allowDeleteReceipt) {
                 if (!arr.length) return;
                 var sec = document.createElement("div");
                 sec.style.marginTop = "7px";
                 sec.innerHTML = '<div style="font-size:11px;font-weight:900;color:#334155;margin-bottom:4px;">' + labelText + ' (' + arr.length + ')</div>';
                 var chips = document.createElement("div");
                 chips.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;";
-                arr.forEach(function (rc) {
-                  var ch = document.createElement("button");
-                  ch.type = "button";
-                  ch.className = "thumb-chip";
-                  ch.innerHTML = (String(rc.mime || "").startsWith("image/") ? '<img src="' + rc.dataUrl + '">' : '📄') + '<span>' + escapeHtmlSafe(rc.name) + '</span>';
-                  ch.onclick = function (ev) { ev.stopPropagation(); openCcPreviewModal(rc.dataUrl, rc.name); };
-                  chips.appendChild(ch);
+                arr.forEach(function (rc, rIdx) {
+                  var wrapChip = document.createElement("div");
+                  wrapChip.className = "thumb-chip";
+                  wrapChip.style.paddingRight = allowDeleteReceipt ? "5px" : "8px";
+
+                  var viewBtn = document.createElement("span");
+                  viewBtn.style.cssText = "display:inline-flex;align-items:center;gap:6px;";
+                  viewBtn.innerHTML = (String(rc.mime || "").startsWith("image/") ? '<img src="' + rc.dataUrl + '">' : '📄') + '<span>' + escapeHtmlSafe(rc.name) + '</span>';
+                  viewBtn.onclick = function (ev) { ev.stopPropagation(); openCcPreviewModal(rc.dataUrl, rc.name); };
+                  wrapChip.appendChild(viewBtn);
+
+                  if (allowDeleteReceipt) {
+                    var delRecBtn = document.createElement("button");
+                    delRecBtn.type = "button";
+                    delRecBtn.title = "यह रसीद हटाएं (2FA)";
+                    delRecBtn.textContent = "✕";
+                    delRecBtn.style.cssText = "background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:900;cursor:pointer;margin-left:2px;";
+                    delRecBtn.onclick = function (ev) { deleteSavedReceiptByIndex(sid, rIdx, ev); };
+                    wrapChip.appendChild(delRecBtn);
+                  }
+                  chips.appendChild(wrapChip);
                 });
                 sec.appendChild(chips);
                 detail.appendChild(sec);
               };
-              addMediaSection("📸 Depositor Uploads", depPhotos);
-              addMediaSection("📲 UPI Camera / Receipts", upiPhotos);
+              addMediaSection("📸 Depositor Uploads", depPhotos, false);
+              addMediaSection("📲 UPI Camera / Receipts", upiPhotos, true);
 
               var proofBox = document.createElement("div");
               proofBox.style.cssText = "margin-top:9px;padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;";
