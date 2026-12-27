@@ -251,7 +251,7 @@
         <span class="queue-title" id="laminationQueueTitle">🗂️ Lamination बैच लिस्ट (0/5 कार्ड तैयार)</span>
         <button type="button" class="btn-add-queue" onclick="addCurrentCardToLaminationQueue()">➕ इस कार्ड को लिस्ट में जोड़ें</button>
       </div>
-      <div style="font-size:11px;color:#15803d;margin-bottom:6px;">एक A4 शीट पर अधिकतम 5 व्यक्तियों के कार्ड (Front + Back) एक साथ फिट होते हैं। जोड़ने के बाद अगला आधार अपलोड करें।</div>
+      <div style="font-size:11px;color:#15803d;margin-bottom:6px;">एक A4 शीट पर अधिकतम 5 कार्ड एक साथ फिट होते हैं। Front और Back क्रॉप सेव करते ही कार्ड अपने आप लिस्ट में जुड़ जाता है।</div>
       <div class="queue-list" id="laminationQueueList"></div>
     </div>
 
@@ -1007,10 +1007,24 @@
         docs.front='';
         const prev=document.getElementById('prev_front');if(prev){prev.src='';prev.style.display='none';}
         renderFullA4Queue();
+      } else if(isCardSizeOutputMode()&&document.getElementById('chkLaminationFold').checked){
+        docs[currentTarget]=crispData;
+        const prev=document.getElementById('prev_'+currentTarget);prev.src=crispData;prev.style.display='block';
+        if(docs.front && docs.back){
+          if(laminationQueue.length<5){
+            laminationQueue.push({front:docs.front,back:docs.back});
+          }
+          docs.front='';docs.back='';
+          const pf=document.getElementById('prev_front');if(pf){pf.src='';pf.style.display='none';}
+          const pb=document.getElementById('prev_back');if(pb){pb.src='';pb.style.display='none';}
+          setPdfExtractTarget('front');
+        } else if(currentTarget==='front'){
+          setPdfExtractTarget('back');
+        }
+        renderLaminationQueue();
       } else {
         docs[currentTarget]=crispData;
         const prev=document.getElementById('prev_'+currentTarget);prev.src=crispData;prev.style.display='block';
-        if(isCardSizeOutputMode()&&document.getElementById('chkLaminationFold').checked)renderLaminationQueue();
       }
       closeCropper();
     }
@@ -1106,7 +1120,7 @@
             pCtx.save();
             const fSize = Math.round(cScaled.width * 0.032);
             pCtx.font = '900 ' + fSize + 'px Arial, sans-serif';
-            const txt = (i+1) + ' / ' + cachedExportCanvases.length;
+            const txt = String(i+1);
             const tw = pCtx.measureText(txt).width;
             const padX = Math.round(fSize * 0.45), padY = Math.round(fSize * 0.25);
             const bx = cScaled.width - tw - padX*2 - Math.round(cScaled.width*0.035);
@@ -1155,7 +1169,7 @@
         allPages.forEach((src,pIdx)=>{
           const s=document.createElement('div');s.className='full-a4-sheet';
           const img=document.createElement('img');img.className='card-item';img.src=src;s.appendChild(img);
-          if(showNums){const badge=document.createElement('div');badge.className='a4-page-num-badge';badge.textContent=(pIdx+1)+' / '+allPages.length;s.appendChild(badge);}
+          if(showNums){const badge=document.createElement('div');badge.className='a4-page-num-badge';badge.textContent=String(pIdx+1);s.appendChild(badge);}
           printArea.appendChild(s);
         });
       }else{
