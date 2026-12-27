@@ -459,6 +459,7 @@
             <span style="font-size:12px;font-weight:800;color:#1e3a8a">🔔 लाइव कार्य सूची (क्लिक कर खोलें)</span>
             <div style="display:flex;gap:5px;flex-wrap:wrap">
               <button type="button" onclick="openAdminNotePasswordResetModal()" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer">🔑 NOTE Password</button>
+              <button type="button" onclick="openAdminCashPasswordResetModal()" style="background:#dbeafe;color:#1e3a8a;border:1px solid #60a5fa;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer">💵 Cash Pass Reset</button>
               <button type="button" onclick="fetchLiveDeskOrders()" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer">🔄 Refresh</button>
               <button type="button" onclick="logoutAdminDesk()" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer">🚪 LOGOUT</button>
             </div>
@@ -3396,6 +3397,9 @@ function openAdminNotePasswordResetModal() {
     alert("कृपया पहले Admin Login करें।");
     return;
   }
+  passResetTargetScope = "note";
+  var hdr = document.querySelector("#vrForgotView > div > div");
+  if (hdr) hdr.innerText = "🔁 नया NOTE पासवर्ड बनाएं";
   openVasudhaForgotView(true);
 }
 
@@ -3425,6 +3429,44 @@ function playNoteAddSound() {
   } catch (e) {}
 }
 
+var passResetTargetScope = "note";
+
+async function syncCashCalculatorPassCloud(newPass) {
+  if (!navigator.onLine) return;
+  try {
+    var payload = JSON.stringify({ password: newPass, updatedAt: new Date().toISOString() });
+    var b64 = "data:application/json;base64," + btoa(unescape(encodeURIComponent(payload)));
+    await fetch(BILLING_R2_WORKER_URL + "/upload", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        bucket: BILLING_R2_BUCKET,
+        key: "shared-state/vasudha_cash_pass_v1.json",
+        fileName: "vasudha_cash_pass_v1.json",
+        contentType: "application/json",
+        uploadedAt: new Date().toISOString(),
+        base64Data: b64
+      })
+    });
+  } catch (e) {}
+}
+
+function openAdminCashPasswordResetModal() {
+  if (!isAdminLoggedIn) {
+    alert("कृपया पहले Admin Login करें।");
+    return;
+  }
+  passResetTargetScope = "cash";
+  var modal = document.getElementById("vasudhaRulesModal");
+  if (modal) modal.style.display = "flex";
+  var hdr = document.querySelector("#vrForgotView > div > div");
+  if (hdr) hdr.innerText = "💵 नया Cash Calculator पासवर्ड बनाएं";
+  var np = document.getElementById("vrForgotNewPassInput");
+  if (np) np.value = "";
+  showVasudhaSubScreen("forgot");
+  if (np) setTimeout(function () { np.focus(); }, 60);
+}
+
 function createNewNotePasswordDirect() {
   if (!isAdminLoggedIn && sessionStorage.getItem(VR_SESSION_KEY) !== "1") {
     showVasudhaSubScreen("login");
@@ -3439,11 +3481,20 @@ function createNewNotePasswordDirect() {
     }
     return;
   }
+  if (passResetTargetScope === "cash") {
+    localStorage.setItem("vasudha_cash_pass_v1", newPass);
+    syncCashCalculatorPassCloud(newPass);
+    passResetTargetScope = "note";
+    alert("✅ नया Cash Calculator पासवर्ड सेव हो गया है! (NOTE पासवर्ड वही रहेगा)");
+    var modal = document.getElementById("vasudhaRulesModal");
+    if (modal) modal.style.display = "none";
+    return;
+  }
   localStorage.setItem(VR_CREDS_KEY, newPass);
   sessionStorage.removeItem(VR_SESSION_KEY);
   if (noteInactivityTimer) clearTimeout(noteInactivityTimer);
   syncVasudhaRulesCloud(newPass, getVasudhaNotesArray());
-  alert("✅ नया पासवर्ड बन गया है! अगली बार NOTE पर लॉगिन करने के लिए इसी नए पासवर्ड का उपयोग करना होगा।");
+  alert("✅ नया NOTE पासवर्ड बन गया है! (Cash Calculator पासवर्ड वही रहेगा)");
   var uInp = document.getElementById("vrLoginUserInput");
   var pInp = document.getElementById("vrLoginPassInput");
   if (uInp) uInp.value = "";
