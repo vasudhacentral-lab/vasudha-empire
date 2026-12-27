@@ -6,6 +6,7 @@
   <title>CASH CALCULATOR</title>
   <meta name="theme-color" content="#0d6efd">
   <link rel="manifest" href="cash-manifest.json">
+  <link rel="apple-touch-icon" href="/cash-icon-192.png?v=4">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 128 128%27%3E%3Crect width=%27128%27 height=%27128%27 rx=%2728%27 fill=%27%230d6efd%27/%3E%3Ccircle cx=%2764%27 cy=%2764%27 r=%2748%27 fill=%27%23ffffff%27/%3E%3Ctext x=%2764%27 y=%2790%27 text-anchor=%27middle%27 font-size=%2772%27 font-weight=%27900%27 fill=%27%231d4ed8%27 font-family=%27Arial,sans-serif%27%3E%E2%82%B9%3C/text%3E%3C/svg%3E">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <style>
@@ -172,6 +173,7 @@
         <input type="text" id="ccDepositorName" placeholder="जमाकर्ता का नाम लिखें..." oninput="persistCashCalcDraft()" style="flex:1;">
         <button type="button" class="icon-action-btn btn-cam" onclick="openLiveCameraForDepositor()" title="कैमरा खोलें">📸 Camera</button>
         <button type="button" class="icon-action-btn btn-gal" onclick="document.getElementById('ccDepositorGalleryInput').click()" title="गैलरी से अनलिमिटेड फ़ोटो चुनें">🖼️ Gallery+</button>
+        <button type="button" class="icon-action-btn" onclick="resetLiveCashCalc()" title="Clear" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;">↺ Clear</button>
       </div>
       <input type="file" id="ccDepositorGalleryInput" accept="image/*" multiple style="display:none" onchange="onDepositorPhotosPicked(this)">
       <div id="ccDepositorPhotosList" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
@@ -196,12 +198,11 @@
           <div style="font-size:11.5px;opacity:0.9;font-weight:800;">नोट/सिक्के: <span id="ccTotalNotesCount">0</span> • UPI: <span id="ccUpiSummaryLabel">₹0</span></div>
           <div style="font-size:15px;font-weight:950;margin-top:2px;">कुल राशि (Total)</div>
         </div>
-        <div id="ccGrandTotalDisplay" onclick="requestCashAmountsUnlock(recomputeCashCalculatorTotal)" style="font-size:20px;font-weight:950;cursor:pointer;text-decoration:underline;">🔒 देखें</div>
+        <div id="ccGrandTotalDisplay" style="font-size:23px;font-weight:950;">₹0</div>
       </div>
 
       <div style="display:flex;gap:8px;">
-        <button type="button" onclick="saveLiveCashEntry()" style="flex:1.45;background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;border-radius:12px;padding:12px;font-size:14.5px;font-weight:950;cursor:pointer;box-shadow:0 6px 16px rgba(16,185,129,0.28);">💾 कैश एंट्री सेव करें</button>
-        <button type="button" onclick="resetLiveCashCalc()" style="flex:0.55;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:12px;padding:12px;font-size:13px;font-weight:900;cursor:pointer;">↺ Clear</button>
+        <button type="button" onclick="saveLiveCashEntry()" style="width:100%;background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;border-radius:12px;padding:12px;font-size:14.5px;font-weight:950;cursor:pointer;box-shadow:0 6px 16px rgba(16,185,129,0.28);">💾 कैश एंट्री सेव करें</button>
       </div>
 
       <div id="ccSavedEntriesBox" style="margin-top:14px;"></div>
@@ -507,10 +508,9 @@
       var cashSum = 0, totalNotes = 0;
       CC_DENOMS.forEach(function (d) { var c = parseInt(ccCounts[d] || 0, 10) || 0; totalNotes += c; cashSum += (c * d); });
       var upiVal = parseFloat((document.getElementById("ccUpiAmountInput") || {}).value || 0) || 0;
-      var unlocked = isAmountsUnlocked();
-      document.getElementById("ccGrandTotalDisplay").innerText = unlocked ? ("₹" + (cashSum + upiVal).toLocaleString("en-IN")) : "🔒 देखें";
-      document.getElementById("ccTotalNotesCount").innerText = unlocked ? String(totalNotes) : "•";
-      document.getElementById("ccUpiSummaryLabel").innerText = unlocked ? ("₹" + upiVal.toLocaleString("en-IN")) : "🔒";
+      document.getElementById("ccGrandTotalDisplay").innerText = "₹" + (cashSum + upiVal).toLocaleString("en-IN");
+      document.getElementById("ccTotalNotesCount").innerText = String(totalNotes);
+      document.getElementById("ccUpiSummaryLabel").innerText = "₹" + upiVal.toLocaleString("en-IN");
     }
 
     function onCashReceiptFilesPicked(inp) {
