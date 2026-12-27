@@ -42,11 +42,13 @@
       padding: 9px 12px; font-size: 12.5px; font-weight: 900; margin-bottom: 12px;
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
     }
+    html, body { max-width: 100%; overflow-x: hidden; }
     .depositor-row {
-      display: flex; gap: 6px; align-items: stretch; margin-bottom: 12px;
+      display: flex; gap: 6px; align-items: stretch; margin-bottom: 12px; flex-wrap: wrap;
     }
+    .depositor-row input { flex: 1 1 170px; min-width: 0; }
     .icon-action-btn {
-      border: none; border-radius: 11px; padding: 0 11px; font-size: 12px; font-weight: 900;
+      border: none; border-radius: 11px; padding: 9px 10px; font-size: 12px; font-weight: 900;
       cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
       box-shadow: 0 3px 8px rgba(15,23,42,0.12);
     }
@@ -55,19 +57,31 @@
 
     .denom-card {
       background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 15px;
-      padding: 10px; margin-bottom: 12px;
+      padding: 8px; margin-bottom: 12px;
     }
     .denom-row {
-      display: grid; grid-template-columns: 98px 1fr 104px; gap: 8px;
-      align-items: center; margin-bottom: 7px; padding: 7px 10px;
+      display: grid; grid-template-columns: 64px minmax(0, 1fr) 84px; gap: 6px;
+      align-items: center; margin-bottom: 7px; padding: 7px 8px;
       border-radius: 12px; border: 1.5px solid transparent;
     }
     .denom-row:last-child { margin-bottom: 0; }
     .denom-label {
-      font-size: 20px; font-weight: 950; letter-spacing: 0.3px; line-height: 1.1;
+      font-size: 17px; font-weight: 950; letter-spacing: 0.2px; line-height: 1.1;
     }
     .denom-amt {
-      text-align: right; font-size: 17px; font-weight: 950; font-variant-numeric: tabular-nums;
+      text-align: right; font-size: 15px; font-weight: 950; font-variant-numeric: tabular-nums;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .upi-controls {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .upi-controls input { width: 112px; min-width: 0; flex: 1 1 92px; padding: 7px 9px; font-size: 14px; }
+    @media (max-width: 420px) {
+      .card { padding: 12px; border-radius: 16px; }
+      .top-bar h1 { font-size: 16px; }
+      .denom-row { grid-template-columns: 56px minmax(0, 1fr) 76px; gap: 4px; padding: 6px; }
+      .denom-label { font-size: 15.5px; }
+      .denom-amt { font-size: 13.5px; }
     }
 
     .upi-box {
@@ -124,7 +138,7 @@
 </head>
 <body>
   <!-- Password Gate (Default: 12345, synced with Admin NOTE password reset) -->
-  <div id="ccGateOverlay">
+  <div id="ccGateOverlay" style="display:none !important;">
     <div class="gate-card">
       <div style="font-size:36px;margin-bottom:6px;">🔐</div>
       <h2 style="margin:0 0 4px;font-size:19px;font-weight:900;">Cash Calculator Lock</h2>
@@ -139,7 +153,7 @@
   <div class="top-bar">
     <h1>💵 कैश कैलकुलेटर</h1>
     <div class="top-actions">
-      <button type="button" class="lock-btn" onclick="lockCashCalculator()">🔒 Lock</button>
+      <button type="button" class="lock-btn" onclick="lockCashAmountsView()">🔒 Lock</button>
       <a href="index.html" class="back-link">← पोर्टल</a>
     </div>
   </div>
@@ -148,7 +162,7 @@
     <div class="card">
       <div class="summary-pill">
         <span>दिन का कुल सारांश:</span>
-        <span id="ccDaySummaryTotals">कैश ₹0 • UPI ₹0 • कुल ₹0</span>
+        <span id="ccDaySummaryTotals" onclick="requestCashAmountsUnlock(renderSavedCashEntries)" style="cursor:pointer;text-decoration:underline;">🔒 पासवर्ड डालकर देखें</span>
       </div>
 
       <label style="display:block;font-size:12.5px;font-weight:900;color:#334155;margin-bottom:5px;">जमाकर्ता का नाम (Depositor Name) *</label>
@@ -164,9 +178,9 @@
         <div id="ccDenomRows"></div>
 
         <div class="upi-box">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div class="upi-controls">
             <span style="font-size:15px;font-weight:950;color:#15803d;">UPI</span>
-            <input type="number" id="ccUpiAmountInput" min="0" step="0.01" placeholder="0" oninput="persistCashCalcDraft();recomputeCashCalculatorTotal();" style="width:128px;">
+            <input type="number" id="ccUpiAmountInput" min="0" step="0.01" placeholder="0" oninput="persistCashCalcDraft();recomputeCashCalculatorTotal();">
             <button type="button" class="icon-action-btn btn-cam" onclick="openLiveCameraForUpi()">📸</button>
             <button type="button" class="icon-action-btn btn-gal" onclick="document.getElementById('ccReceiptFileInput').click()">🖼️+</button>
           </div>
@@ -180,7 +194,7 @@
           <div style="font-size:11.5px;opacity:0.9;font-weight:800;">नोट/सिक्के: <span id="ccTotalNotesCount">0</span> • UPI: <span id="ccUpiSummaryLabel">₹0</span></div>
           <div style="font-size:15px;font-weight:950;margin-top:2px;">कुल राशि (Total)</div>
         </div>
-        <div id="ccGrandTotalDisplay" style="font-size:23px;font-weight:950;">₹0</div>
+        <div id="ccGrandTotalDisplay" onclick="requestCashAmountsUnlock(recomputeCashCalculatorTotal)" style="font-size:20px;font-weight:950;cursor:pointer;text-decoration:underline;">🔒 देखें</div>
       </div>
 
       <div style="display:flex;gap:8px;">
@@ -259,45 +273,50 @@
       } catch (e) {}
     }
     var ccUnlockBusy = false;
-    async function unlockCashCalculator() {
-      if (ccUnlockBusy) return;
-      var inp = document.getElementById("ccGatePassInput");
-      var errEl = document.getElementById("ccGateErr");
-      var val = String((inp && inp.value) || "").trim();
+    var ccPendingAfterUnlock = null;
+    function isAmountsUnlocked() {
+      return sessionStorage.getItem(CC_UNLOCK_SESSION) === "1";
+    }
+    async function requestCashAmountsUnlock(afterUnlockFn) {
+      if (isAmountsUnlocked()) {
+        if (typeof afterUnlockFn === "function") afterUnlockFn();
+        return;
+      }
+      ccPendingAfterUnlock = afterUnlockFn || null;
+      var typed = window.prompt("🔒 राशि और दैनिक लेन-देन देखने के लिए पासवर्ड दर्ज करें:");
+      if (typed === null) return;
+      var val = String(typed || "").trim();
       if (!val) {
-        if (errEl) { errEl.innerText = "❌ कृपया पासवर्ड दर्ज करें!"; errEl.style.display = "block"; }
+        window.alert("❌ कृपया पासवर्ड दर्ज करें!");
         return;
+      }
+      if (val !== getActiveCashPass() && !ccUnlockBusy) {
+        ccUnlockBusy = true;
+        await pullCashPassFromCloud();
+        ccUnlockBusy = false;
       }
       if (val === getActiveCashPass()) {
         sessionStorage.setItem(CC_UNLOCK_SESSION, "1");
-        document.getElementById("ccGateOverlay").style.display = "none";
-        if (errEl) errEl.style.display = "none";
-        return;
-      }
-      ccUnlockBusy = true;
-      await pullCashPassFromCloud();
-      ccUnlockBusy = false;
-      if (val === getActiveCashPass()) {
-        sessionStorage.setItem(CC_UNLOCK_SESSION, "1");
-        document.getElementById("ccGateOverlay").style.display = "none";
-        if (errEl) errEl.style.display = "none";
-      } else if (errEl) {
-        errEl.innerText = "❌ गलत पासवर्ड!";
-        errEl.style.display = "block";
+        recomputeCashCalculatorTotal();
+        renderSavedCashEntries();
+        var cb = ccPendingAfterUnlock;
+        ccPendingAfterUnlock = null;
+        if (typeof cb === "function") cb();
+      } else {
+        window.alert("❌ गलत पासवर्ड!");
       }
     }
-    function lockCashCalculator() {
+    async function unlockCashCalculator() {
+      await requestCashAmountsUnlock(ccPendingAfterUnlock);
+    }
+    function lockCashAmountsView() {
       sessionStorage.removeItem(CC_UNLOCK_SESSION);
-      var inp = document.getElementById("ccGatePassInput");
-      if (inp) inp.value = "";
-      document.getElementById("ccGateOverlay").style.display = "flex";
+      showSavedCashPanel = false;
+      expandedCashEntryId = null;
+      recomputeCashCalculatorTotal();
+      renderSavedCashEntries();
     }
-    if (sessionStorage.getItem(CC_UNLOCK_SESSION) === "1") {
-      document.addEventListener("DOMContentLoaded", function () {
-        var g = document.getElementById("ccGateOverlay");
-        if (g) g.style.display = "none";
-      });
-    }
+
 
     function escapeHtmlSafe(str) {
       return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -486,9 +505,10 @@
       var cashSum = 0, totalNotes = 0;
       CC_DENOMS.forEach(function (d) { var c = parseInt(ccCounts[d] || 0, 10) || 0; totalNotes += c; cashSum += (c * d); });
       var upiVal = parseFloat((document.getElementById("ccUpiAmountInput") || {}).value || 0) || 0;
-      document.getElementById("ccGrandTotalDisplay").innerText = "₹" + (cashSum + upiVal).toLocaleString("en-IN");
-      document.getElementById("ccTotalNotesCount").innerText = String(totalNotes);
-      document.getElementById("ccUpiSummaryLabel").innerText = "₹" + upiVal.toLocaleString("en-IN");
+      var unlocked = isAmountsUnlocked();
+      document.getElementById("ccGrandTotalDisplay").innerText = unlocked ? ("₹" + (cashSum + upiVal).toLocaleString("en-IN")) : "🔒 देखें";
+      document.getElementById("ccTotalNotesCount").innerText = unlocked ? String(totalNotes) : "•";
+      document.getElementById("ccUpiSummaryLabel").innerText = unlocked ? ("₹" + upiVal.toLocaleString("en-IN")) : "🔒";
     }
 
     function onCashReceiptFilesPicked(inp) {
@@ -595,7 +615,15 @@
       resetLiveCashCalc();
     }
 
-    function toggleCashEntryDetail(id) { expandedCashEntryId = (String(expandedCashEntryId) === String(id)) ? null : String(id); renderSavedCashEntries(); }
+    function toggleCashEntryDetail(id) {
+      var target = String(id);
+      if (String(expandedCashEntryId) !== target && !isAmountsUnlocked()) {
+        requestCashAmountsUnlock(function () { expandedCashEntryId = target; renderSavedCashEntries(); });
+        return;
+      }
+      expandedCashEntryId = (String(expandedCashEntryId) === target) ? null : target;
+      renderSavedCashEntries();
+    }
 
     function confirmTwoFactorDelete(promptTitle) {
       if (!window.confirm(promptTitle + "\n\nक्या आप वाकई इसे हटाना चाहते हैं?")) return false;
@@ -643,14 +671,26 @@
       if (String(expandedCashEntryId) === String(id)) expandedCashEntryId = null;
       renderSavedCashEntries();
     }
-    function toggleShowSavedCashPanel() { showSavedCashPanel = !showSavedCashPanel; renderSavedCashEntries(); }
+    function toggleShowSavedCashPanel() {
+      if (!showSavedCashPanel && !isAmountsUnlocked()) {
+        requestCashAmountsUnlock(function () { showSavedCashPanel = true; renderSavedCashEntries(); });
+        return;
+      }
+      showSavedCashPanel = !showSavedCashPanel;
+      renderSavedCashEntries();
+    }
     function toggleCashDateGroup(dk) { expandedCashDateKey = (expandedCashDateKey === dk) ? null : dk; renderSavedCashEntries(); }
     function extractEntryDateKey(s) { var m = String(s || "").match(/(\d{1,2}\/\d{1,2}\/\d{4})/); return m ? m[1] : "अन्य तारीख"; }
     function updateDayCashSummaryBar(list) {
+      var el = document.getElementById("ccDaySummaryTotals");
+      if (!el) return;
+      if (!isAmountsUnlocked()) {
+        el.innerText = "🔒 पासवर्ड डालकर देखें";
+        return;
+      }
       var cash = 0, upi = 0, all = 0;
       (list || []).forEach(function (it) { cash += parseFloat(it.cashAmount || 0) || 0; upi += parseFloat(it.upiAmount || 0) || 0; all += parseFloat(it.totalAmount || 0) || 0; });
-      var el = document.getElementById("ccDaySummaryTotals");
-      if (el) el.innerText = "कैश ₹" + cash.toLocaleString("en-IN") + " • UPI ₹" + upi.toLocaleString("en-IN") + " • कुल ₹" + all.toLocaleString("en-IN");
+      el.innerText = "कैश ₹" + cash.toLocaleString("en-IN") + " • UPI ₹" + upi.toLocaleString("en-IN") + " • कुल ₹" + all.toLocaleString("en-IN");
     }
 
     function renderSavedCashEntries() {
@@ -659,8 +699,9 @@
       updateDayCashSummaryBar(list);
       if (!list.length) { box.innerHTML = ""; return; }
       var btnHtml = '<button type="button" id="ccToggleSavedBtn" style="width:100%;background:#eff6ff;color:#1e3a8a;border:1.5px solid #93c5fd;border-radius:11px;padding:10px 12px;font-size:13px;font-weight:900;cursor:pointer;display:flex;justify-content:space-between;"><span>📋 सेव एंट्री देखें (' + list.length + ')</span><span>' + (showSavedCashPanel ? '▾ छुपाएं' : '▸ खोलें') + '</span></button>';
-      if (!showSavedCashPanel) {
-        box.innerHTML = btnHtml;
+      if (!showSavedCashPanel || !isAmountsUnlocked()) {
+        showSavedCashPanel = false;
+        box.innerHTML = '<button type="button" id="ccToggleSavedBtn" style="width:100%;background:#eff6ff;color:#1e3a8a;border:1.5px solid #93c5fd;border-radius:11px;padding:10px 12px;font-size:13px;font-weight:900;cursor:pointer;display:flex;justify-content:space-between;"><span>🔒 सेव एंट्री देखें (' + list.length + ')</span><span>▸ पासवर्ड</span></button>';
         document.getElementById("ccToggleSavedBtn").onclick = toggleShowSavedCashPanel;
         return;
       }
