@@ -130,6 +130,26 @@
       background: #0f172a; border-color: #38bdf8; color: #e0f2fe;
     }
 
+
+    .undo-ring-wrap {
+      position: relative; width: 42px; height: 42px; display: inline-flex;
+      align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    }
+    .undo-ring-svg { width: 42px; height: 42px; transform: rotate(-90deg); }
+    .undo-ring-bg { fill: none; stroke: #fee2e2; stroke-width: 4; }
+    .undo-ring-fg {
+      fill: none; stroke: #dc2626; stroke-width: 4; stroke-linecap: round;
+      stroke-dasharray: 113.1; stroke-dashoffset: 113.1;
+      animation: ccUndoFill 3s linear forwards;
+    }
+    @keyframes ccUndoFill {
+      from { stroke-dashoffset: 113.1; }
+      to { stroke-dashoffset: 0; }
+    }
+    .undo-ring-x {
+      position: absolute; font-size: 16px; font-weight: 900; color: #dc2626; line-height: 1;
+    }
+
     #ccToastBanner {
       position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px);
       background: #059669; color: #fff; font-weight: 900; font-size: 13.5px;
@@ -237,10 +257,19 @@
 
       <div id="ccLastSavedShareBox" style="display:none;margin-top:12px;background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;padding:10px 12px;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
         <div>
-          <div style="font-size:12px;font-weight:900;color:#166534;">✅ आखिरी एंट्री सेव हो गई</div>
+          <div id="ccLastSavedTitle" style="font-size:12px;font-weight:900;color:#166534;">✅ आखिरी एंट्री सेव हो गई</div>
           <div id="ccLastSavedReceiptMeta" style="font-size:11.5px;color:#15803d;font-weight:800;"></div>
         </div>
-        <button type="button" id="ccLastSavedShareBtn" class="icon-action-btn" style="background:#16a34a;color:#fff;padding:8px 12px;">📤 WhatsApp Share (No PIN)</button>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div id="ccUndoRingBtn" class="undo-ring-wrap" title="3 सेकंड के अंदर गलत एंट्री हटाएं" style="display:none;">
+            <svg class="undo-ring-svg" viewBox="0 0 42 42">
+              <circle class="undo-ring-bg" cx="21" cy="21" r="18"></circle>
+              <circle id="ccUndoRingCircle" class="undo-ring-fg" cx="21" cy="21" r="18"></circle>
+            </svg>
+            <span class="undo-ring-x">✕</span>
+          </div>
+          <button type="button" id="ccLastSavedShareBtn" class="icon-action-btn" style="display:none;background:#16a34a;color:#fff;padding:8px 12px;">📤 WhatsApp Share (No PIN)</button>
+        </div>
       </div>
 
       <div style="margin-top:12px;display:flex;gap:6px;align-items:center;">
@@ -664,15 +693,59 @@
       var tail = String((it && it.id) || "").split("_")[1] || "0";
       return String(tail.slice(-3) || "1");
     }
+    var ccUndoTimerHandle = null;
+    function getDynamicAdminDeleteCode() {
+      var d = new Date();
+      var dateKey = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      var salt = "VK#AKB$99054@DEL!" + dateKey;
+      var h = 2166136261;
+      for (var i = 0; i < salt.length; i++) {
+        h ^= salt.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      var code = Math.abs(h) % 900000 + 100000;
+      return String(code);
+    }
+    function cancelRecentMisEntry(entryId) {
+      if (ccUndoTimerHandle) { clearTimeout(ccUndoTimerHandle); ccUndoTimerHandle = null; }
+      var nextList = getSavedCashEntries().filter(function (x) { return String(x.id) !== String(entryId); });
+      saveLocalCashEntries(nextList);
+      autoBackupAndBroadcastCashList(nextList);
+      var box = document.getElementById("ccLastSavedShareBox");
+      if (box) box.style.display = "none";
+      renderSavedCashEntries();
+      triggerCashHaptic();
+      showCashToast("गलत एंट्री हटाई गई ✕");
+    }
     function showLastSavedShareStrip(entry) {
       var box = document.getElementById("ccLastSavedShareBox");
+      var title = document.getElementById("ccLastSavedTitle");
       var meta = document.getElementById("ccLastSavedReceiptMeta");
       var btn = document.getElementById("ccLastSavedShareBtn");
+      var ring = document.getElementById("ccUndoRingBtn");
       if (!box || !meta || !btn || !entry) return;
+      if (ccUndoTimerHandle) { clearTimeout(ccUndoTimerHandle); ccUndoTimerHandle = null; }
       var rno = getEntryReceiptNo(entry);
       meta.innerText = "Receipt No: #" + rno + " • ₹" + Number(entry.totalAmount || 0).toLocaleString("en-IN");
       btn.onclick = function () { shareSingleEntryWhatsApp(entry); };
+      if (title) title.innerText = "⏳ 3 सेकंड के अंदर गलत एंट्री हटा सकते हैं";
+      btn.style.display = "none";
+      if (ring) {
+        var oldCircle = document.getElementById("ccUndoRingCircle");
+        if (oldCircle) {
+          var newCircle = oldCircle.cloneNode(true);
+          oldCircle.parentNode.replaceChild(newCircle, oldCircle);
+        }
+        ring.style.display = "inline-flex";
+        ring.onclick = function () { cancelRecentMisEntry(entry.id); };
+      }
       box.style.display = "flex";
+      ccUndoTimerHandle = setTimeout(function () {
+        ccUndoTimerHandle = null;
+        if (ring) ring.style.display = "none";
+        if (title) title.innerText = "✅ आखिरी एंट्री सेव हो गई";
+        btn.style.display = "inline-flex";
+      }, 3000);
     }
     function findEntryByUniqueNumber() {
       var inp = document.getElementById("ccFindReceiptInput");
@@ -878,10 +951,10 @@
 
     function deleteSavedCashEntry(id, e) {
       if (e) e.stopPropagation();
-      var entered = window.prompt("🔐 एंट्री हटाने के लिए PIN दर्ज करें:");
+      var entered = window.prompt("🔐 3 सेकंड बाद एंट्री हटाने के लिए आज का Dynamic Admin Delete Code दर्ज करें:");
       if (entered === null) return;
-      if (String(entered || "").trim() !== getActiveCashPass()) {
-        alert("❌ गलत PIN! एंट्री नहीं हटाई गई।");
+      if (String(entered || "").trim() !== getDynamicAdminDeleteCode()) {
+        alert("❌ गलत Admin Delete Code! एंट्री नहीं हटाई गई।");
         return;
       }
       var list = getSavedCashEntries();
@@ -951,12 +1024,38 @@
       var allMedia = []
         .concat(Array.isArray(it.depositorPhotos) ? it.depositorPhotos : [])
         .concat(Array.isArray(it.receipts) ? it.receipts : []);
-      var links = allMedia.map(function (m) { return (m && (m.url || m.dataUrl)) ? (m.url || m.dataUrl) : ""; }).filter(Boolean);
-      var hasReceipt = links.length > 0;
+      var imgSrcs = allMedia.filter(function (m) {
+        if (!m) return false;
+        var s = String(m.url || m.dataUrl || "");
+        var isImg = String(m.mime || "").startsWith("image/") || s.startsWith("data:image/");
+        return s && isImg;
+      }).map(function (m) { return m.url || m.dataUrl; });
 
-      var lineCount = 5 + noteRows.length + (hasName ? 1 : 0) + (upiVal > 0 ? 1 : 0) + (hasReceipt ? (links.length + 1) : 0);
-      var h = Math.max(540, 160 + lineCount * 36);
+      var loadedMedia = (await Promise.all(imgSrcs.map(function (src) {
+        return new Promise(function (resolve) {
+          var im = new Image();
+          im.crossOrigin = "anonymous";
+          im.onload = function () { resolve(im); };
+          im.onerror = function () { resolve(null); };
+          im.src = src;
+        });
+      }))).filter(Boolean);
+
       var w = 720;
+      var textHeight = 160 + (5 + noteRows.length + (hasName ? 1 : 0) + (upiVal > 0 ? 1 : 0)) * 36;
+      var mediaDrawMeta = [];
+      var mediaTotalH = 0;
+      var maxImgW = w - 64;
+      loadedMedia.forEach(function (im) {
+        var scale = Math.min(1, maxImgW / Math.max(1, im.width));
+        var dw = Math.round(im.width * scale);
+        var dh = Math.min(460, Math.round(im.height * scale));
+        mediaDrawMeta.push({ img: im, dw: dw, dh: dh });
+        mediaTotalH += dh + 22;
+      });
+      if (mediaDrawMeta.length) mediaTotalH += 46;
+
+      var h = Math.max(540, textHeight + mediaTotalH + 24);
       var canvas = document.createElement("canvas");
       canvas.width = w; canvas.height = h;
       var ctx = canvas.getContext("2d");
@@ -976,10 +1075,13 @@
       ctx.fillStyle = "#0d6efd";
       ctx.fillRect(0, 0, w, 92);
       ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 30px sans-serif";
-      ctx.fillText("वसुधा केंद्र — कैश रसीद", 32, 56);
+      ctx.textAlign = "left";
+      ctx.font = "bold 28px sans-serif";
+      ctx.fillText("वसुधा केंद्र — कैश रसीद", 28, 56);
+      ctx.textAlign = "right";
       ctx.font = "bold 22px sans-serif";
-      ctx.fillText("#" + rno, w - 120, 56);
+      ctx.fillText("#" + rno, w - 28, 56);
+      ctx.textAlign = "left";
 
       var y = 140;
       ctx.fillStyle = "#0f172a";
@@ -1009,14 +1111,20 @@
         ctx.fillStyle = "#15803d";
         ctx.fillText("UPI: ₹" + upiVal.toLocaleString("en-IN"), 48, y); y += 36;
       }
-      if (hasReceipt) {
+      if (mediaDrawMeta.length) {
+        y += 10;
         ctx.fillStyle = "#0f172a";
         ctx.font = "bold 20px sans-serif";
-        ctx.fillText("संलग्न रसीद लिंक:", 32, y); y += 32;
-        ctx.font = "16px sans-serif";
-        ctx.fillStyle = "#2563eb";
-        links.forEach(function (u, idx) {
-          ctx.fillText((idx + 1) + ". " + String(u).slice(0, 68), 48, y); y += 28;
+        ctx.fillText("संलग्न रसीद फोटो:", 32, y); y += 22;
+        mediaDrawMeta.forEach(function (m) {
+          var dx = Math.round((w - m.dw) / 2);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(dx - 3, y - 3, m.dw + 6, m.dh + 6);
+          ctx.strokeStyle = "#cbd5e1";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(dx - 3, y - 3, m.dw + 6, m.dh + 6);
+          ctx.drawImage(m.img, dx, y, m.dw, m.dh);
+          y += m.dh + 22;
         });
       }
 
