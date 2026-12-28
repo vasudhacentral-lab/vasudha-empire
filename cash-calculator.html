@@ -250,6 +250,20 @@
         <button type="button" onclick="saveLiveCashEntry()" style="width:100%;background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;border-radius:12px;padding:12px;font-size:14.5px;font-weight:950;cursor:pointer;box-shadow:0 6px 16px rgba(16,185,129,0.28);">💾 कैश एंट्री सेव करें</button>
       </div>
 
+      <div id="ccLastSavedShareBox" style="display:none;margin-top:12px;background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;padding:10px 12px;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:12px;font-weight:900;color:#166534;">✅ आखिरी एंट्री सेव हो गई</div>
+          <div id="ccLastSavedReceiptMeta" style="font-size:11.5px;color:#15803d;font-weight:800;"></div>
+        </div>
+        <button type="button" id="ccLastSavedShareBtn" class="icon-action-btn" style="background:#16a34a;color:#fff;padding:8px 12px;">📤 WhatsApp Share (No PIN)</button>
+      </div>
+
+      <div style="margin-top:12px;display:flex;gap:6px;align-items:center;">
+        <input type="text" id="ccFindReceiptInput" placeholder="Unique Number से खोजें (जैसे VK-1001)" onkeydown="if(event.key==='Enter')findEntryByUniqueNumber();" style="flex:1;padding:9px 11px;font-size:13.5px;">
+        <button type="button" class="icon-action-btn btn-gal" onclick="findEntryByUniqueNumber()" style="padding:9px 12px;">🔍 खोजें</button>
+      </div>
+      <div id="ccFindReceiptResult" style="margin-top:8px;"></div>
+
       <div id="ccSavedEntriesBox" style="margin-top:14px;"></div>
     </div>
   </div>
@@ -664,6 +678,67 @@
       renderCashCalculatorRows();
     }
 
+    function generateUniqueReceiptNo(list) {
+      var seq = (Array.isArray(list) ? list.length : 0) + 1;
+      try {
+        var lastSeq = parseInt(localStorage.getItem("vasudha_cash_seq_v1") || "1000", 10) || 1000;
+        seq = Math.max(lastSeq + 1, 1001);
+        localStorage.setItem("vasudha_cash_seq_v1", String(seq));
+      } catch (e) {}
+      var d = new Date();
+      var yy = String(d.getFullYear()).slice(-2);
+      var mm = String(d.getMonth() + 1).padStart(2, "0");
+      var dd = String(d.getDate()).padStart(2, "0");
+      return "VK-" + yy + mm + dd + "-" + seq;
+    }
+    function getEntryReceiptNo(it) {
+      if (it && it.receiptNo) return String(it.receiptNo);
+      var tail = String((it && it.id) || "").split("_")[1] || "0000";
+      return "VK-" + tail.slice(-6);
+    }
+    function showLastSavedShareStrip(entry) {
+      var box = document.getElementById("ccLastSavedShareBox");
+      var meta = document.getElementById("ccLastSavedReceiptMeta");
+      var btn = document.getElementById("ccLastSavedShareBtn");
+      if (!box || !meta || !btn || !entry) return;
+      var rno = getEntryReceiptNo(entry);
+      meta.innerText = "Receipt No: " + rno + " • ₹" + Number(entry.totalAmount || 0).toLocaleString("en-IN");
+      btn.onclick = function () { shareSingleEntryWhatsApp(entry); };
+      box.style.display = "flex";
+    }
+    function findEntryByUniqueNumber() {
+      var inp = document.getElementById("ccFindReceiptInput");
+      var resBox = document.getElementById("ccFindReceiptResult");
+      if (!inp || !resBox) return;
+      var q = String(inp.value || "").trim().toUpperCase();
+      if (!q) { resBox.innerHTML = ""; return; }
+      var list = getSavedCashEntries();
+      var found = list.find(function (it) {
+        return getEntryReceiptNo(it).toUpperCase() === q || getEntryReceiptNo(it).toUpperCase().indexOf(q) !== -1;
+      });
+      if (!found) {
+        resBox.innerHTML = '<div style="background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c;border-radius:10px;padding:8px 10px;font-size:12.5px;font-weight:800;">❌ "' + escapeHtmlSafe(q) + '" से कोई रसीद नहीं मिली।</div>';
+        return;
+      }
+      var rno = getEntryReceiptNo(found);
+      var wrap = document.createElement("div");
+      wrap.style.cssText = "background:#eff6ff;border:1.5px solid #93c5fd;border-radius:12px;padding:10px;color:#0f172a;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;";
+      wrap.innerHTML = '<div>' +
+        '<div style="font-size:13px;font-weight:900;color:#1e3a8a;">🧾 ' + escapeHtmlSafe(rno) + ' — ' + escapeHtmlSafe(found.depositor || "अनाम जमाकर्ता") + '</div>' +
+        '<div style="font-size:11.5px;color:#475569;font-weight:700;">' + escapeHtmlSafe(found.savedAt || "") + ' • 🔒 सुरक्षित (Edit बंद)</div>' +
+      '</div>';
+      var shareB = document.createElement("button");
+      shareB.type = "button";
+      shareB.className = "icon-action-btn";
+      shareB.style.cssText = "background:#16a34a;color:#fff;padding:7px 10px;";
+      shareB.textContent = "📤 Share";
+      shareB.onclick = function () { shareSingleEntryWhatsApp(found); };
+      wrap.appendChild(shareB);
+      resBox.innerHTML = "";
+      resBox.appendChild(wrap);
+      triggerCashHaptic();
+    }
+
     function getSavedCashEntries() {
       try { var arr = JSON.parse(localStorage.getItem(CC_SAVED_KEY) || "[]"); return Array.isArray(arr) ? arr : []; } catch (e) { return []; }
     }
@@ -793,18 +868,23 @@
       var grandTotal = cashSum + upiVal;
       if (!depName && grandTotal <= 0) { alert("कृपया जमाकर्ता का नाम या नोट/UPI राशि दर्ज करें!"); return; }
       var list = getSavedCashEntries();
-      list.unshift({
+      var uniqNo = generateUniqueReceiptNo(list);
+      var newEntry = {
         id: "cc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+        receiptNo: uniqNo,
         depositor: depName || "अनाम जमाकर्ता",
         totalAmount: grandTotal, cashAmount: cashSum, upiAmount: upiVal, totalNotes: totalNotes,
         breakdown: breakdown, receipts: ccStagedReceipts.slice(), depositorPhotos: ccDepositorPhotos.slice(),
-        savedAt: new Date().toLocaleString("hi-IN")
-      });
+        savedAt: new Date().toLocaleString("hi-IN"),
+        lockedReceipt: true
+      };
+      list.unshift(newEntry);
       saveLocalCashEntries(list);
       uploadEntryReceiptsToR2(list);
       resetLiveCashCalc();
+      showLastSavedShareStrip(newEntry);
       triggerCashHaptic();
-      showCashToast("Saved ✓");
+      showCashToast("Saved ✓ " + uniqNo);
     }
 
     function toggleCashEntryDetail(id) {
@@ -852,7 +932,12 @@
 
     function deleteSavedCashEntry(id, e) {
       if (e) e.stopPropagation();
-      if (!isAdminLoggedInNow()) { alert("एंट्री केवल Admin Login द्वारा ही हटाई जा सकती है।"); return; }
+      var entered = window.prompt("🔐 एंट्री हटाने के लिए PIN दर्ज करें:");
+      if (entered === null) return;
+      if (String(entered || "").trim() !== getActiveCashPass()) {
+        alert("❌ गलत PIN! एंट्री नहीं हटाई गई।");
+        return;
+      }
       var list = getSavedCashEntries();
       var found = list.find(function (x) { return String(x.id) === String(id); });
       var label = (found && found.depositor) ? found.depositor : "यह एंट्री";
@@ -892,6 +977,7 @@
       var totalAmt = Number(it.totalAmount || 0).toLocaleString("en-IN");
       var dt = it.savedAt || "";
       var lines = [
+        "Receipt No: " + getEntryReceiptNo(it),
         "Vasudha Kendra par jama ki gayi rashi: ₹" + totalAmt,
         "Naam: " + depName,
         "Date & Time: " + dt,
@@ -1014,7 +1100,7 @@
             headRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;cursor:pointer;gap:6px;";
             var leftInfo = document.createElement("div");
             leftInfo.style.flex = "1";
-            leftInfo.innerHTML = '<div style="font-size:13.5px;font-weight:900;">👤 <span class="cc-name-click">' + escapeHtmlSafe(it.depositor) + '</span> — <span class="cc-amt-click" style="color:#15803d;text-decoration:underline;">₹' + Number(it.totalAmount || 0).toLocaleString("en-IN") + '</span></div>' +
+            leftInfo.innerHTML = '<div style="font-size:11px;font-weight:900;color:#2563eb;margin-bottom:2px;">🧾 ' + escapeHtmlSafe(getEntryReceiptNo(it)) + ' • 🔒 Non-Editable</div><div style="font-size:13.5px;font-weight:900;">👤 <span class="cc-name-click">' + escapeHtmlSafe(it.depositor) + '</span> — <span class="cc-amt-click" style="color:#15803d;text-decoration:underline;">₹' + Number(it.totalAmount || 0).toLocaleString("en-IN") + '</span></div>' +
               '<div style="font-size:11px;color:#64748b;font-weight:700;">नोट/सिक्के: ' + (it.totalNotes || 0) + ' • ' + escapeHtmlSafe(it.savedAt || "") + '</div>';
             leftInfo.onclick = function () { toggleCashEntryDetail(sid); };
             headRow.appendChild(leftInfo);
@@ -1073,7 +1159,7 @@
                 detail.appendChild(sec);
               };
               addMediaSection("📸 Depositor Uploads", depPhotos, false);
-              addMediaSection("📲 UPI Camera / Receipts", upiPhotos, true);
+              addMediaSection("📲 UPI Camera / Receipts (Locked)", upiPhotos, false);
 
               var proofBox = document.createElement("div");
               proofBox.style.cssText = "margin-top:9px;padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;";
