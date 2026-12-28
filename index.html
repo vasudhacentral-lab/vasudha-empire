@@ -460,6 +460,7 @@
             <div style="display:flex;gap:5px;flex-wrap:wrap">
               <button type="button" onclick="openAdminNotePasswordResetModal()" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer">🔑 NOTE Password</button>
               <button type="button" onclick="openAdminCashPasswordResetModal()" style="background:#dbeafe;color:#1e3a8a;border:1px solid #60a5fa;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer">💵 Cash Pass Reset</button>
+              <button type="button" onclick="showTodayCashDeleteCodeAdmin()" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer">🔐 Delete Code</button>
               <button type="button" onclick="fetchLiveDeskOrders()" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer">🔄 Refresh</button>
               <button type="button" onclick="logoutAdminDesk()" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer">🚪 LOGOUT</button>
             </div>
@@ -3449,6 +3450,21 @@ async function syncCashCalculatorPassCloud(newPass) {
       })
     });
   } catch (e) {}
+}
+
+
+function showTodayCashDeleteCodeAdmin() {
+  if (!isAdminLoggedIn) { alert("कृपया पहले Admin Login करें।"); return; }
+  var d = new Date();
+  var dateKey = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  var salt = "VK#AKB$99054@DEL!" + dateKey;
+  var h = 2166136261;
+  for (var i = 0; i < salt.length; i++) {
+    h ^= salt.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  var code = String(Math.abs(h) % 900000 + 100000);
+  alert("🔐 आज (" + dateKey + ") का Dynamic Admin Delete Code:\n\n" + code + "\n\n(यह कोड किसी को न बताएं)");
 }
 
 function openAdminCashPasswordResetModal() {
