@@ -190,7 +190,7 @@
       <div style="font-size:36px;margin-bottom:6px;">🔐</div>
       <h2 style="margin:0 0 4px;font-size:19px;font-weight:900;">Cash Calculator Lock</h2>
       <p style="margin:0 0 14px;font-size:12.5px;color:#64748b;">प्रवेश के लिए पासवर्ड दर्ज करें</p>
-      <input type="password" id="ccGatePassInput" placeholder="Password दर्ज करें" onkeydown="if(event.key==='Enter')unlockCashCalculator();" style="margin-bottom:10px;text-align:center;">
+      <input type="password" id="ccGatePassInput" inputmode="numeric" pattern="[0-9]*" placeholder="PIN दर्ज करें" onkeydown="if(event.key==='Enter')unlockCashCalculator();" style="margin-bottom:10px;text-align:center;">
       <div id="ccGateErr" style="display:none;color:#dc2626;font-size:12px;font-weight:800;margin-bottom:8px;">❌ गलत पासवर्ड!</div>
       <button type="button" onclick="unlockCashCalculator()" style="width:100%;background:linear-gradient(135deg,#0d6efd,#4f46e5);color:#fff;border:none;border-radius:12px;padding:12px;font-size:14.5px;font-weight:900;cursor:pointer;">🔓 Unlock Cash Calculator</button>
       <a href="index.html" style="display:inline-block;margin-top:12px;font-size:12px;font-weight:800;color:#475569;text-decoration:none;">← वापस मुख्य पोर्टल</a>
@@ -281,6 +281,21 @@
     </div>
   </div>
 
+    <!-- Numeric PIN Unlock Modal -->
+  <div id="ccPinModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.75);z-index:100002;align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this)closeCcPinModal()">
+    <div style="width:100%;max-width:340px;background:#fff;border-radius:18px;padding:20px;box-shadow:0 20px 45px rgba(0,0,0,0.35);text-align:center;color:#0f172a;">
+      <div style="font-size:30px;margin-bottom:6px;">🔐</div>
+      <h3 style="margin:0 0 6px;font-size:17px;font-weight:900;">PIN दर्ज करें</h3>
+      <p style="margin:0 0 12px;font-size:12px;color:#64748b;">राशि और दैनिक लेन-देन देखने के लिए PIN डालें</p>
+      <input type="password" id="ccPinModalInput" inputmode="numeric" pattern="[0-9]*" placeholder="•••••" autocomplete="one-time-code" onkeydown="if(event.key==='Enter')submitCcPinModal();" style="text-align:center;font-size:22px;letter-spacing:6px;margin-bottom:10px;">
+      <div id="ccPinModalErr" style="display:none;color:#dc2626;font-size:12px;font-weight:800;margin-bottom:8px;">❌ गलत PIN!</div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" onclick="closeCcPinModal()" style="flex:0.45;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font-size:13px;font-weight:800;cursor:pointer;">रद्द करें</button>
+        <button type="button" onclick="submitCcPinModal()" style="flex:1;background:linear-gradient(135deg,#0d6efd,#4f46e5);color:#fff;border:none;border-radius:10px;padding:10px;font-size:13.5px;font-weight:900;cursor:pointer;">🔓 Unlock</button>
+      </div>
+    </div>
+  </div>
+
   <div id="ccToastBanner">Saved ✓</div>
 
   <script>
@@ -345,17 +360,18 @@
     function isAmountsUnlocked() {
       return sessionStorage.getItem(CC_UNLOCK_SESSION) === "1";
     }
-    async function requestCashAmountsUnlock(afterUnlockFn) {
-      if (isAmountsUnlocked()) {
-        if (typeof afterUnlockFn === "function") afterUnlockFn();
-        return;
-      }
-      ccPendingAfterUnlock = afterUnlockFn || null;
-      var typed = window.prompt("🔒 राशि और दैनिक लेन-देन देखने के लिए पासवर्ड दर्ज करें:");
-      if (typed === null) return;
-      var val = String(typed || "").trim();
+    function closeCcPinModal() {
+      var m = document.getElementById("ccPinModal");
+      if (m) m.style.display = "none";
+      var err = document.getElementById("ccPinModalErr");
+      if (err) err.style.display = "none";
+    }
+    async function submitCcPinModal() {
+      var inp = document.getElementById("ccPinModalInput");
+      var err = document.getElementById("ccPinModalErr");
+      var val = String((inp && inp.value) || "").trim();
       if (!val) {
-        window.alert("❌ कृपया पासवर्ड दर्ज करें!");
+        if (err) { err.innerText = "❌ कृपया PIN दर्ज करें!"; err.style.display = "block"; }
         return;
       }
       if (val !== getActiveCashPass() && !ccUnlockBusy) {
@@ -365,14 +381,30 @@
       }
       if (val === getActiveCashPass()) {
         sessionStorage.setItem(CC_UNLOCK_SESSION, "1");
+        closeCcPinModal();
         recomputeCashCalculatorTotal();
         renderSavedCashEntries();
         var cb = ccPendingAfterUnlock;
         ccPendingAfterUnlock = null;
         if (typeof cb === "function") cb();
-      } else {
-        window.alert("❌ गलत पासवर्ड!");
+      } else if (err) {
+        err.innerText = "❌ गलत PIN!";
+        err.style.display = "block";
       }
+    }
+    async function requestCashAmountsUnlock(afterUnlockFn) {
+      if (isAmountsUnlocked()) {
+        if (typeof afterUnlockFn === "function") afterUnlockFn();
+        return;
+      }
+      ccPendingAfterUnlock = afterUnlockFn || null;
+      var m = document.getElementById("ccPinModal");
+      var inp = document.getElementById("ccPinModalInput");
+      var err = document.getElementById("ccPinModalErr");
+      if (err) err.style.display = "none";
+      if (inp) inp.value = "";
+      if (m) m.style.display = "flex";
+      setTimeout(function () { if (inp) inp.focus(); }, 100);
     }
     async function unlockCashCalculator() {
       await requestCashAmountsUnlock(ccPendingAfterUnlock);
@@ -540,15 +572,8 @@
         var cnt = parseInt(ccCounts[d] || 0, 10) || 0;
         var amt = cnt * d;
         var th = getDenomTheme(d);
-        var pills = (d === 500 || d === 100)
-          ? '<div class="quick-pills">' +
-              '<button type="button" class="q-pill" onclick="addCashDenomShortcut(' + d + ',5)">+5</button>' +
-              '<button type="button" class="q-pill" onclick="addCashDenomShortcut(' + d + ',10)">+10</button>' +
-              '<button type="button" class="q-pill" onclick="setCashDenomZero(' + d + ')">0</button>' +
-            '</div>'
-          : '';
         return '<div class="denom-row" style="background:' + th.bg + ';border-color:' + th.border + ';">' +
-          '<div><span class="denom-label" style="color:' + th.color + ';">₹' + d + '</span>' + pills + '</div>' +
+          '<div><span class="denom-label" style="color:' + th.color + ';">₹' + d + '</span></div>' +
           '<div style="display:flex;align-items:center;justify-content:center;gap:4px;">' +
             '<button type="button" onclick="stepCashDenom(' + d + ',-1)" style="width:28px;height:30px;border:1px solid #94a3b8;border-radius:8px;background:#fff;color:#0f172a;font-size:15px;font-weight:900;cursor:pointer;">−</button>' +
             '<input type="number" id="ccInp_' + d + '" min="0" inputmode="numeric" value="' + (cnt > 0 ? cnt : '') + '" placeholder="0" oninput="onCashDenomCountChange(' + d + ',this.value)" style="width:62px;text-align:center;padding:5px;font-size:15px;font-weight:900;">' +
@@ -860,6 +885,45 @@
       el.innerText = "कैश ₹" + cash.toLocaleString("en-IN") + " • UPI ₹" + upi.toLocaleString("en-IN") + " • कुल ₹" + all.toLocaleString("en-IN");
     }
 
+    function shareSingleEntryWhatsApp(it) {
+      if (!it) return;
+      triggerCashHaptic();
+      var depName = it.depositor || "अनाम जमाकर्ता";
+      var totalAmt = Number(it.totalAmount || 0).toLocaleString("en-IN");
+      var dt = it.savedAt || "";
+      var lines = [
+        "Vasudha Kendra par jama ki gayi rashi: ₹" + totalAmt,
+        "Naam: " + depName,
+        "Date & Time: " + dt,
+        "",
+        "Note Breakdown:"
+      ];
+      var bMap = it.breakdown || {};
+      var hasNotes = false;
+      CC_DENOMS.forEach(function (d) {
+        var c = parseInt(bMap[d] || 0, 10) || 0;
+        if (c > 0) {
+          lines.push("₹" + d + " × " + c + " = ₹" + (d * c).toLocaleString("en-IN"));
+          hasNotes = true;
+        }
+      });
+      if (!hasNotes) lines.push("Koi cash note nahi");
+      if (parseFloat(it.upiAmount || 0) > 0) {
+        lines.push("UPI: ₹" + Number(it.upiAmount).toLocaleString("en-IN"));
+      }
+      var allMedia = []
+        .concat(Array.isArray(it.depositorPhotos) ? it.depositorPhotos : [])
+        .concat(Array.isArray(it.receipts) ? it.receipts : []);
+      var links = allMedia.map(function (m) { return m && m.url ? m.url : ""; }).filter(Boolean);
+      if (links.length) {
+        lines.push("");
+        lines.push("Receipts:");
+        links.forEach(function (u, idx) { lines.push((idx + 1) + ". " + u); });
+      }
+      var msg = lines.join("\n");
+      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
+    }
+
     function shareDailyClosingSummaryWhatsApp(list) {
       var cash = 0, upi = 0, total = 0, denomTotals = {};
       CC_DENOMS.forEach(function (d) { denomTotals[d] = 0; });
@@ -1027,8 +1091,16 @@
               galProofBtn.textContent = "🖼️ Upload Receipt (Gallery)";
               galProofBtn.onclick = function (ev) { ev.stopPropagation(); openProofCaptureForEntry(sid, "gallery"); };
 
+              var waShareBtn = document.createElement("button");
+              waShareBtn.type = "button";
+              waShareBtn.className = "icon-action-btn";
+              waShareBtn.style.cssText = "background:#16a34a;color:#fff;padding:7px 10px;";
+              waShareBtn.textContent = "📤 WhatsApp Share";
+              waShareBtn.onclick = function (ev) { ev.stopPropagation(); shareSingleEntryWhatsApp(it); };
+
               proofBox.appendChild(camProofBtn);
               proofBox.appendChild(galProofBtn);
+              proofBox.appendChild(waShareBtn);
               detail.appendChild(proofBox);
               itemCard.appendChild(detail);
             }
