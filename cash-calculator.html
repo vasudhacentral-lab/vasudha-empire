@@ -6,11 +6,12 @@
   <title>CASH CALCULATOR</title>
   <meta name="theme-color" content="#0d6efd">
   <link rel="manifest" href="cash-manifest.json">
-  <link rel="apple-touch-icon" href="/cash-icon-192.png?v=4">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 128 128%27%3E%3Crect width=%27128%27 height=%27128%27 rx=%2728%27 fill=%27%230d6efd%27/%3E%3Ccircle cx=%2764%27 cy=%2764%27 r=%2748%27 fill=%27%23ffffff%27/%3E%3Ctext x=%2764%27 y=%2790%27 text-anchor=%27middle%27 font-size=%2772%27 font-weight=%27900%27 fill=%27%231d4ed8%27 font-family=%27Arial,sans-serif%27%3E%E2%82%B9%3C/text%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="/cash-icon-192.png">
+  <link rel="icon" type="image/png" href="/cash-icon-192.png">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    html, body { max-width: 100%; overflow-x: hidden; }
     body {
       background: radial-gradient(circle at top left, #dbeafe 0%, #eef2f6 48%, #e0e7ff 100%);
       margin: 0; padding: 0 0 32px; color: #0f172a; min-height: 100vh;
@@ -22,10 +23,10 @@
       box-shadow: 0 8px 24px rgba(37, 99, 235, 0.28);
     }
     .top-bar h1 { margin: 0; font-size: 18.5px; font-weight: 900; letter-spacing: 0.2px; }
-    .top-actions { display: flex; gap: 7px; align-items: center; }
+    .top-actions { display: flex; gap: 6px; align-items: center; }
     .back-link, .lock-btn {
       background: rgba(255,255,255,0.2); color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,0.35);
-      padding: 7px 11px; border-radius: 10px; font-size: 12px; font-weight: 800; cursor: pointer;
+      padding: 7px 10px; border-radius: 10px; font-size: 12px; font-weight: 800; cursor: pointer;
     }
     .wrap { max-width: 560px; margin: 16px auto 0; padding: 0 12px; }
     .card {
@@ -45,7 +46,6 @@
       padding: 9px 12px; font-size: 12.5px; font-weight: 900; margin-bottom: 12px;
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
     }
-    html, body { max-width: 100%; overflow-x: hidden; }
     .depositor-row {
       display: flex; gap: 6px; align-items: stretch; margin-bottom: 12px; flex-wrap: wrap;
     }
@@ -75,6 +75,14 @@
       text-align: right; font-size: 15px; font-weight: 950; font-variant-numeric: tabular-nums;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
+    .quick-pills {
+      display: inline-flex; gap: 4px; margin-top: 4px; flex-wrap: wrap;
+    }
+    .q-pill {
+      border: 1px solid rgba(15, 23, 42, 0.2); background: rgba(255, 255, 255, 0.88);
+      color: #0f172a; border-radius: 999px; padding: 2px 7px; font-size: 10.5px; font-weight: 900;
+      cursor: pointer;
+    }
     .upi-controls {
       display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
     }
@@ -82,7 +90,7 @@
     @media (max-width: 420px) {
       .card { padding: 12px; border-radius: 16px; }
       .top-bar h1 { font-size: 16px; }
-      .denom-row { grid-template-columns: 56px minmax(0, 1fr) 76px; gap: 4px; padding: 6px; }
+      .denom-row { grid-template-columns: 58px minmax(0, 1fr) 76px; gap: 4px; padding: 6px; }
       .denom-label { font-size: 15.5px; }
       .denom-amt { font-size: 13.5px; }
     }
@@ -107,17 +115,54 @@
       box-shadow: 0 8px 20px rgba(29, 78, 216, 0.25);
     }
 
-    /* Password Gate */
+    /* Dark Mode / High-Contrast Theme */
+    body.dark-mode {
+      background: radial-gradient(circle at top left, #0f172a 0%, #090d16 60%, #111827 100%);
+      color: #e2e8f0;
+    }
+    body.dark-mode .card {
+      background: rgba(15, 23, 42, 0.96); border-color: rgba(71, 85, 105, 0.45); color: #e2e8f0;
+    }
+    body.dark-mode input[type="text"],
+    body.dark-mode input[type="number"],
+    body.dark-mode input[type="password"] {
+      background: #0b1220; color: #f8fafc; border-color: #334155;
+    }
+    body.dark-mode .denom-card { background: #0b1220; border-color: #1e293b; }
+    body.dark-mode .summary-pill {
+      background: linear-gradient(135deg, #172554, #1e1b4b); border-color: #3b82f6; color: #dbeafe;
+    }
+    body.dark-mode .upi-box {
+      background: linear-gradient(135deg, #052e16, #064e3b); border-color: #10b981;
+    }
+    body.dark-mode .thumb-chip {
+      background: #0f172a; border-color: #38bdf8; color: #e0f2fe;
+    }
+    body.dark-mode .q-pill {
+      background: rgba(15, 23, 42, 0.85); color: #f8fafc; border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    /* Save Confirmation Toast */
+    #ccToastBanner {
+      position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px);
+      background: #059669; color: #fff; font-weight: 900; font-size: 13.5px;
+      padding: 10px 18px; border-radius: 999px; box-shadow: 0 10px 25px rgba(5, 150, 105, 0.35);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 100001;
+    }
+    #ccToastBanner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Password Gate (kept hidden at startup; password only for saved entries/summary) */
     #ccGateOverlay {
       position: fixed; inset: 0; background: linear-gradient(135deg, #0f172a, #1e3a8a);
-      z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 16px;
+      z-index: 99999; display: none; align-items: center; justify-content: center; padding: 16px;
     }
     .gate-card {
       width: 100%; max-width: 390px; background: #fff; border-radius: 20px; padding: 22px;
       box-shadow: 0 20px 45px rgba(0,0,0,0.35); text-align: center;
     }
 
-    /* Camera Modal */
+    /* Camera & Preview Modals */
     #ccCameraModal, #ccPreviewModal {
       display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.94);
       z-index: 100000; flex-direction: column; align-items: center; justify-content: center; padding: 12px;
@@ -140,7 +185,6 @@
   </style>
 </head>
 <body>
-  <!-- Password Gate (Default: 12345, synced with Admin NOTE password reset) -->
   <div id="ccGateOverlay" style="display:none !important;">
     <div class="gate-card">
       <div style="font-size:36px;margin-bottom:6px;">🔐</div>
@@ -156,6 +200,7 @@
   <div class="top-bar">
     <h1>💵 कैश कैलकुलेटर</h1>
     <div class="top-actions">
+      <button type="button" class="lock-btn" id="ccThemeBtn" onclick="toggleCashDarkMode()" title="Dark / Light Theme">🌙</button>
       <button type="button" class="lock-btn" onclick="lockCashAmountsView()">🔒 Lock</button>
       <a href="index.html" class="back-link">← पोर्टल</a>
     </div>
@@ -168,7 +213,7 @@
         <span id="ccDaySummaryTotals" onclick="requestCashAmountsUnlock(renderSavedCashEntries)" style="cursor:pointer;text-decoration:underline;">🔒 पासवर्ड डालकर देखें</span>
       </div>
 
-      <label style="display:block;font-size:12.5px;font-weight:900;color:#334155;margin-bottom:5px;">जमाकर्ता का नाम (Depositor Name) *</label>
+      <label style="display:block;font-size:12.5px;font-weight:900;color:inherit;margin-bottom:5px;">जमाकर्ता का नाम (Depositor Name) *</label>
       <div class="depositor-row">
         <input type="text" id="ccDepositorName" placeholder="जमाकर्ता का नाम लिखें..." oninput="persistCashCalcDraft()" style="flex:1;">
         <button type="button" class="icon-action-btn btn-cam" onclick="openLiveCameraForDepositor()" title="कैमरा खोलें">📸 Camera</button>
@@ -236,6 +281,8 @@
     </div>
   </div>
 
+  <div id="ccToastBanner">Saved ✓</div>
+
   <script>
     const BILLING_R2_WORKER_URL = "https://vasudha-r2-worker.vasudhacentral.workers.dev";
     const BILLING_R2_BUCKET = "vasudha-permanent";
@@ -255,6 +302,24 @@
     var ccCounts = {}, ccUpiAmount = 0, ccStagedReceipts = [], ccDepositorPhotos = [];
     var expandedCashEntryId = null, ccRealtimeChannel = null, showSavedCashPanel = false, expandedCashDateKey = null;
     var ccCamStream = null, ccCamTarget = "depositor", ccProofEntryId = null;
+
+    function triggerCashHaptic() {
+      try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
+    }
+    function showCashToast(msg) {
+      var el = document.getElementById("ccToastBanner");
+      if (!el) return;
+      el.innerText = msg || "Saved ✓";
+      el.classList.add("show");
+      clearTimeout(window.__ccToastTimer);
+      window.__ccToastTimer = setTimeout(function () { el.classList.remove("show"); }, 1800);
+    }
+    function toggleCashDarkMode() {
+      var isDark = document.body.classList.toggle("dark-mode");
+      try { localStorage.setItem("vasudha_cash_dark_v1", isDark ? "1" : "0"); } catch (e) {}
+      var btn = document.getElementById("ccThemeBtn");
+      if (btn) btn.innerText = isDark ? "☀️" : "🌙";
+    }
 
     function getActiveCashPass() {
       try {
@@ -319,7 +384,6 @@
       recomputeCashCalculatorTotal();
       renderSavedCashEntries();
     }
-
 
     function escapeHtmlSafe(str) {
       return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -425,15 +489,16 @@
       if (!box) return;
       box.innerHTML = ccDepositorPhotos.map(function (p, i) {
         var isImg = String(p.mime || "").startsWith("image/");
+        var src = p.url || p.dataUrl || "";
         return '<div class="thumb-chip" data-idx="' + i + '" data-kind="dep">' +
-          (isImg ? '<img src="' + p.dataUrl + '" alt="">' : '📄') +
+          (isImg ? '<img src="' + src + '" alt="">' : '📄') +
           '<span>' + escapeHtmlSafe(p.name) + '</span>' +
           '<button type="button" onclick="event.stopPropagation();removeDepositorPhoto(' + i + ')" style="background:none;border:none;color:#dc2626;font-weight:900;cursor:pointer;">✕</button>' +
         '</div>';
       }).join("");
       Array.prototype.forEach.call(box.querySelectorAll(".thumb-chip"), function (el) {
         var i = parseInt(el.getAttribute("data-idx"), 10);
-        el.onclick = function () { var item = ccDepositorPhotos[i]; if (item) openCcPreviewModal(item.dataUrl, item.name); };
+        el.onclick = function () { var item = ccDepositorPhotos[i]; if (item) openCcPreviewModal(item.url || item.dataUrl, item.name); };
       });
     }
 
@@ -475,8 +540,15 @@
         var cnt = parseInt(ccCounts[d] || 0, 10) || 0;
         var amt = cnt * d;
         var th = getDenomTheme(d);
+        var pills = (d === 500 || d === 100)
+          ? '<div class="quick-pills">' +
+              '<button type="button" class="q-pill" onclick="addCashDenomShortcut(' + d + ',5)">+5</button>' +
+              '<button type="button" class="q-pill" onclick="addCashDenomShortcut(' + d + ',10)">+10</button>' +
+              '<button type="button" class="q-pill" onclick="setCashDenomZero(' + d + ')">0</button>' +
+            '</div>'
+          : '';
         return '<div class="denom-row" style="background:' + th.bg + ';border-color:' + th.border + ';">' +
-          '<span class="denom-label" style="color:' + th.color + ';">₹' + d + '</span>' +
+          '<div><span class="denom-label" style="color:' + th.color + ';">₹' + d + '</span>' + pills + '</div>' +
           '<div style="display:flex;align-items:center;justify-content:center;gap:4px;">' +
             '<button type="button" onclick="stepCashDenom(' + d + ',-1)" style="width:28px;height:30px;border:1px solid #94a3b8;border-radius:8px;background:#fff;color:#0f172a;font-size:15px;font-weight:900;cursor:pointer;">−</button>' +
             '<input type="number" id="ccInp_' + d + '" min="0" inputmode="numeric" value="' + (cnt > 0 ? cnt : '') + '" placeholder="0" oninput="onCashDenomCountChange(' + d + ',this.value)" style="width:62px;text-align:center;padding:5px;font-size:15px;font-weight:900;">' +
@@ -491,7 +563,23 @@
       renderSavedCashEntries();
     }
 
+    function addCashDenomShortcut(denom, addCount) {
+      triggerCashHaptic();
+      var next = Math.max(0, (parseInt(ccCounts[denom] || 0, 10) || 0) + addCount);
+      ccCounts[denom] = next;
+      var inp = document.getElementById("ccInp_" + denom); if (inp) inp.value = next > 0 ? String(next) : "";
+      var rowEl = document.getElementById("ccRowAmt_" + denom); if (rowEl) rowEl.innerText = "₹" + (next * denom).toLocaleString("en-IN");
+      persistCashCalcDraft(); recomputeCashCalculatorTotal();
+    }
+    function setCashDenomZero(denom) {
+      triggerCashHaptic();
+      ccCounts[denom] = 0;
+      var inp = document.getElementById("ccInp_" + denom); if (inp) inp.value = "";
+      var rowEl = document.getElementById("ccRowAmt_" + denom); if (rowEl) rowEl.innerText = "₹0";
+      persistCashCalcDraft(); recomputeCashCalculatorTotal();
+    }
     function stepCashDenom(denom, delta) {
+      triggerCashHaptic();
       var next = Math.max(0, (parseInt(ccCounts[denom] || 0, 10) || 0) + delta);
       ccCounts[denom] = next;
       var inp = document.getElementById("ccInp_" + denom); if (inp) inp.value = next > 0 ? String(next) : "";
@@ -530,15 +618,16 @@
       var box = document.getElementById("ccAttachedReceiptsList"); if (!box) return;
       box.innerHTML = ccStagedReceipts.map(function (rc, idx) {
         var isImg = String(rc.mime || "").startsWith("image/");
+        var src = rc.url || rc.dataUrl || "";
         return '<div class="thumb-chip" data-idx="' + idx + '">' +
-          (isImg ? '<img src="' + rc.dataUrl + '" alt="">' : '📄') +
+          (isImg ? '<img src="' + src + '" alt="">' : '📄') +
           '<span>' + escapeHtmlSafe(rc.name) + '</span>' +
           '<button type="button" onclick="event.stopPropagation();removeCashStagedReceipt(' + idx + ')" style="background:none;border:none;color:#dc2626;font-weight:900;cursor:pointer;">✕</button>' +
         '</div>';
       }).join("");
       Array.prototype.forEach.call(box.querySelectorAll(".thumb-chip"), function (el) {
         var i = parseInt(el.getAttribute("data-idx"), 10);
-        el.onclick = function () { var item = ccStagedReceipts[i]; if (item) openCcPreviewModal(item.dataUrl, item.name); };
+        el.onclick = function () { var item = ccStagedReceipts[i]; if (item) openCcPreviewModal(item.url || item.dataUrl, item.name); };
       });
     }
 
@@ -555,6 +644,57 @@
     }
     function saveLocalCashEntries(list) {
       try { localStorage.setItem(CC_SAVED_KEY, JSON.stringify((list || []).slice(0, 60))); } catch (e) {}
+    }
+
+    async function uploadEntryReceiptsToR2(list) {
+      if (!navigator.onLine) { autoBackupAndBroadcastCashList(list); return; }
+      try {
+        var updated = false;
+        var nextList = await Promise.all((list || []).map(async function (entry) {
+          var recs = Array.isArray(entry.receipts) ? entry.receipts.slice() : [];
+          var deps = Array.isArray(entry.depositorPhotos) ? entry.depositorPhotos.slice() : [];
+          var changedEntry = false;
+          for (var i = 0; i < recs.length; i++) {
+            var rc = recs[i];
+            if (rc && rc.dataUrl && !rc.url && String(rc.dataUrl).startsWith("data:")) {
+              try {
+                var key = "cash-receipts/" + entry.id + "_r" + i + "_" + (rc.name || "receipt.jpg");
+                var res = await fetch(BILLING_R2_WORKER_URL + "/upload", {
+                  method: "POST", headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ bucket: BILLING_R2_BUCKET, key: key, fileName: rc.name || "receipt.jpg", contentType: rc.mime || "image/jpeg", uploadedAt: new Date().toISOString(), base64Data: rc.dataUrl })
+                });
+                if (res.ok) {
+                  var j = await res.json().catch(function () { return {}; });
+                  recs[i] = { name: rc.name, mime: rc.mime, url: j.url || (BILLING_R2_WORKER_URL + "/file?key=" + encodeURIComponent(key)) };
+                  changedEntry = true; updated = true;
+                }
+              } catch (e) {}
+            }
+          }
+          for (var dIdx = 0; dIdx < deps.length; dIdx++) {
+            var dp = deps[dIdx];
+            if (dp && dp.dataUrl && !dp.url && String(dp.dataUrl).startsWith("data:")) {
+              try {
+                var dKey = "cash-receipts/" + entry.id + "_d" + dIdx + "_" + (dp.name || "depositor.jpg");
+                var dRes = await fetch(BILLING_R2_WORKER_URL + "/upload", {
+                  method: "POST", headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ bucket: BILLING_R2_BUCKET, key: dKey, fileName: dp.name || "depositor.jpg", contentType: dp.mime || "image/jpeg", uploadedAt: new Date().toISOString(), base64Data: dp.dataUrl })
+                });
+                if (dRes.ok) {
+                  var dj = await dRes.json().catch(function () { return {}; });
+                  deps[dIdx] = { name: dp.name, mime: dp.mime, url: dj.url || (BILLING_R2_WORKER_URL + "/file?key=" + encodeURIComponent(dKey)) };
+                  changedEntry = true; updated = true;
+                }
+              } catch (e) {}
+            }
+          }
+          return changedEntry ? Object.assign({}, entry, { receipts: recs, depositorPhotos: deps }) : entry;
+        }));
+        if (updated) saveLocalCashEntries(nextList);
+        autoBackupAndBroadcastCashList(updated ? nextList : list);
+      } catch (e) {
+        autoBackupAndBroadcastCashList(list);
+      }
     }
 
     async function autoBackupAndBroadcastCashList(list) {
@@ -636,8 +776,10 @@
         savedAt: new Date().toLocaleString("hi-IN")
       });
       saveLocalCashEntries(list);
-      autoBackupAndBroadcastCashList(list);
+      uploadEntryReceiptsToR2(list);
       resetLiveCashCalc();
+      triggerCashHaptic();
+      showCashToast("Saved ✓");
     }
 
     function toggleCashEntryDetail(id) {
@@ -718,6 +860,29 @@
       el.innerText = "कैश ₹" + cash.toLocaleString("en-IN") + " • UPI ₹" + upi.toLocaleString("en-IN") + " • कुल ₹" + all.toLocaleString("en-IN");
     }
 
+    function shareDailyClosingSummaryWhatsApp(list) {
+      var cash = 0, upi = 0, total = 0, denomTotals = {};
+      CC_DENOMS.forEach(function (d) { denomTotals[d] = 0; });
+      (list || []).forEach(function (it) {
+        cash += parseFloat(it.cashAmount || 0) || 0;
+        upi += parseFloat(it.upiAmount || 0) || 0;
+        total += parseFloat(it.totalAmount || 0) || 0;
+        var b = it.breakdown || {};
+        CC_DENOMS.forEach(function (d) { denomTotals[d] += parseInt(b[d] || 0, 10) || 0; });
+      });
+      var lines = [
+        "CASH CALCULATOR — Daily Closing Summary",
+        "Cash: ₹" + cash.toLocaleString("en-IN"),
+        "UPI: ₹" + upi.toLocaleString("en-IN"),
+        "Grand Total: ₹" + total.toLocaleString("en-IN"),
+        "Notes Breakdown:"
+      ];
+      CC_DENOMS.forEach(function (d) {
+        if (denomTotals[d] > 0) lines.push("₹" + d + " × " + denomTotals[d] + " = ₹" + (d * denomTotals[d]).toLocaleString("en-IN"));
+      });
+      window.open("https://wa.me/?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener,noreferrer");
+    }
+
     function renderSavedCashEntries() {
       var box = document.getElementById("ccSavedEntriesBox"); if (!box) return;
       var list = getSavedCashEntries();
@@ -739,6 +904,16 @@
       container.innerHTML = btnHtml;
       container.querySelector("#ccToggleSavedBtn").onclick = toggleShowSavedCashPanel;
 
+      var shareBar = document.createElement("div");
+      shareBar.style.cssText = "display:flex;justify-content:flex-end;margin-top:6px;";
+      var shareBtn = document.createElement("button");
+      shareBtn.type = "button";
+      shareBtn.textContent = "📤 Share Summary (WhatsApp)";
+      shareBtn.style.cssText = "background:#16a34a;color:#fff;border:none;border-radius:9px;padding:7px 11px;font-size:12px;font-weight:900;cursor:pointer;";
+      shareBtn.onclick = function () { shareDailyClosingSummaryWhatsApp(list); };
+      shareBar.appendChild(shareBtn);
+      container.appendChild(shareBar);
+
       var groupsWrap = document.createElement("div");
       groupsWrap.style.marginTop = "8px";
 
@@ -748,7 +923,7 @@
         var open = expandedCashDateKey === dk;
 
         var gCard = document.createElement("div");
-        gCard.style.cssText = "background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:8px 10px;margin-bottom:8px;";
+        gCard.style.cssText = "background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:8px 10px;margin-bottom:8px;color:#0f172a;";
 
         var gHead = document.createElement("div");
         gHead.style.cssText = "display:flex;justify-content:space-between;cursor:pointer;font-weight:900;";
@@ -808,14 +983,15 @@
                 var chips = document.createElement("div");
                 chips.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;";
                 arr.forEach(function (rc, rIdx) {
+                  var src = rc.url || rc.dataUrl || "";
                   var wrapChip = document.createElement("div");
                   wrapChip.className = "thumb-chip";
                   wrapChip.style.paddingRight = allowDeleteReceipt ? "5px" : "8px";
 
                   var viewBtn = document.createElement("span");
                   viewBtn.style.cssText = "display:inline-flex;align-items:center;gap:6px;";
-                  viewBtn.innerHTML = (String(rc.mime || "").startsWith("image/") ? '<img src="' + rc.dataUrl + '">' : '📄') + '<span>' + escapeHtmlSafe(rc.name) + '</span>';
-                  viewBtn.onclick = function (ev) { ev.stopPropagation(); openCcPreviewModal(rc.dataUrl, rc.name); };
+                  viewBtn.innerHTML = (String(rc.mime || "").startsWith("image/") ? '<img src="' + src + '">' : '📄') + '<span>' + escapeHtmlSafe(rc.name) + '</span>';
+                  viewBtn.onclick = function (ev) { ev.stopPropagation(); openCcPreviewModal(src, rc.name); };
                   wrapChip.appendChild(viewBtn);
 
                   if (allowDeleteReceipt) {
@@ -868,7 +1044,6 @@
       box.appendChild(container);
     }
 
-
     function appendProofToSavedCashEntry(entryId, item) {
       var list = getSavedCashEntries();
       var changed = false;
@@ -883,9 +1058,10 @@
       });
       if (changed) {
         saveLocalCashEntries(list);
-        autoBackupAndBroadcastCashList(list);
+        uploadEntryReceiptsToR2(list);
         expandedCashEntryId = String(entryId);
         renderSavedCashEntries();
+        showCashToast("Receipt Saved ✓");
       }
     }
 
@@ -926,6 +1102,15 @@
       inp.click();
     }
 
+    (function restoreCashThemePref() {
+      try {
+        if (localStorage.getItem("vasudha_cash_dark_v1") === "1") {
+          document.body.classList.add("dark-mode");
+          var btn = document.getElementById("ccThemeBtn");
+          if (btn) btn.innerText = "☀️";
+        }
+      } catch (e) {}
+    })();
     pullCashPassFromCloud();
     initRealtimeCashSyncChannel();
     renderCashCalculatorRows();
