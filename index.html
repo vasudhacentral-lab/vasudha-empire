@@ -1345,8 +1345,8 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
         cropCont.addEventListener('wheel', function (e) {
           if (!cropperInstance) return;
           e.preventDefault();
-          // Scroll down (deltaY > 0) = zoom in; Scroll up (deltaY < 0) = zoom out
-          cropperInstance.zoom(e.deltaY > 0 ? 0.14 : -0.14);
+          // Flipped wheel zoom: deltaY < 0 = zoom in; deltaY > 0 = zoom out
+          cropperInstance.zoom(e.deltaY < 0 ? 0.14 : -0.14);
         }, { passive: false });
       }
 
@@ -1354,21 +1354,11 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
       if (psPrev) {
         psPrev.addEventListener('wheel', function (e) {
           e.preventDefault();
-          psAdjustZoom(e.deltaY > 0 ? 0.2 : -0.2);
+          psAdjustZoom(e.deltaY < 0 ? 0.2 : -0.2);
         }, { passive: false });
       }
 
-      var prevBody = document.getElementById('prevModalBody');
-      if (prevBody) {
-        var prevImgZoom = 1.0;
-        prevBody.addEventListener('wheel', function (e) {
-          var img = prevBody.querySelector('img');
-          if (!img) return;
-          e.preventDefault();
-          prevImgZoom = Math.max(1.0, Math.min(4.0, Math.round((prevImgZoom + (e.deltaY > 0 ? 0.2 : -0.2)) * 100) / 100));
-          img.style.transform = 'scale(' + prevImgZoom + ')';
-        }, { passive: false });
-      }
+
     })();
 
     function detectDocumentBoundsOnImage(imgEl) {
@@ -5206,7 +5196,7 @@ function updateOnlineStatus() {
 
       prevBody.addEventListener('wheel', function (e) {
         e.preventDefault();
-        zoom = e.deltaY > 0 ? Math.min(4.5, zoom + 0.18) : Math.max(1.0, zoom - 0.18);
+        zoom = e.deltaY < 0 ? Math.min(4.5, zoom + 0.18) : Math.max(1.0, zoom - 0.18);
         if (zoom <= 1.01) { zoom = 1.0; panX = 0; panY = 0; }
         applyTransform();
       }, { passive: false });
