@@ -119,16 +119,16 @@
       body *{visibility:hidden;}
       #printArea,#printArea *{visibility:visible;}
       #printArea img{image-rendering:auto!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
-      body.mode-card #printArea,body.mode-free-card #printArea{display:flex!important;position:absolute;left:0;top:0;width:210mm;min-height:297mm;background:#fff;margin:0;padding-top:32mm;padding-left:12mm;padding-right:12mm;flex-direction:column!important;justify-content:flex-start!important;align-items:center!important;gap:8mm!important;}
-      .card-pair-row{display:flex!important;flex-direction:row!important;justify-content:center!important;align-items:center!important;gap:5mm!important;page-break-inside:avoid;position:relative;}
+      body.mode-card #printArea,body.mode-free-card #printArea{display:flex!important;position:absolute;left:0;top:0;width:206mm;max-height:290mm;background:#fff;margin:0;padding-top:24mm;padding-left:10mm;padding-right:10mm;flex-direction:column!important;justify-content:flex-start!important;align-items:center!important;gap:6mm!important;overflow:hidden!important;}
+      .card-pair-row{display:flex!important;flex-direction:row!important;justify-content:center!important;align-items:center!important;gap:5mm!important;page-break-inside:avoid;break-inside:avoid;position:relative;}
       body.fold-lamination #printArea{padding-top:5mm!important;gap:3.5mm!important;}
       body.fold-lamination .card-pair-row{gap:1.25mm!important;}
       .fold-guide-line{width:0;height:55mm;border-left:0.45mm dashed #64748b;display:inline-block;}
       body.mode-card .card-item,body.mode-free-card .card-item{width:86mm!important;height:54mm!important;object-fit:fill!important;border:0.5px solid #64748b;border-radius:2mm;}
-      body.mode-half-a4 #printArea{display:flex!important;position:absolute;left:0;top:0;width:210mm;height:297mm;background:#fff;margin:0;padding:12mm 10mm!important;flex-direction:column!important;justify-content:flex-start!important;align-items:center!important;gap:8mm!important;}
-      body.mode-half-a4 .card-item{width:195mm!important;height:130mm!important;object-fit:contain!important;border:0.5px dashed #475569;background:#fff;}
-      body.mode-full-a4 #printArea,body.mode-full-a4-free #printArea{display:block!important;position:absolute;left:0;top:0;width:210mm;background:#fff;margin:0;padding:0!important;}
-      .full-a4-sheet{width:210mm!important;height:297mm!important;padding:6mm!important;display:flex!important;justify-content:center!important;align-items:center!important;box-sizing:border-box!important;page-break-after:always!important;break-after:page!important;position:relative!important;}
+      body.mode-half-a4 #printArea{display:flex!important;position:absolute;left:0;top:0;width:206mm;max-height:290mm;background:#fff;margin:0;padding:10mm!important;flex-direction:column!important;justify-content:flex-start!important;align-items:center!important;gap:6mm!important;overflow:hidden!important;}
+      body.mode-half-a4 .card-item{width:190mm!important;height:125mm!important;object-fit:contain!important;border:0.5px dashed #475569;background:#fff;}
+      body.mode-full-a4 #printArea,body.mode-full-a4-free #printArea{display:block!important;position:absolute;left:0;top:0;width:208mm;background:#fff;margin:0;padding:0!important;}
+      .full-a4-sheet{width:208mm!important;height:291mm!important;padding:5mm!important;display:flex!important;justify-content:center!important;align-items:center!important;box-sizing:border-box!important;page-break-after:always!important;break-after:page!important;position:relative!important;overflow:hidden!important;}
       .a4-page-num-badge{position:absolute;right:8mm;bottom:6mm;font-size:14pt;font-weight:900;color:#0f172a;background:rgba(255,255,255,0.92);padding:2px 7px;border-radius:3px;line-height:1.1;}
       .full-a4-sheet:last-child{page-break-after:auto!important;break-after:auto!important;}
       body.mode-full-a4 .card-item,body.mode-full-a4-free .card-item{width:198mm!important;height:285mm!important;object-fit:contain!important;border:none!important;}
@@ -302,6 +302,11 @@
           <span id="exportQualityPct">Quality: 85%</span>
           <span>अधिकतम HD (MB) ➡️</span>
         </div>
+      </div>
+      <div style="background:#f8fafc;border:1.5px solid #93c5fd;border-radius:10px;padding:10px 12px;margin-bottom:14px;">
+        <label for="exportFileNameInput" style="display:block;font-size:12px;font-weight:800;color:#1e3a8a;margin-bottom:5px;">3. फाइल का नाम लिखें (Mandatory / अनिवार्य):</label>
+        <input type="text" id="exportFileNameInput" placeholder="उदा. Ramesh_Aadhaar_Card" required style="width:100%;padding:9px 11px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:14px;font-weight:700;color:#0f172a;background:#fff;">
+        <div id="exportFileNameErr" style="display:none;color:#dc2626;font-size:11.5px;font-weight:800;margin-top:4px;">❌ कृपया फाइल का नाम अवश्य लिखें!</div>
       </div>
       <div class="export-actions">
         <button type="button" onclick="executeExportAction('download')" style="background:#10b981;color:#fff;">⬇️ डाउनलोड करें</button>
@@ -1107,6 +1112,9 @@
     async function openExportDownloadModal(){
       cachedExportCanvases=await buildExportCanvases();
       if(!cachedExportCanvases||cachedExportCanvases.length===0){alert("कृपया पहले कम से कम एक दस्तावेज सेट करें!");return;}
+      var fnInp=document.getElementById('exportFileNameInput');var fnErr=document.getElementById('exportFileNameErr');
+      if(fnInp){fnInp.value='';setTimeout(function(){fnInp.focus();},60);}
+      if(fnErr){fnErr.style.display='none';}
       document.getElementById('exportModal').style.display='flex';recalculateExportBlobAndSize();
     }
     function closeExportModalAndClearAll(){document.getElementById('exportModal').style.display='none';currentExportBlob=null;cachedExportCanvases=[];resetPortalAfterPrint();}
@@ -1155,7 +1163,22 @@
       }
     }
     async function executeExportAction(actionType){
+      var fnInp=document.getElementById('exportFileNameInput');
+      var fnErr=document.getElementById('exportFileNameErr');
+      var rawName=fnInp?String(fnInp.value||'').trim():'';
+      if(!rawName){
+        if(fnErr){fnErr.style.display='block';}
+        if(fnInp){fnInp.focus();fnInp.style.borderColor='#ef4444';}
+        alert("कृपया डाउनलोड/शेयर करने से पहले फाइल का नाम अवश्य लिखें!");
+        return;
+      }
+      if(fnErr){fnErr.style.display='none';}
+      if(fnInp){fnInp.style.borderColor='#cbd5e1';}
+      var safeBase=rawName.replace(/[\\/:*?"<>|]+/g,'_').replace(/\s+/g,'_');
+      var ext=selectedExportFormat||'pdf';
+      var finalFileName=safeBase.toLowerCase().endsWith('.'+ext)?safeBase:(safeBase+'.'+ext);
       if(!currentExportBlob)await recalculateExportBlobAndSize();if(!currentExportBlob)return;
+      currentExportFileName=finalFileName;
       if(actionType==='share'){
         const file=new File([currentExportBlob],currentExportFileName,{type:currentExportBlob.type});
         if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:currentExportFileName});return;}catch(e){if(e&&e.name==='AbortError')return;}}
