@@ -651,6 +651,10 @@
         <span>📈 Max</span>
         <span id="adminKbValLabel" style="background:#0d6efd;color:#fff;padding:2px 7px;border-radius:5px;min-width:56px;text-align:center">~180 KB</span>
       </div>
+      <div style="padding:8px 14px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;align-items:center;gap:8px;">
+        <label for="prevModalFileNameInput" style="font-size:12px;font-weight:800;color:#1e3a8a;white-space:nowrap;">File Name *:</label>
+        <input type="text" id="prevModalFileNameInput" placeholder="नाम लिखें (अनिवार्य)" style="flex:1;padding:7px 10px;font-size:13.5px!important;border:1.5px solid #93c5fd;border-radius:8px;background:#fff;">
+      </div>
       <div class="preview-modal-foot">
         <button type="button" id="prevModalOpenStudioBtn" style="display:none;flex:1;background:#7c3aed;color:#fff;border:none;border-radius:10px;padding:11px;font-size:13px;font-weight:800;cursor:pointer">🎨 Edit in Photo Studio</button>
         <button type="button" id="prevModalDownloadBtn" class="btn-submit-main" style="flex:1.2;margin-top:0;padding:11px;font-size:13.5px">⬇️ Download File</button>
@@ -1827,23 +1831,31 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
       return (rawPerson ? (rawPerson + '_' + docType) : docType) + '.' + ext;
     }
 
-    function openDocumentPreviewFirst(url, title, filename, isAdmin, isGrahakPhoto, isPanOrder) {
+    function openDocumentPreviewFirst(url, title, filename, isAdmin, isGrahakPhoto, isPanOrder, orderMeta) {
       var isPdf = url.toLowerCase().indexOf('.pdf') !== -1;
       var isPng = url.toLowerCase().indexOf('.png') !== -1 || (filename || '').toLowerCase().endsWith('.png');
       var keepMaxQuality = !!isPanOrder || isPng;
-      activePreviewContext = { url: url, title: title, filename: filename, isAdmin: !!isAdmin, isImage: !isPdf, keepMaxQuality: keepMaxQuality, orderId: null, docPath: '' };
-      document.getElementById('prevModalTitle').innerText = title || 'Document Preview';
+      activePreviewContext = { url: url, title: title, filename: filename, isAdmin: !!isAdmin, isImage: !isPdf, keepMaxQuality: keepMaxQuality, orderId: null, docPath: '', orderMeta: orderMeta || null };
+      var metaSuffix = '';
+      if (orderMeta && (orderMeta.orderLabel || orderMeta.uploadedAt)) {
+        var parts = [];
+        if (orderMeta.orderLabel) parts.push(orderMeta.orderLabel);
+        if (orderMeta.uploadedAt) parts.push(orderMeta.uploadedAt);
+        metaSuffix = ' — ' + parts.join(' • ');
+      }
+      document.getElementById('prevModalTitle').innerText = (title || 'Document Preview') + metaSuffix;
       var body = document.getElementById('prevModalBody');
       body.innerHTML = isPdf ? ('<iframe src="' + url + '" style="width:100%;height:64vh;border:none;background:#fff;border-radius:8px"></iframe>') : ('<img src="' + url + '" alt="Preview">');
       var kbBar = document.getElementById('adminKbControlBar');
       kbBar.style.display = (isAdmin && !isPdf && !keepMaxQuality) ? 'flex' : 'none';
-      if (isAdmin && !isPdf && !keepMaxQuality) { document.getElementById('adminKbSlider').value = isGrahakPhoto ? 320 : 1500; updateAdminKbSliderLabel(); }
+      if (isAdmin && !isPdf && !keepMaxQuality) { document.getElementById('adminKbSlider').value = isGrahakPhoto ? 320 : 2048; updateAdminKbSliderLabel(); }
       var studioBtn = document.getElementById('prevModalOpenStudioBtn');
       if (isAdmin && isGrahakPhoto && !isPdf) {
         studioBtn.style.display = 'inline-block';
         studioBtn.onclick = function () { var oid = activePreviewContext && activePreviewContext.orderId; var dp = activePreviewContext && activePreviewContext.docPath; closeAdminPreviewModal(); openAdminPassportStudio(url, filename, oid, dp); };
       } else { studioBtn.style.display = 'none'; }
       document.getElementById('prevModalDownloadBtn').onclick = executePreviewDownload;
+      var fnI = document.getElementById('prevModalFileNameInput'); if (fnI) { fnI.value = ''; fnI.style.borderColor = '#93c5fd'; }
       document.getElementById('adminPreviewModal').style.display = 'flex';
     }
 
@@ -1851,7 +1863,19 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
 
     async function executePreviewDownload() {
       if (!activePreviewContext) return;
-      var ctx = activePreviewContext;
+      var fnInp = document.getElementById('prevModalFileNameInput');
+      var manualName = fnInp ? String(fnInp.value || '').trim() : '';
+      if (!manualName) {
+        alert('कृपया डाउनलोड करने से पहले फाइल का नाम अवश्य लिखें!');
+        if (fnInp) { fnInp.style.borderColor = '#ef4444'; fnInp.focus(); }
+        return;
+      }
+      if (fnInp) fnInp.style.borderColor = '#93c5fd';
+      var ctx = Object.assign({}, activePreviewContext);
+      var extMatch = (ctx.filename || '').match(/\.[a-zA-Z0-9]+$/);
+      var ext = extMatch ? extMatch[0] : (ctx.isImage ? '.jpg' : '.pdf');
+      var cleanManual = manualName.replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_');
+      ctx.filename = cleanManual.toLowerCase().endsWith(ext.toLowerCase()) ? cleanManual : (cleanManual + ext);
       if (ctx.isAdmin && ctx.isImage && !ctx.keepMaxQuality) {
         var targetKB = parseInt(document.getElementById('adminKbSlider').value, 10) || 180;
         try {
@@ -2275,8 +2299,10 @@ async function renderLiveDeskLists() {
           var dlName = buildOrderDocDownloadName(o.token_label, d.label, d.name, d.url).replace(/'/g, "");
           var safeTitle = (d.label || d.name || 'Document').replace(/'/g, "");
           var adStamp = d.uploadedAt ? (' <span style="font-size:10px;color:#334155;font-weight:800;">' + escapeHtmlSafe(d.uploadedAt) + '</span>') : '';
+          var safeMetaOrder = (o.token_label || o.customer_name || '').replace(/'/g, '');
+          var safeMetaStamp = (d.uploadedAt || formatInitialUploadStamp(o) || '').replace(/'/g, '');
           return '<div class="file-chip-group ' + (isCol ? 'collage-chip' : '') + '">' +
-            '<button type="button" class="file-chip-btn" onclick="openDocumentPreviewFirst(\'' + d.url + '\',\'' + safeTitle + '\',\'' + dlName + '\',true,' + (isGrahakPhoto ? 'true' : 'false') + ',' + (isPanOrder ? 'true' : 'false') + ');if(activePreviewContext){activePreviewContext.orderId=\'' + o.id + '\';activePreviewContext.docPath=\'' + (d.path || '').replace(/'/g, '') + '\';}">' + (isCol ? '🪪 ' + d.label : '👁️ ' + (d.label || d.name)) + adStamp + '</button>' +
+            '<button type="button" class="file-chip-btn" onclick="openDocumentPreviewFirst(\'' + d.url + '\',\'' + safeTitle + '\',\'' + dlName + '\',true,' + (isGrahakPhoto ? 'true' : 'false') + ',' + (isPanOrder ? 'true' : 'false') + ',{orderLabel:\'' + safeMetaOrder + '\',uploadedAt:\'' + safeMetaStamp + '\'});if(activePreviewContext){activePreviewContext.orderId=\'' + o.id + '\';activePreviewContext.docPath=\'' + (d.path || '').replace(/'/g, '') + '\';}">' + (isCol ? '🪪 ' + d.label : '👁️ ' + (d.label || d.name)) + adStamp + '</button>' +
             (isGrahakPhoto ? '<button type="button" class="file-chip-studio-btn" onclick="openAdminPassportStudio(\'' + d.url + '\',\'' + dlName + '\')">🎨 Studio</button>' : '') +
           '</div>';
         }).join('');
@@ -5180,11 +5206,28 @@ function updateOnlineStatus() {
 
       prevBody.addEventListener('wheel', function (e) {
         e.preventDefault();
-        // Scroll down (deltaY > 0) = zoom in; Scroll up (deltaY < 0) = zoom out
         zoom = e.deltaY > 0 ? Math.min(4.5, zoom + 0.18) : Math.max(1.0, zoom - 0.18);
         if (zoom <= 1.01) { zoom = 1.0; panX = 0; panY = 0; }
         applyTransform();
       }, { passive: false });
+
+      var touchPanActive = false, touchStartX = 0, touchStartY = 0;
+      prevBody.addEventListener('touchstart', function (e) {
+        if (e.touches.length === 1 && zoom > 1.02) {
+          touchPanActive = true;
+          touchStartX = e.touches[0].clientX - panX;
+          touchStartY = e.touches[0].clientY - panY;
+        }
+      }, { passive: true });
+      prevBody.addEventListener('touchmove', function (e) {
+        if (e.touches.length === 1 && touchPanActive && zoom > 1.02) {
+          e.preventDefault();
+          panX = e.touches[0].clientX - touchStartX;
+          panY = e.touches[0].clientY - touchStartY;
+          applyTransform();
+        }
+      }, { passive: false });
+      prevBody.addEventListener('touchend', function () { touchPanActive = false; }, { passive: true });
 
       prevBody.addEventListener('mousedown', function (e) {
         if (e.button !== 0) return;
