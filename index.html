@@ -640,9 +640,12 @@
 
   <div id="adminPreviewModal" onclick="if(event.target===this)closeAdminPreviewModal()">
     <div class="preview-modal-card">
-      <div class="preview-modal-head">
-        <span id="prevModalTitle">📄 Document Preview</span>
-        <button type="button" onclick="closeAdminPreviewModal()" style="background:#ef4444;color:#fff;border:none;border-radius:6px;padding:4px 9px;font-weight:800;cursor:pointer">✕ Close</button>
+      <div class="preview-modal-head" style="flex-direction:column;align-items:stretch;gap:4px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span id="prevModalTitle">📄 Document Preview</span>
+          <button type="button" onclick="closeAdminPreviewModal()" style="background:#ef4444;color:#fff;border:none;border-radius:6px;padding:4px 9px;font-weight:800;cursor:pointer;flex-shrink:0;">✕ Close</button>
+        </div>
+        <div id="prevModalMetaLine" style="font-size:11.5px;font-weight:700;color:#93c5fd;display:none;"></div>
       </div>
       <div class="preview-modal-body" id="prevModalBody"></div>
       <div class="kb-control-bar" id="adminKbControlBar" style="display:none">
@@ -1826,14 +1829,20 @@ function isAadharSlotKey(k) { return k === 'aadharFront' || k === 'aadharBack' |
       var isPng = url.toLowerCase().indexOf('.png') !== -1 || (filename || '').toLowerCase().endsWith('.png');
       var keepMaxQuality = !!isPanOrder || isPng;
       activePreviewContext = { url: url, title: title, filename: filename, isAdmin: !!isAdmin, isImage: !isPdf, keepMaxQuality: keepMaxQuality, orderId: null, docPath: '', orderMeta: orderMeta || null };
-      var metaSuffix = '';
-      if (orderMeta && (orderMeta.orderLabel || orderMeta.uploadedAt)) {
+      document.getElementById('prevModalTitle').innerText = title || 'Document Preview';
+      var metaEl = document.getElementById('prevModalMetaLine');
+      if (metaEl) {
         var parts = [];
-        if (orderMeta.orderLabel) parts.push(orderMeta.orderLabel);
-        if (orderMeta.uploadedAt) parts.push(orderMeta.uploadedAt);
-        metaSuffix = ' — ' + parts.join(' • ');
+        if (orderMeta && orderMeta.orderLabel) parts.push('👤 ' + orderMeta.orderLabel);
+        if (orderMeta && orderMeta.uploadedAt) parts.push('🕒 ' + orderMeta.uploadedAt);
+        if (parts.length) {
+          metaEl.innerText = parts.join('  •  ');
+          metaEl.style.display = 'block';
+        } else {
+          metaEl.innerText = '';
+          metaEl.style.display = 'none';
+        }
       }
-      document.getElementById('prevModalTitle').innerText = (title || 'Document Preview') + metaSuffix;
       var body = document.getElementById('prevModalBody');
       body.innerHTML = isPdf ? ('<iframe src="' + url + '" style="width:100%;height:64vh;border:none;background:#fff;border-radius:8px"></iframe>') : ('<img src="' + url + '" alt="Preview">');
       var kbBar = document.getElementById('adminKbControlBar');
@@ -2279,7 +2288,7 @@ async function renderLiveDeskLists() {
           var dlName = buildOrderDocDownloadName(o.token_label, d.label, d.name, d.url).replace(/'/g, "");
           var safeTitle = (d.label || d.name || 'Document').replace(/'/g, "");
           var dStamp = d.uploadedAt ? (' <span style="font-size:10px;color:#334155;font-weight:800;">' + escapeHtmlSafe(d.uploadedAt) + '</span>') : '';
-          return '<div class="file-chip-group ' + (isCol ? 'collage-chip' : '') + '"><button type="button" class="file-chip-btn" onclick="openDocumentPreviewFirst(\'' + d.url + '\',\'' + safeTitle + '\',\'' + dlName + '\',false,false)">' + (isCol ? '🪪 ' + d.label : '👁️ ' + (d.label || d.name)) + dStamp + '</button></div>';
+          var safeOpOrder = (o.token_label || o.customer_name || '').replace(/'/g, ''); var safeOpStamp = (d.uploadedAt || formatInitialUploadStamp(o) || '').replace(/'/g, ''); return '<div class="file-chip-group ' + (isCol ? 'collage-chip' : '') + '"><button type="button" class="file-chip-btn" onclick="openDocumentPreviewFirst(\'' + d.url + '\',\'' + safeTitle + '\',\'' + dlName + '\',false,false,false,{orderLabel:\'' + safeOpOrder + '\',uploadedAt:\'' + safeOpStamp + '\'})">' + (isCol ? '🪪 ' + d.label : '👁️ ' + (d.label || d.name)) + dStamp + '</button></div>';
         }).join('');
 
         var adDocChips = (o.customer_docs || []).map(function (d) {
